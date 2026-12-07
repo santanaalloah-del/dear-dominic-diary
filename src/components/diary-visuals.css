@@ -1016,7 +1016,377 @@
 }
 
 /* =========================================================
-   MORE SCREEN · FINAL DIRECTORY OVERRIDES
+   /* ─────────────────────────────────────────
+   MORE · MAIN INDEX POLISH
+   ───────────────────────────────────────── */
+
+.more-screen {
+  min-height: max-content;
+  padding-bottom: 150px;
+}
+
+.more-screen .screen-intro {
+  padding: 32px 24px 14px;
+}
+
+.more-screen .screen-intro h1 {
+  color: var(--wine-deep);
+  font: 400 54px/.82 var(--font-display);
+}
+
+.more-screen .intro-copy {
+  max-width: 260px;
+  margin-top: 12px;
+  color: var(--brown-soft);
+  font: italic 14px/1.35 var(--font-display);
+}
+
+.more-screen .richer-index {
+  display: grid;
+  gap: 10px;
+  margin: 10px 22px 0;
+}
+
+.more-screen .richer-index > button {
+  position: relative;
+  min-height: 68px;
+  display: grid;
+  grid-template-columns: 34px 38px 1fr 18px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 24px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--paper) 88%, white 8%),
+      color-mix(in oklab, var(--cream) 92%, white 5%)
+    );
+  box-shadow: var(--paper-shadow-soft);
+  padding: 11px 14px;
+  text-align: left;
+}
+
+.more-screen .richer-index > button.available::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: 24px 0 0 24px;
+  background: var(--cherry);
+  opacity: .65;
+}
+
+.more-screen .index-number {
+  color: var(--cherry);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.more-screen .index-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--blush) 38%, transparent);
+  color: var(--wine);
+}
+
+.more-screen .index-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.55;
+}
+
+.more-screen .richer-index strong {
+  display: block;
+  color: var(--wine-deep);
+  font: 400 21px/.95 var(--font-display);
+}
+
+.more-screen .richer-index small {
+  display: block;
+  margin-top: 4px;
+  color: var(--brown-soft);
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.more-screen .richer-index > button > svg {
+  color: color-mix(in oklab, var(--brown-soft) 58%, transparent);
+}
+
+.more-screen .richer-index > button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px oklch(0.22 0.04 35 / 10%);
+}
+
+.more-screen .more-signoff {
+  margin: 18px 22px 0;
+  padding: 16px;
+  border: 1px solid var(--divider);
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--paper) 82%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.more-screen .index-signoff {
+  color: var(--brown-soft);
+  font: italic 15px/1.25 var(--font-display);
+}
+
+.more-screen .more-signoff button {
+  border-radius: 999px;
+  color: var(--wine);
+  background: color-mix(in oklab, var(--blush) 40%, transparent);
+}
+
+
+
+/* ─────────────────────────────────────────
+   DIARY · POLISH
+   ───────────────────────────────────────── */
+
+.diary-screen.diary-live {
+  min-height: max-content;
+  padding-bottom: 160px;
+}
+
+.diary-live .screen-intro {
+  padding: 32px 24px 12px;
+}
+
+.diary-live .screen-intro h1 {
+  color: var(--wine-deep);
+  font: 400 54px/.84 var(--font-display);
+}
+
+.diary-live .intro-copy {
+  max-width: 285px;
+  margin-top: 12px;
+  color: var(--brown-soft);
+  font: italic 14px/1.38 var(--font-display);
+}
+
+.diary-owner-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+  margin: 16px 24px 0;
+  padding: 4px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 84%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.diary-owner-tabs button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brown-soft);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.diary-owner-tabs button.active {
+  background: var(--wine);
+  color: var(--cream);
+  box-shadow: 0 7px 18px oklch(0.22 0.06 20 / 16%);
+}
+
+.diary-today-card {
+  margin: 18px 22px 0;
+  padding: 18px;
+  border: 1px solid var(--divider);
+  border-radius: 30px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--paper) 94%, white 6%),
+      color-mix(in oklab, var(--cream) 92%, white 4%)
+    );
+  box-shadow: var(--paper-shadow);
+}
+
+.diary-today-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.diary-today-header span {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.diary-today-header strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--wine-deep);
+  font: 400 29px/.95 var(--font-display);
+}
+
+.diary-today-header small {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--blush) 36%, transparent);
+  color: var(--wine);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.diary-empty-page {
+  position: relative;
+  min-height: 230px;
+  border: 1px solid color-mix(in oklab, var(--wine) 10%, var(--divider));
+  border-radius: 24px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent 31px,
+      color-mix(in oklab, var(--brown-soft) 12%, transparent) 32px
+    ),
+    color-mix(in oklab, var(--paper) 88%, white 8%);
+  padding: 20px;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 42%, transparent);
+}
+
+.diary-page-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  background: color-mix(in oklab, var(--blush) 42%, transparent);
+  color: var(--cherry);
+}
+
+.diary-empty-page h2 {
+  margin: 0 0 9px;
+  color: var(--wine-deep);
+  font: 400 31px/.95 var(--font-display);
+}
+
+.diary-empty-page p {
+  margin: 0;
+  color: var(--brown-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.diary-editor textarea {
+  width: 100%;
+  min-height: 260px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--brown);
+  font: 15px/1.55 var(--font-body);
+}
+
+.diary-page-body {
+  color: var(--brown);
+  font: 15px/1.58 var(--font-body);
+  white-space: pre-wrap;
+}
+
+.diary-write-button {
+  min-height: 40px;
+  margin-top: 16px;
+  padding: 10px 16px;
+}
+
+.diary-page-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--divider);
+  color: var(--brown-soft);
+  font-size: 10px;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.diary-archive-preview {
+  margin: 20px 22px 0;
+  padding: 18px;
+  border: 1px solid var(--divider);
+  border-radius: 28px;
+  background: color-mix(in oklab, var(--paper) 86%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.diary-archive-preview header span {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.diary-archive-preview header strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--wine-deep);
+  font: 400 25px/.95 var(--font-display);
+}
+
+.diary-archive-empty {
+  margin-top: 12px;
+  padding: 15px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--cream) 54%, transparent);
+  color: var(--brown-soft);
+  font-size: 12px;
+}
+
+.diary-archive-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.diary-archive-item {
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--cream) 55%, transparent);
+}
+
+.diary-archive-item small {
+  color: var(--cherry);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.diary-archive-item p {
+  margin: 7px 0 0;
+  color: var(--brown);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+
+
+MORE SCREEN · FINAL DIRECTORY OVERRIDES
    ========================================================= */
 /* More: voltar para lista bonita, sem cards cortados */
 
@@ -1107,7 +1477,62 @@
 
 
 /* =========================================================
-   SCREEN MIGRATION · DIARY + MORE
+   /* More is the first screen to consume the component system.
+   Its existing layout remains intact; these rules only unify material. */
+.more-screen .richer-index button {
+  border-color: var(--vs-card-border);
+  border-radius: var(--vs-radius-lg);
+  background: var(--vs-card-bg);
+  box-shadow: var(--vs-card-shadow);
+  transition:
+    transform var(--vs-motion-fast) var(--vs-ease-standard),
+    border-color var(--vs-motion-base) var(--vs-ease-standard),
+    box-shadow var(--vs-motion-base) var(--vs-ease-standard),
+    background var(--vs-motion-base) var(--vs-ease-standard);
+}
+
+.more-screen .richer-index button.available {
+  cursor: pointer;
+}
+
+.more-screen .richer-index button.available:active {
+  transform: scale(.985);
+  box-shadow: var(--vs-card-shadow-pressed);
+}
+
+.more-screen .richer-index button.available:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--vs-color-accent-deep) 58%, transparent);
+  outline-offset: 3px;
+}
+
+.more-screen .richer-index .index-icon {
+  border: 1px solid color-mix(in oklab, var(--rose) 20%, transparent);
+  background: color-mix(in oklab, var(--blush) 38%, var(--paper) 62%);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, white 58%, transparent);
+}
+
+.more-screen .richer-index .index-number {
+  color: var(--vs-color-accent);
+}
+
+.more-screen .richer-index strong {
+  color: var(--wine-deep);
+}
+
+.more-screen .richer-index small,
+.more-screen .richer-index button > svg {
+  color: var(--vs-color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more-screen .richer-index button {
+    transition: none;
+  }
+}
+
+
+
+SCREEN MIGRATION · DIARY + MORE
    Original cascade order preserved; no behavior changes.
    ========================================================= */
 /* =========================================================
@@ -1468,7 +1893,904 @@
 .diary-screen.diary-live .diary-page-footer{border-top:1px solid rgba(109,32,41,.35)!important;margin-top:38px!important;padding-top:12px!important;font-family:var(--font-hand)!important}
 
 /* =========================================================
-   SCREEN MIGRATION · GALLERY, LETTERS + MEMORIES
+   /* ─────────────────────────────────────────
+   GALLERY · POLISH
+   ───────────────────────────────────────── */
+
+.gallery-screen.gallery-live {
+  min-height: max-content;
+  padding-bottom: 160px;
+}
+
+.gallery-live .screen-intro {
+  padding: 32px 24px 12px;
+}
+
+.gallery-live .screen-intro h1 {
+  color: var(--wine-deep);
+  font: 400 54px/.84 var(--font-display);
+}
+
+.gallery-live .intro-copy {
+  max-width: 290px;
+  margin-top: 12px;
+  color: var(--brown-soft);
+  font: italic 14px/1.38 var(--font-display);
+}
+
+.gallery-live-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 16px 24px 0;
+  padding: 4px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 84%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.gallery-live-tabs button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brown-soft);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.gallery-live-tabs button.active {
+  background: var(--wine);
+  color: var(--cream);
+  box-shadow: 0 7px 18px oklch(0.22 0.06 20 / 16%);
+}
+
+.gallery-library {
+  margin: 18px 22px 0;
+  padding: 18px;
+  border: 1px solid var(--divider);
+  border-radius: 30px;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--paper) 94%, white 6%),
+      color-mix(in oklab, var(--cream) 90%, white 5%)
+    );
+  box-shadow: var(--paper-shadow);
+}
+
+.gallery-library > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 15px;
+}
+
+.gallery-library > header span {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.gallery-library > header strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--wine-deep);
+  font: 400 29px/.95 var(--font-display);
+}
+
+.gallery-library > header small,
+.gallery-library > header button {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--blush) 36%, transparent);
+  color: var(--wine);
+  padding: 7px 10px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.gallery-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 11px;
+}
+
+.gallery-photo-item {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--paper) 82%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.gallery-photo-media {
+  position: relative;
+  aspect-ratio: 1 / 1.18;
+  overflow: hidden;
+}
+
+.gallery-photo-item img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.gallery-photo-item figcaption {
+  padding: 8px 10px 10px;
+}
+
+.gallery-photo-item figcaption small {
+  color: var(--brown-soft);
+  font-size: 10px;
+}
+
+.gallery-favorite-button {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--paper) 82%, white 12%);
+  color: var(--wine);
+  box-shadow: 0 8px 18px oklch(0.22 0.04 35 / 16%);
+  backdrop-filter: blur(8px);
+}
+
+.gallery-favorite-button.active {
+  background: var(--wine);
+  color: var(--cream);
+}
+
+.gallery-empty-stage {
+  margin: 18px 22px 0;
+  padding: 24px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 30px;
+  background: color-mix(in oklab, var(--paper) 88%, white 8%);
+  box-shadow: var(--paper-shadow);
+  text-align: center;
+}
+
+.gallery-empty-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--blush) 42%, transparent);
+  color: var(--cherry);
+}
+
+.gallery-empty-copy small {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.gallery-empty-copy h2 {
+  margin: 8px 0;
+  color: var(--wine-deep);
+  font: 400 31px/.95 var(--font-display);
+}
+
+.gallery-empty-copy p {
+  margin: 0;
+  color: var(--brown-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.gallery-live > .gallery-add-button,
+.gallery-library .gallery-add-button,
+.gallery-empty-stage .gallery-add-button {
+  min-height: 42px;
+  margin-top: 16px;
+  padding: 11px 17px;
+}
+
+.gallery-live > .gallery-add-button {
+  width: calc(100% - 44px);
+  margin: 18px 22px 0;
+}
+
+.gallery-album-list {
+  display: grid;
+  gap: 10px;
+}
+
+.gallery-album-item {
+  min-height: 68px;
+  border: 1px solid var(--divider);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--cream) 58%, transparent);
+  padding: 14px;
+  text-align: left;
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.gallery-album-item small {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.gallery-album-item strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--wine-deep);
+  font: 400 24px/.95 var(--font-display);
+}
+
+.gallery-photo-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: oklch(0.15 0.04 25 / 62%);
+  backdrop-filter: blur(10px);
+}
+
+.gallery-photo-modal-card {
+  position: relative;
+  width: min(100%, 360px);
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--paper);
+  box-shadow: 0 26px 80px oklch(0.1 0.03 30 / 34%);
+}
+
+.gallery-photo-modal-card > img {
+  width: 100%;
+  max-height: 520px;
+  display: block;
+  object-fit: contain;
+  background: var(--brown);
+}
+
+.gallery-photo-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--paper) 86%, white 10%);
+  color: var(--wine);
+  font-size: 22px;
+  box-shadow: 0 8px 18px oklch(0.22 0.04 35 / 18%);
+}
+
+.gallery-photo-modal-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px 16px;
+}
+
+.gallery-photo-modal-info strong {
+  color: var(--wine-deep);
+  font: 400 24px/.95 var(--font-display);
+}
+
+.gallery-photo-modal-info small {
+  display: block;
+  margin-top: 5px;
+  color: var(--brown-soft);
+  font-size: 10px;
+}
+
+.gallery-modal-favorite {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--blush) 38%, transparent);
+  color: var(--wine);
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.gallery-modal-favorite.active {
+  background: var(--wine);
+  color: var(--cream);
+}
+
+
+
+/* ─────────────────────────────────────────
+   MEMORIES · SCRAPBOOK TIMELINE POLISH
+   ───────────────────────────────────────── */
+
+.memories-screen.memories-live {
+  min-height: max-content;
+  padding-bottom: 165px;
+}
+
+.memories-live .screen-intro {
+  padding: 32px 24px 12px;
+}
+
+.memories-live .screen-intro h1 {
+  color: var(--wine-deep);
+  font: 400 52px/.84 var(--font-display);
+}
+
+.memories-live .intro-copy {
+  max-width: 285px;
+  margin-top: 12px;
+  color: var(--brown-soft);
+  font: italic 14px/1.38 var(--font-display);
+}
+
+.memories-filter {
+  display: flex;
+  gap: 7px;
+  margin: 16px 22px 0;
+  padding: 4px;
+  overflow-x: auto;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 84%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+  scrollbar-width: none;
+}
+
+.memories-filter button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brown-soft);
+  padding: 0 13px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+.memories-filter button.active {
+  background: var(--wine);
+  color: var(--cream);
+  box-shadow: 0 7px 18px oklch(0.22 0.06 20 / 16%);
+}
+
+.memories-empty {
+  margin: 18px 22px 0;
+  padding: 22px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in oklab, var(--blush) 42%, transparent), transparent 48%),
+    color-mix(in oklab, var(--paper) 90%, white 8%);
+  box-shadow: var(--paper-shadow);
+}
+
+.memories-empty > button:first-child {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--blush) 38%, transparent);
+  color: var(--wine);
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  margin-bottom: 14px;
+}
+
+.memories-empty-mark {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--blush) 42%, transparent);
+  color: var(--cherry);
+}
+
+.memories-empty small,
+.memory-connected-item small,
+.memory-source-list span,
+.memories-rule span {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.memories-empty h2 {
+  margin: 7px 0 9px;
+  color: var(--wine-deep);
+  font: 400 32px/.95 var(--font-display);
+}
+
+.memories-empty p {
+  margin: 0;
+  color: var(--brown-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.memories-empty input,
+.memories-empty textarea {
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--cream) 78%, white 10%);
+  padding: 13px 14px;
+  color: var(--brown);
+  outline: none;
+}
+
+.memories-empty textarea {
+  margin-top: 10px;
+  resize: vertical;
+}
+
+.memory-source-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.memory-source-list > div,
+.memory-source-list > button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 19px;
+  background: color-mix(in oklab, var(--cream) 58%, transparent);
+  padding: 12px;
+  color: var(--wine);
+  text-align: left;
+}
+
+.memory-source-list strong {
+  display: block;
+  color: var(--wine-deep);
+  font-size: 12px;
+}
+
+.memory-source-list small {
+  display: block;
+  margin-top: 2px;
+  color: var(--brown-soft);
+  font-size: 10px;
+}
+
+.memories-timeline {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  margin: 22px 22px 0;
+  padding-left: 24px;
+}
+
+.memories-timeline::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 8px;
+  width: 2px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    var(--cherry),
+    color-mix(in oklab, var(--wine) 70%, var(--cherry)),
+    transparent
+  );
+  opacity: .72;
+}
+
+.memory-entry {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 27px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--paper) 92%, white 8%),
+      color-mix(in oklab, var(--cream) 90%, white 5%)
+    );
+  box-shadow: var(--paper-shadow-soft);
+  padding: 16px 17px 17px;
+  text-align: left;
+}
+
+.memory-timeline-dot {
+  position: absolute;
+  left: -24px;
+  top: 22px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--cherry);
+  box-shadow:
+    0 0 0 5px color-mix(in oklab, var(--blush) 46%, transparent),
+    0 0 20px color-mix(in oklab, var(--cherry) 26%, transparent);
+}
+
+.memory-entry time {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--cherry);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.memory-entry strong {
+  display: block;
+  color: var(--wine-deep);
+  font: 400 28px/.95 var(--font-display);
+}
+
+.memory-entry p {
+  margin: 9px 0 0;
+  color: var(--brown-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.memory-connected-items {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.memory-connected-item {
+  border: 1px solid var(--divider);
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--cream) 58%, transparent);
+  padding: 13px;
+}
+
+.memory-connected-item strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--wine-deep);
+  font: 400 21px/.95 var(--font-display);
+}
+
+.memory-connected-item p {
+  margin-top: 7px;
+}
+
+.memory-connected-item time {
+  display: block;
+  margin-top: 8px;
+  color: var(--brown-soft);
+  font-size: 10px;
+}
+
+.memories-rule {
+  display: flex;
+  gap: 12px;
+  margin: 22px 22px 0;
+  padding: 16px;
+  border: 1px solid var(--divider);
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--paper) 84%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+  color: var(--wine);
+}
+
+.memories-rule p {
+  margin: 0;
+  color: var(--brown-soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.memories-live .gallery-add-button {
+  min-height: 42px;
+  margin-top: 16px;
+  padding: 11px 17px;
+}
+
+
+
+/* ─────────────────────────────────────────
+   LETTERS · ENVELOPE DRAWER POLISH
+   ───────────────────────────────────────── */
+
+.letters-screen.letters-live {
+  min-height: max-content;
+  padding-bottom: 165px;
+}
+
+.letters-live .screen-intro {
+  padding: 32px 24px 12px;
+}
+
+.letters-live .screen-intro h1 {
+  color: var(--wine-deep);
+  font: 400 52px/.84 var(--font-display);
+}
+
+.letters-live .intro-copy {
+  max-width: 285px;
+  margin-top: 12px;
+  color: var(--brown-soft);
+  font: italic 14px/1.38 var(--font-display);
+}
+
+.letters-filter {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 16px 24px 0;
+  padding: 4px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 84%, white 8%);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.letters-filter button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--brown-soft);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.letters-filter button.active {
+  background: var(--wine);
+  color: var(--cream);
+  box-shadow: 0 7px 18px oklch(0.22 0.06 20 / 16%);
+}
+
+.letters-empty-stage,
+.letters-drawer {
+  margin: 18px 22px 0;
+  padding: 22px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in oklab, var(--blush) 42%, transparent), transparent 48%),
+    color-mix(in oklab, var(--paper) 90%, white 8%);
+  box-shadow: var(--paper-shadow);
+}
+
+.letters-empty-envelope {
+  position: relative;
+  width: 112px;
+  height: 76px;
+  margin: 0 auto 18px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--cream) 78%, white 10%);
+  border: 1px solid color-mix(in oklab, var(--wine) 16%, var(--divider));
+  box-shadow: 0 14px 26px oklch(0.22 0.04 35 / 11%);
+}
+
+.letters-envelope-flap,
+.letter-envelope-flap {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 50% 55%, 100% 0);
+  background: color-mix(in oklab, var(--blush) 38%, var(--paper));
+  border-radius: inherit;
+}
+
+.letters-envelope-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cherry);
+}
+
+.letters-empty-copy small {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.letters-empty-copy h2,
+.letters-empty-stage h2 {
+  margin: 8px 0;
+  color: var(--wine-deep);
+  font: 400 32px/.95 var(--font-display);
+}
+
+.letters-empty-copy p,
+.letters-empty-stage p {
+  margin: 0;
+  color: var(--brown-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.letters-editor input,
+.letters-editor textarea {
+  width: 100%;
+  border: 1px solid var(--divider);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--cream) 78%, white 10%);
+  padding: 13px 14px;
+  color: var(--brown);
+  outline: none;
+}
+
+.letters-editor textarea {
+  margin-top: 10px;
+  resize: vertical;
+}
+
+.letters-write-button {
+  min-height: 42px;
+  margin-top: 16px;
+  padding: 11px 17px;
+}
+
+.letters-drawer > header {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.letters-drawer > header span {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.letters-drawer > header strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--wine-deep);
+  font: 400 29px/.95 var(--font-display);
+}
+
+.letters-drawer > header small {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--blush) 36%, transparent);
+  color: var(--wine);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.letters-saved-list {
+  display: grid;
+  gap: 12px;
+}
+
+.letters-saved-item {
+  overflow: hidden;
+  border: 1px solid var(--divider);
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--cream) 60%, transparent);
+  box-shadow: var(--paper-shadow-soft);
+}
+
+.letter-envelope-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 13px;
+  padding: 14px;
+  text-align: left;
+}
+
+.letter-envelope-visual {
+  position: relative;
+  width: 58px;
+  height: 42px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in oklab, var(--paper) 82%, white 8%);
+  border: 1px solid color-mix(in oklab, var(--wine) 14%, var(--divider));
+  color: var(--cherry);
+}
+
+.letter-envelope-copy small {
+  color: var(--cherry);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.letter-envelope-copy strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--wine-deep);
+  font: 400 23px/.95 var(--font-display);
+}
+
+.letter-envelope-copy span {
+  display: block;
+  margin-top: 5px;
+  color: var(--brown-soft);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.letters-saved-item.is-opened {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--paper) 92%, white 6%),
+      color-mix(in oklab, var(--cream) 86%, white 4%)
+    );
+}
+
+.letter-open-content {
+  margin: 0 14px 14px;
+  padding: 16px;
+  border-radius: 20px;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      transparent 0,
+      transparent 30px,
+      color-mix(in oklab, var(--brown-soft) 12%, transparent) 31px
+    ),
+    color-mix(in oklab, var(--paper) 88%, white 8%);
+  border: 1px solid var(--divider);
+}
+
+.letter-open-content p {
+  margin: 0;
+  color: var(--brown);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.letter-open-content time {
+  display: block;
+  margin-top: 12px;
+  color: var(--brown-soft);
+  font-size: 10px;
+}
+
+
+
+SCREEN MIGRATION · GALLERY, LETTERS + MEMORIES
    Original late cascade block retained as a unit.
    ========================================================= */
 /* Shared archive-paper ink: these are physical objects, not the surrounding sky. */
