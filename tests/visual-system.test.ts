@@ -112,6 +112,17 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".calendar-day-detail");
   });
 
+  test("moves the complete Morning/Night Day Cycle screen out of global CSS", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("MORNING / NIGHT · DAY CYCLE POLISH");
+    expect(activeStylesheet).not.toContain(".day-cycle-moment-list");
+    expect(screenStyles).toContain("MORNING / NIGHT · DAY CYCLE POLISH");
+    expect(screenStyles).toContain(".day-cycle-screen");
+    expect(screenStyles).toContain(".day-cycle-morning");
+    expect(screenStyles).toContain(".day-cycle-night");
+    expect(screenStyles).toContain(".day-cycle-moment-list");
+  });
+
   test("moves References and Settings base and final polish out of global CSS", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("REFERENCES + SETTINGS · POLISH");
