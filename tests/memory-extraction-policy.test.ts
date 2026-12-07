@@ -3,7 +3,7 @@ import { shouldExtractMemory } from "../supabase/functions/_shared/memory-policy
 
 describe("memory extraction policy", () => {
   test("skips only unmistakable acknowledgement-only messages", () => {
-    for (const message of ["ok", "Okay!", "got it", "thanks", "haha 😂", "👍"]) {
+    for (const message of ["ok", "Okay!", "got it", "thanks", "haha 😂", "👍", "tá bom", "beleza", "valeu", "obrigada", "entendi", "uhum", "kkk"]) {
       expect(shouldExtractMemory(message)).toBe(false);
     }
   });
