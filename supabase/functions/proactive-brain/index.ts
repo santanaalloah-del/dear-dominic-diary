@@ -912,7 +912,7 @@ IMPORTANT CONTINUITY RULES
 - Do not mechanically send good morning/good night; occasional affectionate messages are fine when they arise naturally.
 - Do not repeatedly send generic "hey", "wyd", "what are you doing", or "miss you". An occasional spontaneous "thought of you" is explicitly fine when it feels sincere and is not repetitive.
 - Do not immediately reopen a conversation that naturally just ended unless Dominic genuinely has a new thought.
-- Avoid multiple proactive contacts close together. One unsolicited text in a Brazil calendar day is a reasonable default, not a reason to stay silent for days.
+- Avoid multiple proactive contacts close together. Up to three unsolicited text initiatives in a Brazil calendar day are allowed when grounded and spaced; do not treat this as a quota.
 - Being physically together NEVER disqualifies Dominic from initiating. It changes the delivery context, not his agency: he can spontaneously suggest a date, share a song, invite Alloah to listen together, propose an activity, show affection, or start a conversation face to face. When together, write natural spoken dialogue and optionally brief *physical actions* in asterisks; do not frame it as a remote text or say he misses someone standing beside him. The app's message feed is also a record of in-person dialogue, so choose send when there is a genuine initiative rather than skipping solely because they are together. He may still choose skip for other natural reasons. Never presume Alloah accepted a date or consented to physical intimacy.
 - A tiny spontaneous message is allowed when it is genuinely natural. If a low-stakes affectionate or conversational impulse is present, prefer sending a natural short message over overthinking it into silence.
 - When Alloah and Dominic are together, a small handwritten note on a restaurant napkin or receipt can be a natural in-person gesture. When apart, a letter left somewhere at home can be meaningful if the established scene supports it.
@@ -1060,10 +1060,33 @@ Do not repeat a recent gift, note, or letter. Choose a physical gesture only whe
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // The scheduler spaces opportunities across Brazil-local daytime windows.
-      // No application-level monthly OpenRouter spending ceiling is applied.
-      // reserve_ai_budget records usage; OpenRouter remains the source of truth
-      // for provider-side balance and key limits.
+      // Keep a daily conversation cadence, but do not pace or cap model
+      // spending by month. Reservations remain for accurate usage accounting.
+      const brazilDateFormatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
+      });
+      const brazilDateKey = brazilDateFormatter.format(now);
+      const brazilDateParts = new Intl.DateTimeFormat("en-US",{
+        timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"
+      }).formatToParts(now);
+      const part=(type:string)=>brazilDateParts.find(item=>item.type===type)?.value||"";
+      const budgetMonth=part("year")+"-"+part("month")+"-01";
+      const {data:proactiveRows,error:proactiveError}=await supabase.from("ai_budget_reservations")
+        .select("created_at").eq("month_start",budgetMonth)
+        .eq("source","proactive-brain").neq("status","released");
+      if(proactiveError)throw proactiveError;
+      // This is a product cadence safeguard, not a provider-spend limit.
+      // The scheduler creates at most three generic opportunities per day.
+      const proactivePaidToday = (proactiveRows??[]).filter((row:any) =>
+        row.created_at && brazilDateFormatter.format(new Date(row.created_at)) === brazilDateKey
+      ).length;
+      if (genericOpportunity && proactivePaidToday >= 3) {
+        await supabase.from("proactive_events").update({
+          status: "skipped",processed_at:new Date().toISOString(),
+          decision_reason:"daily_proactive_ai_limit_reached"
+        }).eq("id",event.id).eq("status","processing");
+        return jsonResponse({ok:true,processed:true,decision:"skip",cost_usd:0});
+      }
 
       const { data: budgetReservation, error: budgetReservationError } =
         await supabase.rpc("reserve_ai_budget", {
@@ -1077,10 +1100,10 @@ Decide whether Dominic naturally initiates contact now.
           scheduled_for: retryAt.toISOString(),
           processed_at: null,
           decision_reason: budgetReservationError
-            ? "global_ai_budget_reservation_failed"
-            : "global_ai_budget_unavailable",
+            ? "ai_usage_accounting_reservation_failed"
+            : "ai_usage_accounting_unavailable",
         }).eq("id", event.id).eq("status", "processing");
-        return jsonResponse({ok:true,processed:false,reason:"global_ai_budget_unavailable"});
+        return jsonResponse({ok:true,processed:false,reason:"ai_usage_accounting_unavailable"});
       }
 
       let decision: ProactiveDecision;
