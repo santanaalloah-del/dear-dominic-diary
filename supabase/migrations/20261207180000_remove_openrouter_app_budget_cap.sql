@@ -15,7 +15,7 @@ BEGIN
     RAISE EXCEPTION 'service role required';
   END IF;
 
-  IF p_estimated_usd <= 0 THEN
+  IF p_estimated_usd IS NULL OR p_estimated_usd <= 0 THEN
     RAISE EXCEPTION 'invalid estimate';
   END IF;
 
