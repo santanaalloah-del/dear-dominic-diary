@@ -296,20 +296,6 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   if (existingError) throw existingError;
   if (existing?.length) return false;
 
-  // Shared pacing guard: one proactive physical artifact per 36 hours, six per rolling 30 days.
-  const cooldownSince = new Date(Date.now() - 36 * 60 * 60_000).toISOString();
-  const monthSince = new Date(Date.now() - 30 * 24 * 60 * 60_000).toISOString();
-  const { data: recent, error: recentError } = await supabase.from("diario_items")
-    .select("id").eq("user_id", userId).eq("status", "active")
-    .in("kind", ["letter", "keepsake"]).gte("created_at", cooldownSince).limit(1);
-  if (recentError) throw recentError;
-  if (recent?.length) return false;
-  const { data: monthly, error: monthlyError } = await supabase.from("diario_items")
-    .select("id").eq("user_id", userId).eq("status", "active")
-    .in("kind", ["letter", "keepsake"]).gte("created_at", monthSince);
-  if (monthlyError) throw monthlyError;
-  if ((monthly?.length ?? 0) >= 6) return false;
-
   const isLetter = action.type === "letter";
   const itemPayload = isLetter ? {
     user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
@@ -722,6 +708,7 @@ Deno.serve(async (req) => {
         recentSentResult,
         profileResult,
         musicProfileResult,
+        physicalGesturesResult,
       ] = await Promise.all([
         supabase
           .from("messages")
@@ -778,6 +765,15 @@ Deno.serve(async (req) => {
           .eq("user_id", userId)
           .eq("character_name", "Dominic")
           .maybeSingle(),
+
+        supabase
+          .from("diario_items")
+          .select("kind,title,created_at,owner,data")
+          .eq("user_id", userId)
+          .eq("status", "active")
+          .in("kind", ["letter", "keepsake"])
+          .order("created_at", { ascending: false })
+          .limit(12),
       ]);
 
       if (messagesResult.error) {
@@ -794,6 +790,9 @@ Deno.serve(async (req) => {
       if (musicProfileResult.error) {
         throw musicProfileResult.error;
       }
+      if (physicalGesturesResult.error) {
+        throw physicalGesturesResult.error;
+      }
 
       const history = [
         ...(messagesResult.data ?? []),
@@ -807,6 +806,18 @@ Deno.serve(async (req) => {
 
       const musicKnowledge =
         musicProfileResult.data ?? {};
+      const recentPhysicalGestures = (physicalGesturesResult.data ?? [])
+        .filter((item: any) => item.kind === "letter"
+          ? item.owner === "dominic"
+          : item.data?.given_by === "dominic")
+        .slice(0, 8)
+        .map((item: any) => ({
+          kind: item.kind,
+          title: item.title,
+          created_at: item.created_at,
+          presentation: item.data?.presentation ?? null,
+          origin: item.data?.origin ?? null,
+        }));
 
       const alloahName =
         profile?.preferred_name ||
@@ -1035,6 +1046,12 @@ RECENT PROACTIVE SENDS
 ${formatRecentProactive(
   recentSent,
 )}
+
+RECENT LETTERS AND GIFTS FROM DOMINIC
+
+${JSON.stringify(recentPhysicalGestures, null, 2)}
+
+Do not repeat a recent gift, note, or letter. Choose a physical gesture only when it has a fresh, personal reason in the current context.
 
 Decide whether Dominic naturally initiates contact now.
 `.trim();
