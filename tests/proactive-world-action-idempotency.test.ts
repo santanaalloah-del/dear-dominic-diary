@@ -19,6 +19,18 @@ describe("proactive letter and gift idempotency", () => {
     expect(migration).toContain("AND kind = 'chat_media'");
   });
 
+  test("uses the same canonical action key as the live Chat handler", () => {
+    const start = source.indexOf("async function persistProactiveWorldAction");
+    const end = source.indexOf("async function maybeSendProactiveVoiceNote", start);
+    const block = source.slice(start, end);
+    expect(block).toContain('type: "create_letter"');
+    expect(block).toContain("deliveryLocation: action.delivery_location ?? undefined");
+    expect(block).toContain('type: "give_gift"');
+    expect(block).toContain("keepsakeType: action.keepsake_type");
+    expect(block).toContain("keepsakeLocation: action.location");
+    expect(block).toContain("const actionKey = JSON.stringify(canonicalAction);");
+  });
+
   test("recovers a missing artifact card or link after a partial prior attempt", () => {
     const start = source.indexOf("async function persistProactiveWorldAction");
     const end = source.indexOf("async function maybeSendProactiveVoiceNote", start);
