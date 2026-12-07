@@ -8,6 +8,8 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { refreshDiarioPushRegistration } from "@/lib/push-notifications";
 
 const ONESIGNAL_APP_ID = "16858aa1-a487-41b1-9ac6-1a97684f240b";
 const ONESIGNAL_SAFARI_WEB_ID = "web.onesignal.auto.44737891-769a-4856-a052-0f3c94719003";
