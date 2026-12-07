@@ -37,6 +37,15 @@ describe("silent OneSignal device registration refresh", () => {
     expect(root).toContain('removeEventListener?.("change", onSubscriptionChange)');
   });
 
+  test("only reactivates an existing opted-out subscription after an explicit Enable tap", () => {
+    const start = push.indexOf("export async function enableDiarioPush");
+    const end = push.indexOf("export async function getDiarioPushStatus", start);
+    const enable = push.slice(start, end);
+    expect(enable).toContain('existingId && OneSignal.User?.PushSubscription?.optedIn === true');
+    expect(enable).toContain("await OneSignal.User?.PushSubscription?.optIn?.()");
+    expect(enable).toContain('OneSignal.User?.PushSubscription?.optedIn !== true');
+  });
+
   test("refreshes status before applying the 30-day stale-registration check", () => {
     const start = push.indexOf("export async function getDiarioPushStatus");
     const end = push.indexOf("const lastSeenAt", start);
