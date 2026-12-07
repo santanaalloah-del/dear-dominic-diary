@@ -2485,6 +2485,7 @@ async function applyDominicAction(
       room: action.room,
       origin: action.origin,
       note: action.note,
+      givenBy: "dominic",
     });
   } else if (
     action.type ===
