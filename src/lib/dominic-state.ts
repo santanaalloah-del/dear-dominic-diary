@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isValidDominicActivity, isValidDominicLocation } from "@/lib/dominic-state-validation";
 import {
   syncDominicWardrobeAutonomy,
 } from "@/lib/dominic-wardrobe-autonomy";
@@ -196,7 +197,8 @@ export const DOMINIC_ACTIVITIES = [
 ] as const;
 
 export async function loadDominicState(
-  userId: string
+  userId: string,
+  options: { syncWardrobe?: boolean } = {}
 ): Promise<DominicState | null> {
   const { data: lifeContext, error: lifeContextError } = await supabase
     .from("active_context")
@@ -223,12 +225,14 @@ export async function loadDominicState(
       !Array.isArray(lifeContext.state)
         ? (lifeContext.state as Record<string, unknown>)
         : {};
-    const activity = (raw.activity ?? lifeContext.activity) as DominicActivity;
-    const location = (raw.location ?? lifeContext.place) as DominicLocation;
+    const activityValue = raw.activity ?? lifeContext.activity;
+    const locationValue = raw.location ?? lifeContext.place;
     if (
-      DOMINIC_ACTIVITIES.some((item) => item.activity === activity) &&
-      ["living", "bedroom", "kitchen", "bathroom", "hall", "out"].includes(location)
+      isValidDominicActivity(activityValue) &&
+      isValidDominicLocation(locationValue)
     ) {
+      const activity = activityValue;
+      const location = locationValue;
       const startedAt =
         typeof raw.startedAt === "string"
           ? raw.startedAt
@@ -258,8 +262,10 @@ export async function loadDominicState(
       // The chat uses loadDominicState rather than getCurrentDominicState,
       // so its previous wardrobe hook never fired. Keep clothing in sync
       // before Chat reads the Currently Wearing label.
-      await syncDominicWardrobeAutonomy({ userId, state: current })
-        .catch(error => console.error("Dominic daily outfit sync:", error));
+      if (options.syncWardrobe !== false) {
+        await syncDominicWardrobeAutonomy({ userId, state: current })
+          .catch(error => console.error("Dominic daily outfit sync:", error));
+      }
       return current;
     }
   }
@@ -290,11 +296,22 @@ export async function loadDominicState(
       | DominicState
       | undefined;
 
-  if (saved) {
+  // The legacy home_state fallback must obey the same validation as the
+  // active_context path; malformed snapshots should not leak into World.
+  if (
+    !saved ||
+    !isValidDominicActivity(saved.activity) ||
+    !isValidDominicLocation(saved.location)
+  ) {
+    return null;
+  }
+
+  if (options.syncWardrobe !== false) {
     await syncDominicWardrobeAutonomy({ userId, state: saved })
       .catch(error => console.error("Dominic daily outfit sync:", error));
   }
-  return saved ?? null;
+
+  return saved;
 }
 
 export async function saveDominicState(

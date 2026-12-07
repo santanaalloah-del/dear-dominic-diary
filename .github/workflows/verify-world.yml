@@ -1,0 +1,27 @@
+name: Verify Dear Dominic World
+
+on:
+  pull_request:
+    branches:
+      - feat/global-visual-system-current-main-v3-20261207
+  push:
+    branches:
+      - feat/dear-dominic-world-entry-prototype-20261207
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  world-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install
+      - name: Test World objects and persisted Dominic state
+        run: bun test tests/world-home-objects.test.ts tests/dominic-state-validation.test.ts
+      - name: Build application
+        run: bun run build

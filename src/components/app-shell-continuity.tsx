@@ -10,6 +10,7 @@ type StoredShellState = {
 };
 
 const PRIMARY_SCREEN_LABELS: Record<string, string> = {
+  world: "World",
   home: "Home",
   chat: "Chat",
   music: "Player",
@@ -201,6 +202,17 @@ export function AppShellContinuity() {
       if (!stored || stored.screen === "home") {
         restoring = false;
         syncShell();
+        return;
+      }
+
+      // The shared world is the app's home. Reopening the app always returns
+      // to World, even if the previous session ended inside Chat or a module.
+      if (stored.screen !== "world") {
+        clickButtonByLabel(
+          ".bottom-nav button",
+          "World"
+        );
+        restoring = false;
         return;
       }
 
