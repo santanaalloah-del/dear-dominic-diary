@@ -13,6 +13,7 @@ type ActionType =
   | "create_date"
   | "propose_date"
   | "create_letter"
+  | "give_gift"
   | "create_memory"
   | "create_place"
   | "create_song"
@@ -39,6 +40,17 @@ type DominicWorldAction =
       type: "create_letter";
       title: string;
       body: string;
+      presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
+      deliveryLocation?: string;
+    }
+  | {
+      type: "give_gift";
+      title: string;
+      keepsakeType: string;
+      keepsakeLocation: "home" | "stored";
+      origin: string;
+      note?: string;
+      room?: string;
     }
   | {
       type: "create_memory";
@@ -128,6 +140,12 @@ const ACTION_ITEM_SCHEMA = {
     "photoId",
     "location",
     "activity",
+    "presentation",
+    "deliveryLocation",
+    "keepsakeType",
+    "keepsakeLocation",
+    "origin",
+    "room",
   ],
 
   properties: {
@@ -138,6 +156,7 @@ const ACTION_ITEM_SCHEMA = {
         "create_date",
         "propose_date",
         "create_letter",
+        "give_gift",
         "create_memory",
         "create_place",
         "create_song",
@@ -223,6 +242,22 @@ body:
     location:
       nullableStringSchema,
 
+    presentation: {
+      anyOf: [
+        { type: "string", enum: ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"] },
+        { type: "null" },
+      ],
+    },
+    deliveryLocation: nullableStringSchema,
+    keepsakeType: nullableStringSchema,
+    keepsakeLocation: {
+      anyOf: [
+        { type: "string", enum: ["home", "stored"] },
+        { type: "null" },
+      ],
+    },
+    origin: nullableStringSchema,
+    room: nullableStringSchema,
     activity: {
       anyOf: [
         {
@@ -626,10 +661,32 @@ if (!title) {
       return null;
     }
 
+    const presentation = cleanString(raw.presentation);
+    const allowedPresentations = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
     return {
       type,
       title,
       body,
+      presentation: presentation && allowedPresentations.includes(presentation)
+        ? presentation as "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"
+        : "envelope",
+      deliveryLocation: cleanString(raw.deliveryLocation) ?? undefined,
+    };
+  }
+
+  if (type === "give_gift") {
+    const keepsakeType = cleanString(raw.keepsakeType);
+    const keepsakeLocation = cleanString(raw.keepsakeLocation);
+    const origin = cleanString(raw.origin);
+    if (!keepsakeType || !origin || (keepsakeLocation !== "home" && keepsakeLocation !== "stored")) return null;
+    return {
+      type,
+      title,
+      keepsakeType,
+      keepsakeLocation,
+      origin,
+      note: cleanString(raw.note) ?? undefined,
+      room: cleanString(raw.room) ?? undefined,
     };
   }
 
@@ -973,17 +1030,23 @@ Use ONLY for an actually mutually agreed shared plan with a usable place AND a p
 
 create_letter
 
-Use when Dominic actually writes, leaves, or sends a meaningful letter in his reply.
+Use when Dominic actually writes, leaves, or sends a meaningful letter or handwritten note in his reply.
 
-If the user explicitly asks Dominic to write a letter and Dominic actually writes it, create_letter SHOULD be returned.
+The body must be the actual words he wrote, not a summary or a promise to write later.
 
-The body must be the actual letter Dominic wrote.
+Choose presentation from the concrete scene: "napkin_note" for a note written on a restaurant napkin or receipt during a shared outing; "hand_delivered_note" for a small note he physically hands her; "left_at_home" for a letter he actually leaves at home for her to find while he is away; otherwise "envelope".
 
-Preserve the meaning, wording, paragraphs, tone, and sign-off of the letter as faithfully as possible.
+Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
 
-If Dominic gave the letter a heading or title, use it as title.
+Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
 
-Do not return merely "I'll write you one."
+give_gift
+
+Use only when Dominic actually gives or leaves a concrete physical object for Alloah in his reply, not when he merely thinks about buying something, proposes a future gift, or mentions liking an item.
+
+Use title for the real object, keepsakeType for a concise object category (flower, jewelry, book, ticket, plush, postcard, etc.), origin for why/how he gave it (faithful to the actual scene), note for a meaningful detail, keepsakeLocation "home" when it is left at their home or "stored" when it is kept away safely, and room only when a specific home room is known.
+
+Never invent a purchase, cost, item, delivery, or acceptance. During a Date, use date_venue_action for catalog items actually ordered/bought at the active venue; do not create a second gift record for the same purchase.
 
 create_memory
 
