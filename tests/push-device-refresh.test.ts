@@ -17,7 +17,8 @@ describe("silent OneSignal device registration refresh", () => {
     const helper = push.slice(start, end);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(helper).toContain("Notifications?.permission !== true");
-    expect(helper).toContain("PushSubscription?.optedIn !== true");
+    expect(helper).toContain("subscription?.optedIn === false");
+    expect(helper).toContain(".update({ is_active: false, updated_at: new Date().toISOString() })");
     expect(helper).toContain("readSubscriptionId(OneSignal)");
     expect(helper).toContain("await saveDevice(userId, subscriptionId)");
     expect(helper).not.toContain("requestPermission");
