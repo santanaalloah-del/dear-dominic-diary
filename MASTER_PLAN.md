@@ -347,3 +347,14 @@ The design rule is: **time leaves marks.**
 - Draft PR #55: `Dear Dominic World: first playable apartment entry`.
 - It is stacked on the global visual-system PR branch (#47) to avoid parallel edits to the same application shell.
 - Runtime/build verification in a Vercel preview is still required before promotion or merging.
+
+
+### Apartment scene interaction slice (2026-12-07)
+- The first apartment experience now uses the existing illustrated room timelines in `home-scene-assets.ts` for living room, bedroom, kitchen and bathroom.
+- Room imagery crossfades using the existing `time.homeScene` blend and receives a night-light overlay from `time.homeLight`; no second clock or scene scheduler is introduced.
+- The entrance uses the existing static `hall.png` asset because it has no seven-frame timeline in the current scene registry.
+- The approved floor plan remains available as an optional reference rather than replacing the room scene.
+- Persisted `home_object` records with valid saved coordinates are rendered as selectable markers in their assigned room. Selecting a marker reveals its saved title and note. Items without coordinates remain in the room's keepsake list and are not assigned invented positions.
+- If Dominic's latest saved location matches the room currently being viewed, the scene shows his saved presence and activity. It does not synthesize a character animation or fabricate an action.
+- Room changes continue to persist via the existing `setAlloahPresence` / `active_context` pathway. Selecting the initially displayed room can also save presence if no room has yet been persisted.
+- Preview build was not triggered: Vercel's deployment API rejected a preview creation request because the team exceeded its daily API deployment quota (retry window reported as 24 hours). No project or billing settings were changed. Runtime verification remains pending.
