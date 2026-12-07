@@ -81,7 +81,7 @@ describe("Dear Dominic shared visual system", () => {
   });
 
   test("keeps the Dates migration heading inside a valid CSS comment", () => {
-    expect(screenStyles).toContain("/* =========================================================\\n   SCREEN MIGRATION · DATES");
+    expect(screenStyles).toContain("/* =========================================================\n   SCREEN MIGRATION · DATES");
   });
 
   test("moves the complete Dates planning screen styling out of the global stylesheet", () => {
