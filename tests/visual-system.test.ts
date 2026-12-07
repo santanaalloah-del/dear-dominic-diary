@@ -54,6 +54,18 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves Gallery, Letters and Memories archive styling out of the global stylesheet", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("Shared archive-paper ink: these are physical objects");
+    expect(activeStylesheet).not.toContain("GALLERY · real camera roll");
+    expect(activeStylesheet).not.toContain("LETTERS · actual envelope drawer");
+    expect(activeStylesheet).not.toContain("MEMORIES · scrapbook timeline");
+    expect(screenStyles).toContain("Shared archive-paper ink: these are physical objects");
+    expect(screenStyles).toContain(".gallery-live .gallery-live-tabs");
+    expect(screenStyles).toContain(".letters-live .letters-drawer");
+    expect(screenStyles).toContain(".memories-live .memories-timeline");
+  });
+
   test("moves the complete Diary and More paper treatment out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("DIÁRIO · VISUAL PASS 02 · PAPER & OBJECTS");
