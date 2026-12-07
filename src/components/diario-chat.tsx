@@ -96,6 +96,7 @@ import { useTimeMood } from "@/lib/time-mood";
 import {
   createDate,
   createLetter,
+  createKeepsake,
   createMemory,
   createPlace,
   createSong,
@@ -111,6 +112,7 @@ import dominic from "@/assets/dominic-candid.jpg";
 type DominicActionType =
   | "create_date"
   | "create_letter"
+  | "give_gift"
   | "create_memory"
   | "create_place"
   | "create_song"
@@ -144,6 +146,19 @@ type DominicWorldAction =
 
       body:
         string;
+
+      presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
+
+      deliveryLocation?: string;
+    }
+  | {
+      type: "give_gift";
+      title: string;
+      keepsakeType: string;
+      keepsakeLocation: "home" | "stored";
+      origin: string;
+      note?: string;
+      room?: string;
     }
   | {
       type:
@@ -442,6 +457,8 @@ function isDominicActionType(
     value ===
       "create_letter" ||
     value ===
+      "give_gift" ||
+    value ===
       "create_memory" ||
     value ===
       "create_place" ||
@@ -472,6 +489,10 @@ function dominicActionLabel(
     "create_letter"
   ) {
     return "Dominic left a Letter";
+  }
+
+  if (type === "give_gift") {
+    return "Dominic gave a Gift";
   }
 
   if (
@@ -2364,7 +2385,19 @@ async function applyDominicAction(
 
         body:
           action.body,
+        presentation: action.presentation,
+        deliveryLocation: action.deliveryLocation,
       });
+  } else if (action.type === "give_gift") {
+    created = await createKeepsake({
+      userId: session.user.id,
+      title: action.title,
+      keepsakeType: action.keepsakeType,
+      location: action.keepsakeLocation,
+      room: action.room,
+      origin: action.origin,
+      note: action.note,
+    });
   } else if (
     action.type ===
     "create_memory"
