@@ -62,6 +62,39 @@ function waitForSubscriptionId(OneSignal: OneSignalLike, timeoutMs = 30000) {
   });
 }
 
+function waitForSubscriptionOptIn(OneSignal: OneSignalLike, timeoutMs = 10000) {
+  return new Promise<boolean>((resolve) => {
+    const subscription = OneSignal.User?.PushSubscription;
+    if (subscription?.optedIn === true) {
+      resolve(true);
+      return;
+    }
+
+    let finished = false;
+    let timer = 0;
+    const finish = (optedIn: boolean) => {
+      if (finished) return;
+      finished = true;
+      if (timer) window.clearInterval(timer);
+      subscription?.removeEventListener?.("change", onChange);
+      resolve(optedIn);
+    };
+    const onChange = () => {
+      if (subscription?.optedIn === true) finish(true);
+    };
+
+    subscription?.addEventListener?.("change", onChange);
+    const started = Date.now();
+    timer = window.setInterval(() => {
+      if (subscription?.optedIn === true) {
+        finish(true);
+      } else if (Date.now() - started >= timeoutMs) {
+        finish(false);
+      }
+    }, 250);
+  });
+}
+
 function withOneSignal(run: (oneSignal: OneSignalLike) => void | Promise<void>) {
   if (typeof window === "undefined") return;
   const w = window as any;
@@ -145,8 +178,9 @@ export async function enableDiarioPush(userId: string) {
         // This path only runs after their explicit tap on the Enable button.
         await OneSignal.User?.PushSubscription?.optIn?.();
         const subscriptionId = await waitForSubscriptionId(OneSignal);
+        const optedIn = await waitForSubscriptionOptIn(OneSignal);
 
-        if (!subscriptionId || OneSignal.User?.PushSubscription?.optedIn !== true) {
+        if (!subscriptionId || !optedIn) {
           console.warn("OneSignal permission exists but subscription ID did not arrive.", {
             permission: OneSignal.Notifications?.permission,
             permissionNative: OneSignal.Notifications?.permissionNative,
