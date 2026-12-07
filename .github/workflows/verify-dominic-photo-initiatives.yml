@@ -33,6 +33,8 @@ jobs:
         run: bun test tests/budget-rpc-response.test.ts
       - name: Check sticky chat dates without AI/image usage
         run: bun test tests/chat-day-heading.test.ts
+      - name: Check real privacy entry and device authentication
+        run: bun test tests/privacy-entry-auth.test.ts
       - name: Check single date chip follows first visible chat message
         run: bun test tests/chat-visible-day.test.ts
       - name: Wardrobe contrast regression checks (no external services)
