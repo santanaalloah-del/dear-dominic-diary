@@ -1,0 +1,46 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+
+const push = readFileSync(
+  new URL("../src/lib/push-notifications.ts", import.meta.url),
+  "utf8",
+);
+const root = readFileSync(
+  new URL("../src/routes/__root.tsx", import.meta.url),
+  "utf8",
+);
+
+describe("silent OneSignal device registration refresh", () => {
+  test("refreshes only an already-authorized and opted-in subscription", () => {
+    const start = push.indexOf("export async function refreshDiarioPushRegistration");
+    const end = push.indexOf("async function saveDevice", start);
+    const helper = push.slice(start, end);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(helper).toContain("Notifications?.permission !== true");
+    expect(helper).toContain("PushSubscription?.optedIn !== true");
+    expect(helper).toContain("readSubscriptionId(OneSignal)");
+    expect(helper).toContain("await saveDevice(userId, subscriptionId)");
+    expect(helper).not.toContain("requestPermission");
+    expect(helper).not.toContain(".optIn");
+  });
+
+  test("refreshes after app initialization, login and subscription changes", () => {
+    expect(root).toContain("await OneSignal.init({");
+    expect(root).toContain("supabase.auth.onAuthStateChange");
+    expect(root).toContain('addEventListener?.("change", onSubscriptionChange)');
+    expect(root).toContain("await refreshCurrentSession()");
+  });
+
+  test("cleans up auth and subscription listeners", () => {
+    expect(root).toContain("authSubscription?.unsubscribe()");
+    expect(root).toContain('removeEventListener?.("change", onSubscriptionChange)');
+  });
+
+  test("refreshes status before applying the 30-day stale-registration check", () => {
+    const start = push.indexOf("export async function getDiarioPushStatus");
+    const end = push.indexOf("const lastSeenAt", start);
+    const block = push.slice(start, end);
+    expect(block).toContain("refreshDiarioPushRegistration(userId, OneSignal)");
+    expect(block).toContain("await new Promise<void>");
+  });
+});
