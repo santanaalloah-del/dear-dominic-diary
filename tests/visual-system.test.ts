@@ -42,6 +42,18 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).not.toContain("!important");
   });
 
+  test("keeps the apartment Home as a primary screen and restores its room editor", () => {
+    expect(indexRoute).toContain('| "home"');
+    expect(indexRoute).toContain('| "room"');
+    expect(indexRoute).toContain('{ id: "home", label: "Home", icon: Home }');
+    expect(indexRoute).toContain('useState<Screen>("home")');
+    expect(indexRoute).toContain('<HomeScreen time={time} onOpenRoom={openRoom} />');
+    expect(indexRoute).toContain('<RoomScreen time={time} roomId={activeRoom}');
+    expect(indexRoute).toContain('onOpen("home")');
+    expect(indexRoute).toContain("function HomeScreen");
+    expect(indexRoute).toContain("function RoomScreen");
+  });
+
   test("does not retain the unused duplicate root stylesheet", () => {
     expect(existsSync(new URL("../styles.css", import.meta.url))).toBe(false);
     expect(existsSync(new URL("../src/styles.css", import.meta.url))).toBe(true);
