@@ -188,6 +188,18 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".memories-live .memories-timeline");
   });
 
+  test("moves More, Diary, Gallery, Memories and Letters base screen styles", () => {
+    const activeStylesheet = read("../src/styles.css");
+    for (const marker of ["MORE · MAIN INDEX POLISH", "DIARY · POLISH", "GALLERY · POLISH", "MEMORIES · SCRAPBOOK TIMELINE POLISH", "LETTERS · ENVELOPE DRAWER POLISH", "More is the first screen to consume the component system"]) {
+      expect(activeStylesheet).not.toContain(marker);
+      expect(screenStyles).toContain(marker);
+    }
+    expect(screenStyles.indexOf("MORE · MAIN INDEX POLISH")).toBeLessThan(screenStyles.indexOf("DIARY · POLISH"));
+    expect(screenStyles.indexOf("DIARY · POLISH")).toBeLessThan(screenStyles.indexOf("GALLERY · POLISH"));
+    expect(screenStyles.indexOf("GALLERY · POLISH")).toBeLessThan(screenStyles.indexOf("MEMORIES · SCRAPBOOK TIMELINE POLISH"));
+    expect(screenStyles.indexOf("MEMORIES · SCRAPBOOK TIMELINE POLISH")).toBeLessThan(screenStyles.indexOf("LETTERS · ENVELOPE DRAWER POLISH"));
+  });
+
   test("moves the complete Diary and More paper treatment out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("DIÁRIO · VISUAL PASS 02 · PAPER & OBJECTS");
