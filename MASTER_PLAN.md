@@ -318,3 +318,32 @@ The interface should visually accumulate life.
 - visual density can increase with history without becoming cluttered
 
 The design rule is: **time leaves marks.**
+
+
+## Dear Dominic World — architecture decision and first prototype (2026-12-07)
+
+### Product decision
+- Dear Dominic World is the application itself, not an additional destination tab.
+- After authentication and the existing privacy/device-unlock gate, the app opens directly into World.
+- World is the shared persistent universe and primary landing experience. Chat, Diary and More remain reachable from the primary navigation as ways to interact with or inspect the same life.
+- Home / the shared apartment is the first playable environment. The city and wider universe expand from this foundation.
+
+### First playable slice
+- Reuse the existing continuous `time-mood` engine as the single source of current time and atmosphere.
+- Use the approved `apartment-floor-plan.png` as the apartment's architectural reference. Do not replace or redraw the official layout as part of this prototype.
+- The initial World screen presents the apartment, lets Alloah choose a room, and persists her presence through the existing `active_context` presence helper.
+- Read saved home objects from the established `diario_items` records with `kind = home_object`; do not create duplicate records in the currently empty `home_objects` table.
+- Show Dominic's latest saved state only. Do not fabricate an activity or imply that autonomous daily life is running.
+- Keep the existing apartment empty-state/canon rule: no furniture or decoration is created or added automatically.
+
+### Verified implementation boundaries
+- The current Supabase project already has `world_state`, `home_state`, `active_context`, `diario_items`, `home_objects`, `character_actions`, `lived_events` and canon-related tables.
+- Four active `home_object` records currently exist in `diario_items`, all associated with the living room. The separate `home_objects` table currently has zero rows.
+- The deployed `dominic-life-loop` is published but its deployed source returns HTTP 410 with `disabled: true`. It must remain disabled until a separately reviewed autonomy implementation is ready.
+- PR #54 documents source/deployed Edge Function drift. Reconcile that work before modifying or deploying backend functions.
+- The first World prototype does not require a schema migration, Edge Function deployment, AI/image provider call, or autonomy reactivation.
+
+### Prototype implementation
+- Draft PR #55: `Dear Dominic World: first playable apartment entry`.
+- It is stacked on the global visual-system PR branch (#47) to avoid parallel edits to the same application shell.
+- Runtime/build verification in a Vercel preview is still required before promotion or merging.
