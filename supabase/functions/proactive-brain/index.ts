@@ -15,11 +15,16 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+type ProactiveWorldAction =
+  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"; delivery_location?: string | null }
+  | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null };
+
 type ProactiveDecision = {
   decision: "send" | "skip" | "reschedule";
   reason: string;
   message: string | null;
   reschedule_minutes: number | null;
+  world_action?: ProactiveWorldAction | null;
   measured_cost_usd?: number | null;
 };
 
@@ -181,7 +186,7 @@ async function callGemini(
       },
       body: JSON.stringify({
         model: PROACTIVE_MODEL,
-        max_tokens: 700,
+        max_tokens: 1200,
         temperature: 0.7,
         usage: { include: true },
         response_format: { type: "json_object" },
@@ -230,6 +235,38 @@ async function callGemini(
   parsed.reason = typeof parsed.reason === "string" && parsed.reason.trim()
     ? parsed.reason.trim().slice(0, 220)
     : "No specific grounded reason to initiate at this opportunity.";
+
+  const rawAction = parsed.world_action as any;
+  if (rawAction?.type === "letter" &&
+      typeof rawAction.title === "string" && rawAction.title.trim() &&
+      typeof rawAction.body === "string" && rawAction.body.trim()) {
+    const allowed = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
+    parsed.world_action = {
+      type: "letter",
+      title: rawAction.title.trim().slice(0, 120),
+      body: rawAction.body.trim().slice(0, 6000),
+      presentation: allowed.includes(rawAction.presentation) ? rawAction.presentation : "envelope",
+      delivery_location: typeof rawAction.delivery_location === "string" ? rawAction.delivery_location.trim().slice(0, 180) || null : null,
+    };
+  } else if (rawAction?.type === "gift" &&
+      typeof rawAction.title === "string" && rawAction.title.trim() &&
+      typeof rawAction.keepsake_type === "string" && rawAction.keepsake_type.trim() &&
+      typeof rawAction.origin === "string" && rawAction.origin.trim() &&
+      ["home", "stored"].includes(rawAction.location)) {
+    parsed.world_action = {
+      type: "gift",
+      title: rawAction.title.trim().slice(0, 120),
+      keepsake_type: rawAction.keepsake_type.trim().slice(0, 80),
+      location: rawAction.location,
+      origin: rawAction.origin.trim().slice(0, 500),
+      note: typeof rawAction.note === "string" ? rawAction.note.trim().slice(0, 1000) || null : null,
+      room: typeof rawAction.room === "string" ? rawAction.room.trim().slice(0, 80) || null : null,
+    };
+  } else {
+    parsed.world_action = null;
+  }
+  if (parsed.decision !== "send") parsed.world_action = null;
+
   if (parsed.decision === "skip") {
     parsed.message = null;
     parsed.reschedule_minutes = null;
@@ -273,6 +310,89 @@ function formatRecentProactive(
     .join("\n");
 }
 
+
+async function persistProactiveWorldAction(supabase: any, userId: string, eventId: string, action: ProactiveWorldAction): Promise<boolean> {
+  const { data: existingArtifact, error: existingArtifactError } = await supabase.from("diario_items")
+    .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
+    .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+  if (existingArtifactError) throw existingArtifactError;
+
+  let item = existingArtifact;
+  if (!item) {
+    const now = new Date().toISOString();
+    const isLetter = action.type === "letter";
+    const itemPayload = isLetter ? {
+      user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
+      body: action.body, event_at: now, planned_for: null,
+      data: { state: "written", opened: false, presentation: action.presentation,
+        delivery_location: action.delivery_location ?? null, written_by: "dominic",
+        source: "proactive-brain", proactive_event_id: eventId },
+    } : {
+      user_id: userId, kind: "keepsake", owner: "shared", status: "active", title: action.title,
+      body: action.note ?? action.origin, event_at: now, planned_for: null,
+      data: { keepsakeType: action.keepsake_type, location: action.location, room: action.room ?? null,
+        origin: action.origin, storage_bucket: null, storage_path: null, source_date_id: null,
+        source_purchase_id: null, consumed: false, given_by: "dominic", source: "proactive-brain",
+        proactive_event_id: eventId },
+    };
+    const { data: insertedItem, error: itemError } = await supabase.from("diario_items")
+      .insert(itemPayload).select("id,kind,title").single();
+    if (itemError?.code === "23505") {
+      const { data: racedItem, error: racedItemError } = await supabase.from("diario_items")
+        .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
+        .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+      if (racedItemError || !racedItem) throw racedItemError ?? itemError;
+      item = racedItem;
+    } else if (itemError) {
+      throw itemError;
+    } else {
+      item = insertedItem;
+    }
+  }
+
+  // Recover a missing Chat card or link if a prior invocation stopped midway.
+  const isLetter = item.kind === "letter";
+  const actionType = isLetter ? "create_letter" : "give_gift";
+  const actionKey = JSON.stringify({ source: "proactive-brain", proactive_event_id: eventId, action });
+  const { data: existingCard, error: existingCardError } = await supabase.from("diario_items")
+    .select("id").eq("user_id", userId).eq("kind", "chat_media")
+    .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+    .maybeSingle();
+  if (existingCardError) throw existingCardError;
+
+  let chatAction = existingCard;
+  if (!chatAction) {
+    const now = new Date().toISOString();
+    const { data: insertedCard, error: cardError } = await supabase.from("diario_items").insert({
+      user_id: userId, kind: "chat_media", owner: "dominic", status: "active",
+      title: isLetter ? "Dominic left a Letter" : "Dominic gave a Gift", body: item.title,
+      event_at: now, planned_for: null,
+      data: { media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
+        action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
+        target_title: item.title, source: "proactive-brain", proactive_event_id: eventId },
+    }).select("id").single();
+    if (cardError?.code === "23505") {
+      const { data: racedCard, error: racedCardError } = await supabase.from("diario_items")
+        .select("id").eq("user_id", userId).eq("kind", "chat_media")
+        .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+        .maybeSingle();
+      if (racedCardError || !racedCard) throw racedCardError ?? cardError;
+      chatAction = racedCard;
+    } else if (cardError) {
+      throw cardError;
+    } else {
+      chatAction = insertedCard;
+    }
+  }
+
+  const { error: linkError } = await supabase.from("diario_links").upsert({
+    user_id: userId, source_item_id: chatAction.id, target_item_id: item.id,
+    relation: "created_from_chat", data: { source: "proactive-brain", proactive_event_id: eventId },
+  }, { onConflict: "user_id,source_item_id,target_item_id,relation" });
+  if (linkError) throw linkError;
+
+  return !existingArtifact || !existingCard;
+}
 
 async function maybeSendProactiveVoiceNote(
   supabase: any,
@@ -460,7 +580,7 @@ Deno.serve(async (req) => {
     try {
       // Find an earlier committed message before any new paid model call.
       const { data: priorMessages, error: priorError } = await supabase
-        .from("messages").select("id").eq("user_id", userId)
+        .from("messages").select("id,attachment_context").eq("user_id", userId)
         .contains("attachment_context", {
           source: "proactive-brain",
           proactive_event_id: event.id,
@@ -468,6 +588,25 @@ Deno.serve(async (req) => {
       if (priorError) throw priorError;
       if (priorMessages?.length) {
         const existingMessageId = priorMessages[0].id;
+        persistedMessageId = existingMessageId;
+        const recoveredAction = priorMessages[0].attachment_context?.world_action as ProactiveWorldAction | null;
+        if (recoveredAction) {
+          try {
+            await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction);
+          } catch (artifactError) {
+            console.error("Proactive artifact recovery failed; retrying without another model call:", artifactError);
+            const retryAt = new Date(Date.now() + 5 * 60_000);
+            const { error: retryError } = await supabase.from("proactive_events").update({
+              status: "pending",
+              scheduled_for: retryAt.toISOString(),
+              processed_at: null,
+              decision_reason: "world_action_persistence_retry",
+            }).eq("id", event.id).eq("status", "processing");
+            if (retryError) throw retryError;
+            return jsonResponse({ ok: true, processed: false, decision: "artifact_retry",
+              event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
+          }
+        }
         const { error: finalizeError } = await supabase
           .from("proactive_events")
           .update({status: "sent", message_id: existingMessageId,
@@ -601,6 +740,7 @@ Deno.serve(async (req) => {
         messagesResult,
         recentSentResult,
         profileResult,
+        physicalGesturesResult,
       ] = await Promise.all([
         supabase
           .from("messages")
@@ -650,6 +790,15 @@ Deno.serve(async (req) => {
             userId,
           )
           .maybeSingle(),
+
+        supabase
+          .from("diario_items")
+          .select("kind,title,created_at,owner,data")
+          .eq("user_id", userId)
+          .eq("status", "active")
+          .in("kind", ["letter", "keepsake"])
+          .order("created_at", { ascending: false })
+          .limit(12),
       ]);
 
       if (messagesResult.error) {
@@ -663,6 +812,9 @@ Deno.serve(async (req) => {
       if (profileResult.error) {
         throw profileResult.error;
       }
+      if (physicalGesturesResult.error) {
+        throw physicalGesturesResult.error;
+      }
 
       const history = [
         ...(messagesResult.data ?? []),
@@ -673,6 +825,18 @@ Deno.serve(async (req) => {
 
       const profile =
         profileResult.data;
+      const recentPhysicalGestures = (physicalGesturesResult.data ?? [])
+        .filter((item: any) => item.kind === "letter"
+          ? item.owner === "dominic"
+          : item.data?.given_by === "dominic")
+        .slice(0, 8)
+        .map((item: any) => ({
+          kind: item.kind,
+          title: item.title,
+          created_at: item.created_at,
+          presentation: item.data?.presentation ?? null,
+          origin: item.data?.origin ?? null,
+        }));
 
       const alloahName =
         profile?.preferred_name ||
@@ -744,7 +908,7 @@ Use the provided title/artist and URL; do not substitute a different song. Do no
 IMPORTANT CONTINUITY RULES
 
 - Never invent shared history.
-- Never invent a Date, trip, fight, gift, inside joke, sexual experience, promise, conversation, photo, letter, song association, or relationship milestone.
+- Never invent a past Date, trip, fight, gift, inside joke, sexual experience, promise, conversation, photo, letter, song association, or relationship milestone. A new present or note may be created as a real action in the current moment only when the scene and Dominic's own initiative support it.
 - Never transform undefined canon into a retroactive fact.
 - Never claim Dominic perceived private information that he did not have access to.
 - Never use information marked as belonging only to Alloah.
@@ -764,6 +928,10 @@ IMPORTANT CONTINUITY RULES
 - Avoid multiple proactive contacts close together. Up to three unsolicited text initiatives in a Brazil calendar day are allowed when each has a distinct, natural reason. Space them across the day; never send several close together merely to satisfy a quota.
 - Being physically together NEVER disqualifies Dominic from initiating. It changes the delivery context, not his agency: he can spontaneously suggest a date, share a song, invite Alloah to listen together, propose an activity, show affection, or start a conversation face to face. When together, write natural spoken dialogue and optionally brief *physical actions* in asterisks; do not frame it as a remote text or say he misses someone standing beside him. The app's message feed is also a record of in-person dialogue, so choose send when there is a genuine initiative rather than skipping solely because they are together. He may still choose skip for other natural reasons. Never presume Alloah accepted a date or consented to physical intimacy.
 - A tiny spontaneous message is allowed when it is genuinely natural. If a low-stakes affectionate or conversational impulse is present, prefer sending a natural short message over overthinking it into silence.
+- When Alloah and Dominic are together, a small handwritten note on a restaurant napkin or receipt can be a natural in-person gesture. When apart, a letter left somewhere at home can be meaningful if the established scene supports it.
+- Dominic may occasionally choose a concrete physical gift or keepsake for a personal, grounded reason. These gestures are rare, not required on every proactive message, and never a retroactive fact.
+- Include a world_action only when the message itself says Dominic actually wrote, handed over, or left the item. A thought, intention, offer, or future promise is not a completed action.
+- If an artifact is chosen, the message should naturally say what he did and where she can find or receive it. Never invent a delivery location.
 - Dominic may also decide not to talk when there is genuinely nothing natural to say.
 
 REAL CLOCK
@@ -800,6 +968,11 @@ IF SEND
 - no quotation marks around the whole message.
 - usually concise.
 - multiple ideas may still be written naturally, but do not generate an essay.
+- Include optional world_action only when Dominic actually completes one concrete letter/note or gift action; otherwise set it to null.
+- Letter: {"type":"letter","title":"...","body":"the exact note or letter","presentation":"napkin_note|hand_delivered_note|left_at_home|envelope","delivery_location":"... or null"}.
+- Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
+- Never include both a letter and a gift in one proactive message. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
+- Prefer world_action null unless the gesture is genuinely personal and grounded in current context.
 
 IF SKIP
 
@@ -875,6 +1048,12 @@ RECENT PROACTIVE SENDS
 ${formatRecentProactive(
   recentSent,
 )}
+
+RECENT LETTERS AND GIFTS FROM DOMINIC
+
+${JSON.stringify(recentPhysicalGestures, null, 2)}
+
+Do not repeat a recent gift, note, or letter. Choose a physical gesture only when it has a fresh, personal reason in the current context.
 
 Decide whether Dominic naturally initiates contact now.
 `.trim();
@@ -1039,6 +1218,7 @@ Decide whether Dominic naturally initiates contact now.
        * SEND
        */
       let message = decision.message!.trim();
+      let proactiveWorldActionCreated = false;
       const musicShare=event.context?.source==="dominic_music_autonomy"?event.context?.music:null;
       if(musicShare&&typeof musicShare.url==="string"&&/^https:\/\/open\.spotify\.com\/(track|search)\//.test(musicShare.url)&&!message.includes(musicShare.url)){
         message += "\n\n"+musicShare.url;
@@ -1064,6 +1244,7 @@ Decide whether Dominic naturally initiates contact now.
           attachment_context: {
             source: "proactive-brain",
             proactive_event_id: event.id,
+            world_action: decision.world_action ?? null,
           },
         })
         .select(
@@ -1078,6 +1259,23 @@ Decide whether Dominic naturally initiates contact now.
       }
 
       persistedMessageId = insertedMessage.id;
+      if (decision.world_action) {
+        try {
+          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action);
+        } catch (artifactError) {
+          console.error("Proactive letter/gift persistence failed; retrying without another model call:", artifactError);
+          const retryAt = new Date(Date.now() + 5 * 60_000);
+          const { error: retryError } = await supabase.from("proactive_events").update({
+            status: "pending",
+            scheduled_for: retryAt.toISOString(),
+            processed_at: null,
+            decision_reason: "world_action_persistence_retry",
+          }).eq("id", event.id).eq("status", "processing");
+          if (retryError) throw retryError;
+          return jsonResponse({ ok: true, processed: false, decision: "artifact_retry",
+            event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
+        }
+      }
       // Mark real Chat delivery before notifications or lived-event enrichment.
       const { data: committed, error: deliveryError } = await supabase
         .from("proactive_events")
@@ -1193,6 +1391,7 @@ Decide whether Dominic naturally initiates contact now.
         decision: "send",
         message_id:
           insertedMessage.id,
+        world_action_created: proactiveWorldActionCreated,
       });
     } catch (
       processingError

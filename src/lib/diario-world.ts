@@ -416,6 +416,8 @@ type CreateLetterInput = {
   owner: "alloah" | "dominic";
   title: string;
   body: string;
+  presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
+  deliveryLocation?: string;
 };
 
 export async function getLetters(
@@ -443,6 +445,8 @@ export async function createLetter({
   owner,
   title,
   body,
+  presentation = "envelope",
+  deliveryLocation,
 }: CreateLetterInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
   const cleanBody = body.trim();
@@ -466,10 +470,12 @@ export async function createLetter({
       event_at:
         new Date().toISOString(),
      data: {
-  state: "written",
-  opened:
-    owner === "alloah",
-},
+        state: "written",
+        opened: owner === "alloah",
+        presentation,
+        delivery_location: deliveryLocation?.trim() || null,
+        written_by: owner,
+      },
     })
     .select("*")
     .single();
@@ -1314,6 +1320,7 @@ type CreateKeepsakeInput = {
   storagePath?: string | null | undefined;
   sourceDateId?: string | null | undefined;
   sourcePurchaseId?: string | null | undefined;
+  givenBy?: "alloah" | "dominic" | null | undefined;
 };
 
 export async function getKeepsakes(
@@ -1350,6 +1357,7 @@ export async function createKeepsake({
   storagePath,
   sourceDateId,
   sourcePurchaseId,
+  givenBy,
 }: CreateKeepsakeInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -1383,6 +1391,8 @@ export async function createKeepsake({
           room?.trim() || null,
         origin:
           origin?.trim() || null,
+        given_by:
+          givenBy ?? null,
         storage_bucket:
           storagePath ? "diario-media" : null,
         storage_path:

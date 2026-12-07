@@ -1508,10 +1508,15 @@ const handleOpenLetter = async (
 
             <div className="letter-envelope-copy">
               <small>
-                {letter.owner ===
-                "alloah"
+                {letter.owner === "alloah"
                   ? "From Alloah"
-                  : "From Dominic"}
+                  : letter.data?.presentation === "napkin_note"
+                    ? "A note on a napkin · From Dominic"
+                    : letter.data?.presentation === "hand_delivered_note"
+                      ? "Handed to you · From Dominic"
+                      : letter.data?.presentation === "left_at_home"
+                        ? "Left at home · From Dominic"
+                        : "From Dominic"}
               </small>
 
               <strong>
