@@ -16,6 +16,7 @@ import {
   type DominicState,
   type DominicLocation,
 } from "@/lib/dominic-state";
+import { getHomeObjectCoordinates, isDisplayedHomeObject } from "@/lib/home-object-visibility";
 import type { TimeMoodState } from "@/lib/time-mood";
 import { HOME_SCENE_ASSETS, type HomeSceneRoomId } from "@/lib/home-scene-assets";
 import apartmentFloorPlan from "@/assets/apartment-floor-plan.png";
@@ -63,26 +64,6 @@ function roomName(room: string | null | undefined) {
   return ROOMS.find((item) => item.id === room)?.label ?? "Somewhere in the apartment";
 }
 
-function objectCoordinates(item: DiarioItem) {
-  const x = item.data?.x;
-  const y = item.data?.y;
-
-  // JSON null/empty values must not become a false coordinate at (0, 0).
-  if (
-    typeof x !== "number" ||
-    typeof y !== "number" ||
-    !Number.isFinite(x) ||
-    !Number.isFinite(y)
-  ) {
-    return null;
-  }
-
-  return {
-    x: Math.min(100, Math.max(0, x)),
-    y: Math.min(100, Math.max(0, y)),
-  };
-}
-
 export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   const { session, preferredName } = usePrivateDiario();
   const userId = session.user.id;
@@ -118,11 +99,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   }, [userId]);
 
   const visibleObjects = useMemo(
-    () => homeObjects.filter(
-      (item) =>
-        item.data?.room === selectedRoom &&
-        item.data?.location === "displayed",
-    ),
+    () => homeObjects.filter((item) => isDisplayedHomeObject(item, selectedRoom)),
     [homeObjects, selectedRoom],
   );
 
@@ -263,7 +240,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
             </div>
           )}
           {visibleObjects.map((item) => {
-            const point = objectCoordinates(item);
+            const point = getHomeObjectCoordinates(item.data);
             if (!point) return null;
             const imageUrl = typeof item.data?.imageUrl === "string" ? item.data.imageUrl : null;
             return (
