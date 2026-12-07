@@ -76,6 +76,7 @@ export async function refreshDiarioPushRegistration(
   // Never prompt or opt in during startup. Only refresh a subscription the
   // user has already granted and OneSignal currently exposes.
   if (OneSignal.Notifications?.permission !== true) return false;
+  if (OneSignal.User?.PushSubscription?.optedIn !== true) return false;
   await OneSignal.login?.(userId);
   const subscriptionId = readSubscriptionId(OneSignal);
   if (!subscriptionId) return false;
