@@ -22,13 +22,13 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Dominic's Chat Edge Function
-        run: deno check --no-lock supabase/functions/clever-service/index.ts
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/clever-service/index.ts
       - name: Type-check proactive brain Edge Function
-        run: deno check --no-lock supabase/functions/proactive-brain/index.ts
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-brain/index.ts
       - name: Type-check proactive brain and scheduler Edge Functions
         run: |
-          deno check --no-lock supabase/functions/proactive-brain/index.ts
-          deno check --no-lock supabase/functions/proactive-scheduler/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-brain/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-scheduler/index.ts
       - name: Check photo scene interpretations without image charges
         run: bun test tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
       - name: Check independent Date, daily outfits and wardrobe selection without API costs
@@ -39,14 +39,14 @@ jobs:
         run: bun test tests/deployed-edge-function-inventory.test.ts
       - name: Type-check mirrored Edge Functions
         run: |
-          deno check --no-lock supabase/functions/memory/index.ts
-          deno check --no-lock supabase/functions/spotify-auth/index.ts
-          deno check --no-lock supabase/functions/spotify-refresh/index.ts
-          deno check --no-lock supabase/functions/spotify-sync/index.ts
-          deno check --no-lock supabase/functions/openrouter-usage/index.ts
-          deno check --no-lock supabase/functions/push-dispatcher/index.ts
-          deno check --no-lock supabase/functions/dominic-photo-autonomy/index.ts
-          deno check --no-lock supabase/functions/photo-background-worker/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/memory/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/spotify-auth/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/spotify-refresh/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/spotify-sync/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/openrouter-usage/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/push-dispatcher/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/dominic-photo-autonomy/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/photo-background-worker/index.ts
       - name: Check silent OneSignal device registration refresh
         run: bun test tests/push-device-refresh.test.ts
       - name: Check empty Supabase budget RPC responses without AI calls
