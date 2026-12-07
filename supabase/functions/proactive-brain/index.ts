@@ -353,7 +353,22 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   // Recover a missing Chat card or link if a prior invocation stopped midway.
   const isLetter = item.kind === "letter";
   const actionType = isLetter ? "create_letter" : "give_gift";
-  const actionKey = JSON.stringify({ source: "proactive-brain", proactive_event_id: eventId, action });
+  const canonicalAction = action.type === "letter" ? {
+    type: "create_letter",
+    title: action.title,
+    body: action.body,
+    presentation: action.presentation,
+    deliveryLocation: action.delivery_location ?? undefined,
+  } : {
+    type: "give_gift",
+    title: action.title,
+    keepsakeType: action.keepsake_type,
+    keepsakeLocation: action.location,
+    origin: action.origin,
+    note: action.note ?? undefined,
+    room: action.room ?? undefined,
+  };
+  const actionKey = JSON.stringify(canonicalAction);
   const { data: existingCard, error: existingCardError } = await supabase.from("diario_items")
     .select("id").eq("user_id", userId).eq("kind", "chat_media")
     .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
