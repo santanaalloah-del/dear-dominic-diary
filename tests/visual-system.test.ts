@@ -188,6 +188,19 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".memories-live .memories-timeline");
   });
 
+  test("moves the core More, Diary, Letters, Gallery and Memories layouts", () => {
+    const activeStylesheet = read("../src/styles.css");
+    for (const marker of ["MORE · iOS DIRECTORY", "DIARY · PRIVATE NOTEBOOK", "LETTERS · PHYSICAL MAIL + iOS STRUCTURE", "GALLERY · iOS CAMERA ROLL", "/* Memories */"]) {
+      expect(activeStylesheet).not.toContain(marker);
+      expect(screenStyles).toContain(marker);
+    }
+    expect(screenStyles.indexOf("MORE · iOS DIRECTORY")).toBeLessThan(screenStyles.indexOf("MORE · MAIN INDEX POLISH"));
+    expect(screenStyles.indexOf("DIARY · PRIVATE NOTEBOOK")).toBeLessThan(screenStyles.indexOf("DIARY · POLISH"));
+    expect(screenStyles.indexOf("LETTERS · PHYSICAL MAIL + iOS STRUCTURE")).toBeLessThan(screenStyles.indexOf("LETTERS · ENVELOPE DRAWER POLISH"));
+    expect(screenStyles.indexOf("GALLERY · iOS CAMERA ROLL")).toBeLessThan(screenStyles.indexOf("GALLERY · POLISH"));
+    expect(screenStyles.indexOf("/* Memories */")).toBeLessThan(screenStyles.indexOf("MEMORIES · SCRAPBOOK TIMELINE POLISH"));
+  });
+
   test("moves More, Diary, Gallery, Memories and Letters base screen styles", () => {
     const activeStylesheet = read("../src/styles.css");
     for (const marker of ["MORE · MAIN INDEX POLISH", "DIARY · POLISH", "GALLERY · POLISH", "MEMORIES · SCRAPBOOK TIMELINE POLISH", "LETTERS · ENVELOPE DRAWER POLISH", "More is the first screen to consume the component system"]) {
