@@ -1,6 +1,7 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { getHomeObjectCoordinates, getHomeObjectScale } from "@/lib/home-object-visibility";
 
 export type DiarioOwner =
   | "alloah"
@@ -2282,20 +2283,15 @@ export async function createHomeObject({
     );
   }
 
-  const safeX = Math.min(
-    100,
-    Math.max(0, x)
-  );
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    throw new Error("Home object coordinates must be finite numbers.");
+  }
 
-  const safeY = Math.min(
-    100,
-    Math.max(0, y)
-  );
-
-  const safeScale = Math.min(
-    2.5,
-    Math.max(0.25, scale)
-  );
+  const safeX = Math.min(100, Math.max(0, x));
+  const safeY = Math.min(100, Math.max(0, y));
+  const safeScale = Number.isFinite(scale)
+    ? Math.min(2.5, Math.max(0.25, scale))
+    : 1;
 
   const {
     data,
@@ -2368,27 +2364,15 @@ export async function updateHomeObjectPlacement({
     throw currentError;
   }
 
-  const safeX = Math.min(
-    100,
-    Math.max(0, x)
-  );
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    throw new Error("Home object coordinates must be finite numbers.");
+  }
 
-  const safeY = Math.min(
-    100,
-    Math.max(0, y)
-  );
-
-  const currentScale = Number(
-    current.data?.scale ?? 1
-  );
-
-  const safeScale = Math.min(
-    2.5,
-    Math.max(
-      0.25,
-      scale ?? currentScale
-    )
-  );
+  const safeX = Math.min(100, Math.max(0, x));
+  const safeY = Math.min(100, Math.max(0, y));
+  const safeScale = typeof scale === "number" && Number.isFinite(scale)
+    ? Math.min(2.5, Math.max(0.25, scale))
+    : getHomeObjectScale(current.data);
 
   const currentOrientation =
     current.data?.orientation === "left" ||
@@ -2543,6 +2527,9 @@ export async function restoreHomeObject({
     throw currentError;
   }
 
+  const savedCoordinates = getHomeObjectCoordinates(current.data) ?? { x: 50, y: 70 };
+  const savedScale = getHomeObjectScale(current.data);
+
   const {
     data,
     error,
@@ -2553,15 +2540,9 @@ export async function restoreHomeObject({
         ...current.data,
         room,
         location: "displayed",
-        x: Number(
-          current.data?.x ?? 50
-        ),
-        y: Number(
-          current.data?.y ?? 70
-        ),
-        scale: Number(
-          current.data?.scale ?? 1
-        ),
+        x: savedCoordinates.x,
+        y: savedCoordinates.y,
+        scale: savedScale,
         orientation:
           current.data?.orientation ??
           "front",
