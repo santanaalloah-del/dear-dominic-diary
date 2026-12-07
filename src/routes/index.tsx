@@ -653,8 +653,12 @@ function HomeScreen({
     if (!session?.user?.id) return;
     let cancelled = false;
     const refresh = async () => {
-      const state = await getCurrentDominicState(session.user.id);
-      if (!cancelled) setDominicState(state);
+      try {
+        const state = await getCurrentDominicState(session.user.id);
+        if (!cancelled) setDominicState(state);
+      } catch (error) {
+        console.warn("Could not refresh Dominic's apartment presence:", error);
+      }
     };
     void refresh();
     const timer = window.setInterval(refresh, 60_000);
@@ -664,9 +668,13 @@ function HomeScreen({
   useEffect(() => {
     if (!session?.user?.id) return;
     let cancelled = false;
-    void getHomeObjects(session.user.id).then((items) => {
-      if (!cancelled) setHomeObjects(items);
-    });
+    void getHomeObjects(session.user.id)
+      .then((items) => {
+        if (!cancelled) setHomeObjects(items);
+      })
+      .catch((error) => {
+        console.warn("Could not load apartment objects:", error);
+      });
     return () => { cancelled = true; };
   }, [session?.user?.id]);
 
@@ -808,13 +816,17 @@ useEffect(() => {
   let cancelled = false;
 
   const refreshDominic = async () => {
-    const state =
-      await getCurrentDominicState(
-        session.user.id
-      );
+    try {
+      const state =
+        await getCurrentDominicState(
+          session.user.id
+        );
 
-    if (!cancelled) {
-      setDominicState(state);
+      if (!cancelled) {
+        setDominicState(state);
+      }
+    } catch (error) {
+      console.warn("Could not refresh Dominic's room presence:", error);
     }
   };
 
@@ -889,6 +901,8 @@ const [dragPositions, setDragPositions] =
       setLoadingObjects(true);
       const objects = await getHomeObjects(session.user.id);
       setHomeObjects(objects);
+    } catch (error) {
+      console.warn("Could not load room objects:", error);
     } finally {
       setLoadingObjects(false);
     }
