@@ -12,13 +12,13 @@ GRANT USAGE ON SEQUENCE public.proactive_events_id_seq TO authenticated;
 -- The replacement preserves existing policy predicates and is safe to rerun.
 DO $$
 DECLARE
-  policy record;
+  pol record;
   new_using text;
   new_check text;
-  statement text;
+  ddl text;
   marker constant text := '__AUTH_UID_ALREADY_WRAPPED__';
 BEGIN
-  FOR policy IN
+  FOR pol IN
     SELECT schemaname, tablename, policyname, qual, with_check
     FROM pg_policies
     WHERE schemaname = 'public'
@@ -27,8 +27,8 @@ BEGIN
         OR coalesce(with_check, '') ILIKE '%auth.uid()%'
       )
   LOOP
-    new_using := policy.qual;
-    new_check := policy.with_check;
+    new_using := pol.qual;
+    new_check := pol.with_check;
 
     IF new_using IS NOT NULL THEN
       new_using := regexp_replace(new_using, '\\(\\s*select\\s+auth\\.uid\\(\\)\\s*\\)', marker, 'gi');
@@ -42,21 +42,15 @@ BEGIN
       new_check := replace(new_check, marker, '(select auth.uid())');
     END IF;
 
-    statement := format(
-      'ALTER POLICY %I ON %I.%I',
-      policy.policyname,
-      policy.schemaname,
-      policy.tablename
-    );
-
+    ddl := format('ALTER POLICY %I ON %I.%I', pol.policyname, pol.schemaname, pol.tablename);
     IF new_using IS NOT NULL THEN
-      statement := statement || format(' USING (%s)', new_using);
+      ddl := ddl || format(' USING (%s)', new_using);
     END IF;
     IF new_check IS NOT NULL THEN
-      statement := statement || format(' WITH CHECK (%s)', new_check);
+      ddl := ddl || format(' WITH CHECK (%s)', new_check);
     END IF;
 
-    EXECUTE statement;
+    EXECUTE ddl;
   END LOOP;
 END
 $$;
