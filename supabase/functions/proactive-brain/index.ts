@@ -572,7 +572,7 @@ Deno.serve(async (req) => {
     try {
       // Find an earlier committed message before any new paid model call.
       const { data: priorMessages, error: priorError } = await supabase
-        .from("messages").select("id").eq("user_id", userId)
+        .from("messages").select("id,attachment_context").eq("user_id", userId)
         .contains("attachment_context", {
           source: "proactive-brain",
           proactive_event_id: event.id,
@@ -580,6 +580,14 @@ Deno.serve(async (req) => {
       if (priorError) throw priorError;
       if (priorMessages?.length) {
         const existingMessageId = priorMessages[0].id;
+        const recoveredAction = priorMessages[0].attachment_context?.world_action as ProactiveWorldAction | null;
+        if (recoveredAction) {
+          try {
+            await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction);
+          } catch (artifactError) {
+            console.error("Proactive artifact recovery failed; message remains delivered:", artifactError);
+          }
+        }
         const { error: finalizeError } = await supabase
           .from("proactive_events")
           .update({status: "sent", message_id: existingMessageId,
@@ -1249,13 +1257,6 @@ The prior attempt did not produce a deliverable message. Write the actual concis
        */
       let message = decision.message!.trim();
       let proactiveWorldActionCreated = false;
-      if (decision.world_action) {
-        try {
-          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action);
-        } catch (artifactError) {
-          console.error("Proactive letter/gift persistence failed; keeping the message:", artifactError);
-        }
-      }
       if (decision.music_share) {
         const spotifyQuery = encodeURIComponent(
           `${decision.music_share.artist} ${decision.music_share.track}`,
@@ -1286,6 +1287,7 @@ The prior attempt did not produce a deliverable message. Write the actual concis
           attachment_context: {
             source: "proactive-brain",
             proactive_event_id: event.id,
+            world_action: decision.world_action ?? null,
           },
         })
         .select(
@@ -1300,6 +1302,13 @@ The prior attempt did not produce a deliverable message. Write the actual concis
       }
 
       persistedMessageId = insertedMessage.id;
+      if (decision.world_action) {
+        try {
+          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action);
+        } catch (artifactError) {
+          console.error("Proactive letter/gift persistence failed; keeping the message:", artifactError);
+        }
+      }
       // Mark real Chat delivery before notifications or lived-event enrichment.
       const { data: committed, error: deliveryError } = await supabase
         .from("proactive_events")
