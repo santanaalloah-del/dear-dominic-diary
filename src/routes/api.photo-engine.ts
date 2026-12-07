@@ -438,7 +438,7 @@ export const Route = createFileRoute("/api/photo-engine")({
             }
             return Response.json({
               ok: true,
-              message: "Photo Engine server, database and provider configuration verified. No credits used.",
+              message: "Photo Engine server, database and provider configuration are present. No credits used.",
             });
           } catch {
             return jsonError("Photo Engine database check timed out or could not be reached. No credits used.", 503);
