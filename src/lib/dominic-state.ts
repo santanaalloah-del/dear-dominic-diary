@@ -196,7 +196,8 @@ export const DOMINIC_ACTIVITIES = [
 ] as const;
 
 export async function loadDominicState(
-  userId: string
+  userId: string,
+  options: { syncWardrobe?: boolean } = {}
 ): Promise<DominicState | null> {
   const { data: lifeContext, error: lifeContextError } = await supabase
     .from("active_context")
@@ -258,8 +259,10 @@ export async function loadDominicState(
       // The chat uses loadDominicState rather than getCurrentDominicState,
       // so its previous wardrobe hook never fired. Keep clothing in sync
       // before Chat reads the Currently Wearing label.
-      await syncDominicWardrobeAutonomy({ userId, state: current })
-        .catch(error => console.error("Dominic daily outfit sync:", error));
+      if (options.syncWardrobe !== false) {
+        await syncDominicWardrobeAutonomy({ userId, state: current })
+          .catch(error => console.error("Dominic daily outfit sync:", error));
+      }
       return current;
     }
   }
@@ -291,8 +294,10 @@ export async function loadDominicState(
       | undefined;
 
   if (saved) {
-    await syncDominicWardrobeAutonomy({ userId, state: saved })
-      .catch(error => console.error("Dominic daily outfit sync:", error));
+    if (options.syncWardrobe !== false) {
+      await syncDominicWardrobeAutonomy({ userId, state: saved })
+        .catch(error => console.error("Dominic daily outfit sync:", error));
+    }
   }
   return saved ?? null;
 }
