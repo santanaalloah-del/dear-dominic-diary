@@ -28,8 +28,10 @@ describe("proactive letter and gift idempotency", () => {
     expect(block).not.toContain("if (existing?.length) return false;");
   });
 
-  test("does not create duplicate artifacts for an already persisted event", () => {
+  test("reuses the existing artifact and repairs its missing Chat card or link", () => {
     expect(source).toContain('.contains("data", { source: "proactive-brain", proactive_event_id: eventId })');
-    expect(source).toContain("if (existing?.length) return false;");
+    expect(source).toContain("const { data: existingCard");
+    expect(source).toContain("const { error: linkError");
+    expect(source).toContain("if (linkError) throw linkError;");
   });
 });
