@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { shouldExtractMemory } from "../_shared/memory-policy.ts";
 import { selectedMine, currentOutfit, currentOutfitInstructions } from "./wearing-context.ts";
 
 const corsHeaders = {
@@ -1343,10 +1344,9 @@ Reality and privacy rules:
      * Memory extraction must never break
      * the real conversation.
      */
-    // Keep automatic memory for substantive conversation. Very short
-    // acknowledgements without a photo rarely contain lasting facts.
-    // The chat reply and previously stored memories are never affected.
-    const needsMemoryExtraction = true; // Preserve learning from even short messages.
+    // Skip only unmistakable acknowledgements/reactions; preserve short meaningful
+    // statements (including boundaries, preferences, feelings and relationship facts).
+    const needsMemoryExtraction = shouldExtractMemory(message, Boolean(photoInput));
     if (needsMemoryExtraction) try {
       const memoryResponse =
         await paidFetch(
