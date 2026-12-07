@@ -384,3 +384,13 @@ The design rule is: **time leaves marks.**
 - No delete action was ported into this new World surface; storage remains the non-destructive way to remove an object from display.
 - GitHub Actions `Verify Dear Dominic World` passed for the object creation/arrangement commit: focused Bun tests and `bun run build` both succeeded.
 - A fresh Vercel deployment for this latest commit is blocked by the team's daily API deployment quota (Vercel returned HTTP 402 / retry after 24 hours). The earlier preview at `b66ceee` does not include the new creation/arrangement controls. Keep current-HEAD preview/runtime verification explicitly pending.
+
+### World presence refresh and continuous room lighting (2026-12-07)
+- `loadDominicState` now accepts an optional `{ syncWardrobe: false }` read-only mode. Existing callers retain the default wardrobe synchronization behavior; World uses the read-only mode so passive scene refreshes do not trigger wardrobe autonomy side effects.
+- World refreshes Dominic's latest persisted state every 60 seconds while mounted. It reads the saved state only and does not advance a routine, invent an activity, or reactivate `dominic-life-loop`.
+- Apartment scene image brightness and saturation now respond to the existing `naturalLight` and `warmth` values. The ambient overlay uses the existing `shadowPosition`, `skyProgress`, `nightDepth`, and `naturalLight` values to vary light direction, warmth and darkness over the day.
+- The existing keyframe crossfade and time engine remain the single source of truth; no second clock or lighting engine was introduced.
+- GitHub Actions `Verify Dear Dominic World` passed on current code commit `fb5e3c2741b48f1bb116af2a323d70b8eca481ad`, including focused Bun tests and `bun run build`.
+- Vercel preview deployment for the same commit is READY: `https://dear-dominic-diary-giexh7drm-diario3.vercel.app` (deployment `dpl_4H3HnsCC1TMKmmTiwqCNNJnim3n3`).
+- Automated external page inspection could not access the preview URL because the deployment is protected. Manual authenticated visual and signed-in Supabase persistence checks remain pending; the READY build is not a substitute for those checks.
+- PR #55 remains Draft. No production deployment, database migration, Edge Function change or life-loop reactivation was performed.
