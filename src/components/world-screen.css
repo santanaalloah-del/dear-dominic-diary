@@ -402,3 +402,26 @@
   cursor: grabbing;
   filter: drop-shadow(0 4px 8px rgb(30 18 20 / 30%));
 }
+
+.world-object-size-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+}
+.world-object-size-controls button {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--cherry);
+  font-size: 15px;
+  cursor: pointer;
+}
+.world-object-size-controls span {
+  color: var(--text-soft);
+  font-size: 9px;
+}
