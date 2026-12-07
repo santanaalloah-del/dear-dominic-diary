@@ -115,7 +115,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     : "His current activity hasn't been recorded yet";
 
   async function enterRoom(room: Exclude<DominicLocation, "out">) {
-    if (room === selectedRoom || savingRoom) return;
+    if ((room === selectedRoom && presence?.location === room) || savingRoom) return;
     setSavingRoom(true);
     setError(null);
     setSelectedObject(null);
