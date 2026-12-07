@@ -24,3 +24,4 @@ grant select, insert, update, delete on table public.chat_delivery_receipts to s
 
 comment on table public.chat_delivery_receipts is
   'Service-role-only exact-once claim/replay for mobile chat sends. No text copy or passwords.';
+

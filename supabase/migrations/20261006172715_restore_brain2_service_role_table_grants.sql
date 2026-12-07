@@ -1,0 +1,1 @@
+grant select, insert, update, delete on table public.active_context to service_role; grant select, insert, update, delete on table public.world_state to service_role; grant usage, select on all sequences in schema public to service_role;
