@@ -416,6 +416,8 @@ type CreateLetterInput = {
   owner: "alloah" | "dominic";
   title: string;
   body: string;
+  presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
+  deliveryLocation?: string;
 };
 
 export async function getLetters(
@@ -443,6 +445,8 @@ export async function createLetter({
   owner,
   title,
   body,
+  presentation = "envelope",
+  deliveryLocation,
 }: CreateLetterInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
   const cleanBody = body.trim();
@@ -466,10 +470,12 @@ export async function createLetter({
       event_at:
         new Date().toISOString(),
      data: {
-  state: "written",
-  opened:
-    owner === "alloah",
-},
+        state: "written",
+        opened: owner === "alloah",
+        presentation,
+        delivery_location: deliveryLocation?.trim() || null,
+        written_by: owner,
+      },
     })
     .select("*")
     .single();
