@@ -30,7 +30,8 @@ describe("deployed Supabase Edge Function source inventory", () => {
   test("keeps the photo autonomy and background worker explicitly disabled", () => {
     const autonomy = readFileSync(new URL("../supabase/functions/dominic-photo-autonomy/index.ts", import.meta.url), "utf8");
     const worker = readFileSync(new URL("../supabase/functions/photo-background-worker/index.ts", import.meta.url), "utf8");
-    expect(autonomy).toContain("photo_autonomy_disabled_by_user");
+    expect(autonomy).toContain("disabled: true");
+    expect(autonomy).toContain("Autonomous Dominic features are disabled by the user.");
     expect(worker).toContain("photo_generation_disabled_by_user");
   });
 });
