@@ -420,3 +420,10 @@ The design rule is: **time leaves marks.**
 - The newest READY preview available is `https://dear-dominic-diary-495i1wgyg-diario3.vercel.app`, built from `a2704abf64f2bbec7ab4a53057f19c6e8006b7e1`. It returns HTTP 200 and serves the private app loading shell; it is not an exact build of the latest placement-hardening commit.
 - A manual Vercel deployment request for the current branch HEAD was rejected with HTTP 402, `api-deployments-free-per-day`, retry after 24 hours. No billing or project settings were changed.
 - Manual authenticated UI and signed-in Supabase persistence checks remain pending. PR #55 remains Draft; no schema, migration, Edge Function or production changes were made.
+
+### Legacy Dominic snapshot validation (2026-12-07)
+- Applied the same activity/location validation to the legacy `home_state.metadata.dominicState` fallback as to the newer `active_context` snapshot.
+- Invalid or unknown saved activity/location values now resolve to no Dominic snapshot rather than leaking malformed typed data into World. Valid persisted states are preserved.
+- Passive World reads still use `syncWardrobe: false`; this does not alter activity generation or trigger autonomy.
+- Current code commit `c941481330a02b84a3e0d27ccb2f7f83e12fef8a` passed the `Verify Dear Dominic World` push workflow, including all focused regression tests and `bun run build`.
+- The exact current-HEAD preview remains unavailable because Vercel's deployment API is over its daily free-tier quota. The READY preview from `a2704abf64f2bbec7ab4a53057f19c6e8006b7e1` remains suitable for checking the same World UI, but it does not contain the latest placement-recovery and legacy-snapshot validation hardening.
