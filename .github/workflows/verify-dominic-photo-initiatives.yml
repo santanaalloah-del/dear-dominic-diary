@@ -63,6 +63,8 @@ jobs:
         run: bun test tests/date-invitation-consent.test.ts
       - name: Check inline Date invitation card and reload state
         run: bun test tests/date-invitation-card.test.ts
+      - name: Proactive dispatch authentication without paid model requests
+        run: bun test tests/proactive-dispatch-auth.test.ts
       - name: Proactive Chat idempotency without paid model requests
         run: bun test tests/proactive-delivery.test.ts
       - name: Check Dominic letter and gift world actions
