@@ -1386,7 +1386,8 @@
 
 
 
-MORE SCREEN · FINAL DIRECTORY OVERRIDES
+/* =========================================================
+   MORE SCREEN · FINAL DIRECTORY OVERRIDES
    ========================================================= */
 /* More: voltar para lista bonita, sem cards cortados */
 
@@ -1532,7 +1533,8 @@ MORE SCREEN · FINAL DIRECTORY OVERRIDES
 
 
 
-SCREEN MIGRATION · DIARY + MORE
+/* =========================================================
+   SCREEN MIGRATION · DIARY + MORE
    Original cascade order preserved; no behavior changes.
    ========================================================= */
 /* =========================================================
@@ -2790,7 +2792,8 @@ SCREEN MIGRATION · DIARY + MORE
 
 
 
-SCREEN MIGRATION · GALLERY, LETTERS + MEMORIES
+/* =========================================================
+   SCREEN MIGRATION · GALLERY, LETTERS + MEMORIES
    Original late cascade block retained as a unit.
    ========================================================= */
 /* Shared archive-paper ink: these are physical objects, not the surrounding sky. */
