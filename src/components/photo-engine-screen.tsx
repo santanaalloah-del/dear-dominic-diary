@@ -963,7 +963,7 @@ export function PhotoEngineScreen() {
   }
 
   return (
-    <section className="photo-engine-screen">
+    <section className="photo-engine-screen visual-polished">
       <header className="photo-engine-intro">
         <small>DOMINIC PHOTO ENGINE</small>
         <h1>Create a photo</h1>
