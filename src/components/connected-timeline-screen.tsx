@@ -451,7 +451,7 @@ export function ConnectedTimelineScreen() {
   }
 
   return (
-    <section className="connected-timeline-screen">
+    <section className="connected-timeline-screen visual-polished">
       <header className="connected-screen-intro">
         <small>
           THE CONTINUOUS STORY
