@@ -12,9 +12,11 @@ const migration = readFileSync(
 
 describe("proactive letter and gift idempotency", () => {
   test("uses a unique per-user, per-kind proactive event key", () => {
-    expect(migration).toContain("CREATE UNIQUE INDEX IF NOT EXISTS diario_items_proactive_world_action_once");
+    expect(migration).toContain("CREATE UNIQUE INDEX IF NOT EXISTS diario_items_proactive_world_artifact_once");
     expect(migration).toContain("data ->> 'proactive_event_id'");
-    expect(migration).toContain("kind IN ('letter', 'keepsake', 'chat_media')");
+    expect(migration).toContain("kind IN ('letter', 'keepsake')");
+    expect(migration).toContain("CREATE UNIQUE INDEX IF NOT EXISTS diario_items_proactive_world_chat_action_once");
+    expect(migration).toContain("AND kind = 'chat_media'");
   });
 
   test("recovers a missing artifact card or link after a partial prior attempt", () => {
