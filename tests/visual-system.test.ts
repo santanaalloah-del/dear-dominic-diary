@@ -38,6 +38,17 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".visual-polished.diary-live");
   });
 
+  test("extends the visual language to the remaining feature modules", () => {
+    expect(read("../src/components/wardrobe-screen.tsx")).toContain("wardrobe-screen wardrobe-live visual-polished");
+    expect(read("../src/components/photo-engine-screen.tsx")).toContain("photo-engine-screen visual-polished");
+    expect(read("../src/components/places-experience-screen.tsx")).toContain("places-experience-shell visual-polished");
+    expect(read("../src/components/dates-screen.tsx")).toContain("dates-experience visual-polished");
+    expect(read("../src/components/connected-calendar-screen.tsx")).toContain("connected-calendar-screen visual-polished");
+    expect(read("../src/components/connected-timeline-screen.tsx")).toContain("connected-timeline-screen visual-polished");
+    expect(screenStyles).toContain(".visual-polished > .connected-screen-intro");
+    expect(screenStyles).toContain(".visual-polished > .photo-engine-intro");
+  });
+
   test("new screen-level styles do not add emergency !important overrides", () => {
     expect(screenStyles).not.toContain("!important");
   });
