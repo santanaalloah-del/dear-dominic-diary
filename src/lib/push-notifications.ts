@@ -73,13 +73,25 @@ export async function refreshDiarioPushRegistration(
   userId: string,
   OneSignal: OneSignalLike,
 ) {
-  // Never prompt or opt in during startup. Only refresh a subscription the
-  // user has already granted and OneSignal currently exposes.
-  if (OneSignal.Notifications?.permission !== true) return false;
-  if (OneSignal.User?.PushSubscription?.optedIn !== true) return false;
-  await OneSignal.login?.(userId);
+  // Never prompt or opt in during startup. Only inspect a subscription
+  // OneSignal already knows about for this browser.
+  const subscription = OneSignal.User?.PushSubscription;
   const subscriptionId = readSubscriptionId(OneSignal);
   if (!subscriptionId) return false;
+
+  if (OneSignal.Notifications?.permission === false || subscription?.optedIn === false) {
+    const { error } = await supabase
+      .from("push_devices")
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .eq("platform", "onesignal_web")
+      .eq("push_token", subscriptionId);
+    if (error) throw error;
+    return false;
+  }
+
+  if (OneSignal.Notifications?.permission !== true || subscription?.optedIn !== true) return false;
+  await OneSignal.login?.(userId);
   await saveDevice(userId, subscriptionId);
   return true;
 }
