@@ -97,7 +97,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([loadAlloahPresence(userId), loadDominicState(userId), getHomeObjects(userId)])
+    Promise.all([loadAlloahPresence(userId), loadDominicState(userId, { syncWardrobe: false }), getHomeObjects(userId)])
       .then(([nextPresence, nextDominic, objects]) => {
         if (!active) return;
         setPresence(nextPresence);
@@ -113,6 +113,25 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
       })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
+  }, [userId]);
+
+  useEffect(() => {
+    let active = true;
+    const refreshDominicPresence = async () => {
+      try {
+        const nextDominic = await loadDominicState(userId, { syncWardrobe: false });
+        if (active) setDominic(nextDominic);
+      } catch (refreshError) {
+        console.error("Could not refresh Dominic's saved presence:", refreshError);
+      }
+    };
+    const intervalId = window.setInterval(() => {
+      void refreshDominicPresence();
+    }, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
   }, [userId]);
 
   const visibleObjects = useMemo(
@@ -295,21 +314,25 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
 
         <div className="world-room-scene" aria-label={roomName(selectedRoom) + " scene"}>
           {selectedRoom === "hall" ? (
-            <img src={hallScene} alt="Illustrated entrance of the shared apartment" className="world-scene-image" />
+            <img src={hallScene} alt="Illustrated entrance of the shared apartment" className="world-scene-image" style={{ filter: "brightness(" + (0.78 + time.homeLight.naturalLight * 0.22) + ") saturate(" + (0.92 + time.homeLight.warmth * 0.12) + ")" }} />
           ) : (
             <>
-              {fromScene && <img src={fromScene} alt="" className="world-scene-image world-scene-from" />}
+              {fromScene && <img src={fromScene} alt="" className="world-scene-image world-scene-from" style={{ filter: "brightness(" + (0.78 + time.homeLight.naturalLight * 0.22) + ") saturate(" + (0.92 + time.homeLight.warmth * 0.12) + ")" }} />}
               {toScene && <img
                 src={toScene}
                 alt={roomName(selectedRoom) + " at " + time.timeLabel}
                 className="world-scene-image world-scene-to"
-                style={{ opacity: time.homeScene.amount }}
+                style={{ opacity: time.homeScene.amount, filter: "brightness(" + (0.78 + time.homeLight.naturalLight * 0.22) + ") saturate(" + (0.92 + time.homeLight.warmth * 0.12) + ")" }}
               />}
             </>
           )}
-          <div className="world-scene-light" style={{
-            opacity: Math.max(0, Math.min(0.42, time.homeLight.nightDepth * 0.42)),
-          }} />
+          <div
+            className="world-scene-light"
+            aria-hidden="true"
+            style={{
+              background: "linear-gradient(" + (112 + time.homeLight.shadowPosition * 92 + time.homeLight.skyProgress * 18) + "deg, rgba(255, " + Math.round(226 - time.homeLight.warmth * 64) + ", " + Math.round(204 - time.homeLight.warmth * 92) + ", " + (0.04 + time.homeLight.warmth * 0.18) + ") 0%, transparent 64%), linear-gradient(180deg, rgba(25, 18, 27, " + (time.homeLight.nightDepth * 0.28) + ") 0%, rgba(24, 17, 24, " + ((1 - time.homeLight.naturalLight) * 0.18) + ") 100%)",
+            }}
+          />
           {dominicIsHere && (
             <div className="world-scene-presence">
               <span className="world-scene-presence-dot" />
