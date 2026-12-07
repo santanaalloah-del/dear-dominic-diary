@@ -18,6 +18,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Dominic's Chat Edge Function
+        run: deno check --no-lock supabase/functions/clever-service/index.ts
       - name: Check photo scene interpretations without image charges
         run: bun test tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
       - name: Check independent Date, daily outfits and wardrobe selection without API costs
@@ -38,6 +43,10 @@ jobs:
         run: bun test tests/proactive-delivery.test.ts
       - name: Check currently wearing awareness without paid AI calls
         run: bun test tests/alloah-wearing-awareness.test.ts
+      - name: Check Gemini-compatible presence repair message order
+        run: bun test tests/presence-repair-message-order.test.ts
+      - name: Guard Dominic chemistry, agency and emotional context
+        run: bun test tests/dominic-conversation-chemistry.test.ts
       - name: Verify complete Chat bubble renders without streaming fragmentation
         run: bun test tests/chat-static-response.test.ts
       - name: Verify free Date movement and narrative menu replay
