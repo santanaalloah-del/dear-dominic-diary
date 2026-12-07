@@ -23,6 +23,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check Dominic's Chat Edge Function
         run: deno check --no-lock supabase/functions/clever-service/index.ts
+      - name: Type-check proactive brain Edge Function
+        run: deno check --no-lock supabase/functions/proactive-brain/index.ts
       - name: Type-check proactive brain and scheduler Edge Functions
         run: |
           deno check --no-lock supabase/functions/proactive-brain/index.ts
@@ -51,6 +53,10 @@ jobs:
         run: bun test tests/date-invitation-card.test.ts
       - name: Proactive Chat idempotency without paid model requests
         run: bun test tests/proactive-delivery.test.ts
+      - name: Check Dominic letter and gift world actions
+        run: bun test tests/dominic-letter-gift-actions.test.ts
+      - name: Check proactive letter and gift idempotency
+        run: bun test tests/proactive-world-action-idempotency.test.ts
       - name: Check multi-window proactive schedule and existing budget cap
         run: bun test tests/proactive-multi-window-budget.test.ts
       - name: Check currently wearing awareness without paid AI calls
