@@ -6,7 +6,7 @@ const source = readFileSync(
   "utf8",
 );
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261207143000_prevent_duplicate_proactive_world_actions.sql", import.meta.url),
+  new URL("../supabase/migrations/20261207160000_prevent_duplicate_proactive_world_actions.sql", import.meta.url),
   "utf8",
 );
 
