@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Clock3, Heart, MessageCircle, Music2 } from "lucide-react";
+import { ArrowUpRight, Clock3, Heart, Home, MessageCircle, Music2, Sparkles, X } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
-import {
-  getHomeObjects,
-  type DiarioItem,
-} from "@/lib/diario-world";
+import { getHomeObjects, type DiarioItem } from "@/lib/diario-world";
 import {
   loadAlloahPresence,
   loadDominicState,
@@ -15,7 +12,9 @@ import {
   type DominicLocation,
 } from "@/lib/dominic-state";
 import type { TimeMoodState } from "@/lib/time-mood";
+import { HOME_SCENE_ASSETS, type HomeSceneRoomId } from "@/lib/home-scene-assets";
 import apartmentFloorPlan from "@/assets/apartment-floor-plan.png";
+import hallScene from "@/assets/hall.png";
 import "./world-screen.css";
 
 type WorldScreenProps = {
@@ -23,7 +22,13 @@ type WorldScreenProps = {
   onOpen: (screen: "chat" | "diary" | "more" | "dates" | "music" | "places") => void;
 };
 
-const ROOMS: Array<{ id: Exclude<DominicLocation, "out">; label: string; note: string }> = [
+type Room = {
+  id: Exclude<DominicLocation, "out">;
+  label: string;
+  note: string;
+};
+
+const ROOMS: Room[] = [
   { id: "living", label: "Living room", note: "The heart of the apartment" },
   { id: "bedroom", label: "Bedroom", note: "A slower, quieter corner" },
   { id: "kitchen", label: "Kitchen", note: "Coffee, meals and little rituals" },
@@ -32,46 +37,32 @@ const ROOMS: Array<{ id: Exclude<DominicLocation, "out">; label: string; note: s
 ];
 
 const ACTIVITY_LABELS: Partial<Record<DominicActivity, string>> = {
-  sleeping: "Sleeping",
-  waking_up: "Waking up",
-  showering: "Taking a shower",
-  getting_dressed: "Getting dressed",
-  making_coffee: "Making coffee",
-  cooking: "Cooking something",
-  eating: "Having a meal",
-  washing_dishes: "Washing the dishes",
-  cleaning: "Tidying up",
-  doing_laundry: "Doing laundry",
-  watching_something: "Watching something",
-  listening_to_music: "Listening to music",
-  playing_guitar: "Playing guitar",
-  writing_music: "Writing music",
-  recording: "Recording",
-  reading: "Reading",
-  scrolling: "On his phone",
-  on_the_phone: "On a call",
-  relaxing: "Taking it easy",
-  napping: "Taking a nap",
-  getting_ready: "Getting ready",
-  leaving_home: "Heading out",
-  coming_home: "Coming home",
-  walking: "Out for a walk",
-  getting_food: "Getting something to eat",
-  shopping: "Shopping",
-  at_a_cafe: "At a café",
-  with_friends: "Spending time with friends",
-  working: "Working",
-  at_the_studio: "At the studio",
-  rehearsing: "Rehearsing",
-  performing: "Performing",
-  backstage: "Backstage",
-  traveling: "Traveling",
-  driving: "Driving",
-  idle: "Taking a quiet moment",
+  sleeping: "Sleeping", waking_up: "Waking up", showering: "Taking a shower",
+  getting_dressed: "Getting dressed", making_coffee: "Making coffee",
+  cooking: "Cooking something", eating: "Having a meal",
+  washing_dishes: "Washing the dishes", cleaning: "Tidying up",
+  doing_laundry: "Doing laundry", watching_something: "Watching something",
+  listening_to_music: "Listening to music", playing_guitar: "Playing guitar",
+  writing_music: "Writing music", recording: "Recording", reading: "Reading",
+  scrolling: "On his phone", on_the_phone: "On a call", relaxing: "Taking it easy",
+  napping: "Taking a nap", getting_ready: "Getting ready",
+  leaving_home: "Heading out", coming_home: "Coming home", walking: "Out for a walk",
+  getting_food: "Getting something to eat", shopping: "Shopping",
+  at_a_cafe: "At a café", with_friends: "Spending time with friends",
+  working: "Working", at_the_studio: "At the studio", rehearsing: "Rehearsing",
+  performing: "Performing", backstage: "Backstage", traveling: "Traveling",
+  driving: "Driving", idle: "Taking a quiet moment",
 };
 
 function roomName(room: string | null | undefined) {
   return ROOMS.find((item) => item.id === room)?.label ?? "Somewhere in the apartment";
+}
+
+function objectCoordinates(item: DiarioItem) {
+  const x = Number(item.data?.x);
+  const y = Number(item.data?.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { x: Math.min(100, Math.max(0, x)), y: Math.min(100, Math.max(0, y)) };
 }
 
 export function WorldScreen({ time, onOpen }: WorldScreenProps) {
@@ -81,6 +72,8 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   const [dominic, setDominic] = useState<DominicState | null>(null);
   const [homeObjects, setHomeObjects] = useState<DiarioItem[]>([]);
   const [selectedRoom, setSelectedRoom] = useState<Exclude<DominicLocation, "out">>("living");
+  const [selectedObject, setSelectedObject] = useState<DiarioItem | null>(null);
+  const [showFloorPlan, setShowFloorPlan] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savingRoom, setSavingRoom] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,11 +81,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    Promise.all([
-      loadAlloahPresence(userId),
-      loadDominicState(userId),
-      getHomeObjects(userId),
-    ])
+    Promise.all([loadAlloahPresence(userId), loadDominicState(userId), getHomeObjects(userId)])
       .then(([nextPresence, nextDominic, objects]) => {
         if (!active) return;
         setPresence(nextPresence);
@@ -106,26 +95,30 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
         console.error("Could not load Dear Dominic World:", loadError);
         if (active) setError("We couldn't open the apartment right now. Please try again.");
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [userId]);
 
   const visibleObjects = useMemo(
-    () => homeObjects.filter((item) => {
-      const room = typeof item.data?.room === "string" ? item.data.room : "";
-      return room === selectedRoom;
-    }),
+    () => homeObjects.filter((item) => item.data?.room === selectedRoom),
     [homeObjects, selectedRoom],
   );
+
+  const scene = selectedRoom === "hall"
+    ? null
+    : HOME_SCENE_ASSETS[selectedRoom as HomeSceneRoomId];
+  const fromScene = scene?.[time.homeScene.from];
+  const toScene = scene?.[time.homeScene.to];
+  const dominicIsHere = Boolean(dominic && dominic.location === selectedRoom);
+  const dominicActivity = dominic
+    ? ACTIVITY_LABELS[dominic.activity] ?? "Going about his day"
+    : "His current activity hasn't been recorded yet";
 
   async function enterRoom(room: Exclude<DominicLocation, "out">) {
     if (room === selectedRoom || savingRoom) return;
     setSavingRoom(true);
     setError(null);
+    setSelectedObject(null);
     try {
       const nextPresence = await setAlloahPresence(userId, room);
       setPresence(nextPresence);
@@ -137,13 +130,6 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
       setSavingRoom(false);
     }
   }
-
-  const dominicActivity = dominic
-    ? ACTIVITY_LABELS[dominic.activity] ?? "Going about his day"
-    : "His current activity hasn't been recorded yet";
-  const dominicLocation = dominic
-    ? dominic.location === "out" ? "Out in the city" : roomName(dominic.location)
-    : "His whereabouts are not available yet";
 
   return (
     <section className="world-screen" data-world-phase={time.homeLight.phase}>
@@ -170,30 +156,92 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
             <span className="world-eyebrow">FIRST PLACE TO CALL OURS</span>
             <h2 id="world-apartment-title">Our apartment</h2>
           </div>
-          <span className="world-city-label"><Home size={13} /> New York</span>
+          <button
+            type="button"
+            className="world-floorplan-toggle"
+            aria-expanded={showFloorPlan}
+            onClick={() => setShowFloorPlan((value) => !value)}
+          >
+            <Home size={13} /> {showFloorPlan ? "Close plan" : "View floor plan"}
+          </button>
         </div>
 
-        <div className="world-floorplan-frame">
-          <img
-            src={apartmentFloorPlan}
-            alt="The approved floor plan of the shared apartment"
-            className="world-floorplan"
-          />
-          <div className="world-floorplan-caption">
-            <span>THE PLACE WE SHARE</span>
-            <span>{ROOMS.length} rooms</span>
+        {showFloorPlan && (
+          <div className="world-floorplan-frame">
+            <img src={apartmentFloorPlan} alt="The approved floor plan of the shared apartment" className="world-floorplan" />
+            <div className="world-floorplan-caption">
+              <span>THE PLACE WE SHARE</span>
+              <span>{ROOMS.length} spaces</span>
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="world-room-heading">
           <div>
-            <span className="world-eyebrow">STEP INSIDE</span>
-            <h3>Where are you?</h3>
+            <span className="world-eyebrow">YOU ARE IN</span>
+            <h3>{roomName(selectedRoom)}</h3>
           </div>
-          <span className="world-room-current">{roomName(selectedRoom)}</span>
+          <span className="world-room-current">{savingRoom ? "Saving…" : presence ? "Your place is saved" : "Choose a room"}</span>
         </div>
 
-        <div className="world-room-list">
+        <div className="world-room-scene" aria-label={roomName(selectedRoom) + " scene"}>
+          {selectedRoom === "hall" ? (
+            <img src={hallScene} alt="Illustrated entrance of the shared apartment" className="world-scene-image" />
+          ) : (
+            <>
+              {fromScene && <img src={fromScene} alt="" className="world-scene-image world-scene-from" />}
+              {toScene && <img
+                src={toScene}
+                alt={roomName(selectedRoom) + " at " + time.timeLabel}
+                className="world-scene-image world-scene-to"
+                style={{ opacity: time.homeScene.amount }}
+              />}
+            </>
+          )}
+          <div className="world-scene-light" style={{
+            opacity: Math.max(0, Math.min(0.42, time.homeLight.nightDepth * 0.42)),
+          }} />
+          {dominicIsHere && (
+            <div className="world-scene-presence">
+              <span className="world-scene-presence-dot" />
+              Dominic is here · {ACTIVITY_LABELS[dominic!.activity] ?? "At home"}
+            </div>
+          )}
+          {visibleObjects.map((item) => {
+            const point = objectCoordinates(item);
+            if (!point) return null;
+            const imageUrl = typeof item.data?.imageUrl === "string" ? item.data.imageUrl : null;
+            return (
+              <button
+                type="button"
+                key={item.id}
+                className="world-scene-object"
+                style={{ left: point.x + "%", top: point.y + "%" }}
+                onClick={() => setSelectedObject(item)}
+                aria-label={"Inspect " + (item.title ?? "saved object")}
+              >
+                {imageUrl ? <img src={imageUrl} alt="" /> : <span className="world-object-pin"><Sparkles size={14} /></span>}
+                <span className="world-scene-object-label">{item.title ?? "Keepsake"}</span>
+              </button>
+            );
+          })}
+          {loading && <div className="world-scene-loading">Opening your home…</div>}
+        </div>
+
+        {selectedObject && (
+          <div className="world-object-detail" role="status">
+            <div>
+              <span className="world-eyebrow">A THING WE KEEP</span>
+              <strong>{selectedObject.title ?? "Untitled object"}</strong>
+              {selectedObject.body && <p>{selectedObject.body}</p>}
+            </div>
+            <button type="button" aria-label="Close object details" onClick={() => setSelectedObject(null)}>
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        <div className="world-room-list" aria-label="Apartment rooms">
           {ROOMS.map((room) => (
             <button
               key={room.id}
@@ -222,7 +270,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
           <div className="world-dominic-heading">
             <span className="world-eyebrow">A LIFE OF HIS OWN</span>
             <h2 id="world-dominic-title">Dominic</h2>
-            <p>{dominicLocation}</p>
+            <p>{dominic ? dominic.location === "out" ? "Out in the city" : roomName(dominic.location) : "His whereabouts are not available yet"}</p>
           </div>
           <span className="world-presence-dot" aria-label={dominic ? "Saved activity" : "No saved activity"} />
         </div>
@@ -238,8 +286,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
           </div>
         </div>
         <button type="button" className="world-chat-button" onClick={() => onOpen("chat")}>
-          <MessageCircle size={17} />
-          Talk to Dominic
+          <MessageCircle size={17} /> Talk to Dominic
         </button>
       </section>
 
@@ -251,39 +298,29 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
           </div>
           <span className="world-object-count">{visibleObjects.length}</span>
         </div>
-        {loading ? (
-          <p className="world-empty-copy">Looking around…</p>
-        ) : visibleObjects.length ? (
+        {loading ? <p className="world-empty-copy">Looking around…</p> : visibleObjects.length ? (
           <div className="world-object-list">
             {visibleObjects.map((item) => (
-              <div className="world-object-row" key={item.id}>
+              <button type="button" className="world-object-row" key={item.id} onClick={() => setSelectedObject(item)}>
                 <span aria-hidden="true">✦</span>
                 <div>
                   <strong>{item.title ?? "Untitled object"}</strong>
                   {item.body && <p>{item.body}</p>}
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         ) : (
-          <p className="world-empty-copy">
-            This room is waiting to collect its first keepsakes. Nothing appears here until you choose to add it.
-          </p>
+          <p className="world-empty-copy">This room is waiting to collect its first keepsakes. Nothing appears here until you choose to add it.</p>
         )}
       </section>
 
       {error && <p className="world-error" role="alert">{error}</p>}
 
       <section className="world-next-steps" aria-label="Explore your world">
-        <button type="button" onClick={() => onOpen("diary")}>
-          <span>Our story</span><small>Diary & memories</small>
-        </button>
-        <button type="button" onClick={() => onOpen("dates")}>
-          <span>Make a plan</span><small>Dates & events</small>
-        </button>
-        <button type="button" onClick={() => onOpen("places")}>
-          <span>Go somewhere</span><small>Places to discover</small>
-        </button>
+        <button type="button" onClick={() => onOpen("diary")}><span>Our story</span><small>Diary & memories</small></button>
+        <button type="button" onClick={() => onOpen("dates")}><span>Make a plan</span><small>Dates & events</small></button>
+        <button type="button" onClick={() => onOpen("places")}><span>Go somewhere</span><small>Places to discover</small></button>
       </section>
       <div className="world-footer-note"><Music2 size={13} /> Every day leaves a little trace.</div>
     </section>
