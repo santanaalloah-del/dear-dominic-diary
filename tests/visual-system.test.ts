@@ -54,6 +54,20 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves Places, Keepsakes and Wardrobe archive treatments out of global CSS", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("WORLD ROOMS · PLACES / KEEPSAKES / WARDROBE");
+    expect(activeStylesheet).not.toContain("Wardrobe night-safe readable ink");
+    expect(activeStylesheet).not.toContain(".places-live .places-index");
+    expect(activeStylesheet).not.toContain(".keepsakes-live .keepsakes-summary");
+    expect(activeStylesheet).not.toContain(".wardrobe-live .wardrobe-closet");
+    expect(screenStyles).toContain("WORLD ROOMS · PLACES / KEEPSAKES / WARDROBE");
+    expect(screenStyles).toContain("Wardrobe night-safe readable ink");
+    expect(screenStyles).toContain(".places-live .places-index");
+    expect(screenStyles).toContain(".keepsakes-live .keepsakes-summary");
+    expect(screenStyles).toContain(".wardrobe-live .wardrobe-closet");
+  });
+
   test("moves the complete Dates planning screen styling out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("DATES · PLANS THAT BECOME MEMORIES");
