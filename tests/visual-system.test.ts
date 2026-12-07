@@ -116,6 +116,20 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".calendar-day-detail");
   });
 
+  test("moves the apartment room editor and its lighting passes out of global CSS", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("APARTMENT ROOM · iOS + DIÁRIO POLISH");
+    expect(activeStylesheet).not.toContain("ROOMS · CONTINUOUS TIME LIGHT");
+    expect(activeStylesheet).not.toContain("ROOM / APARTMENT ROOM · POLISH");
+    expect(activeStylesheet).not.toContain("The floor plan now reads the same sky progression");
+    expect(screenStyles).toContain("APARTMENT ROOM · iOS + DIÁRIO POLISH");
+    expect(screenStyles).toContain("ROOMS · CONTINUOUS TIME LIGHT");
+    expect(screenStyles).toContain("ROOM / APARTMENT ROOM · POLISH");
+    expect(screenStyles).toContain("The floor plan now reads the same sky progression");
+    expect(screenStyles).toContain(".apartment-screen .room-object-sheet");
+    expect(screenStyles).toContain(".room-screen.apartment-screen");
+  });
+
   test("moves the complete Morning/Night Day Cycle screen out of global CSS", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("MORNING / NIGHT · DAY CYCLE POLISH");
