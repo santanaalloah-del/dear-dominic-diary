@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Clock3, Heart, Home, MessageCircle, Music2, Sparkles, X } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
-import { getHomeObjects, type DiarioItem } from "@/lib/diario-world";
+import {
+  getHomeObjects,
+  restoreHomeObject,
+  storeHomeObject,
+  type DiarioItem,
+} from "@/lib/diario-world";
 import {
   loadAlloahPresence,
   loadDominicState,
@@ -121,6 +126,11 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     [homeObjects, selectedRoom],
   );
 
+  const storedObjects = useMemo(
+    () => homeObjects.filter((item) => item.data?.location === "stored"),
+    [homeObjects],
+  );
+
   const scene = selectedRoom === "hall"
     ? null
     : HOME_SCENE_ASSETS[selectedRoom as HomeSceneRoomId];
@@ -130,6 +140,34 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   const dominicActivity = dominic
     ? ACTIVITY_LABELS[dominic.activity] ?? "Going about his day"
     : "His current activity hasn't been recorded yet";
+
+  async function putAwayObject(item: DiarioItem) {
+    setError(null);
+    try {
+      const updated = await storeHomeObject({ userId, objectId: item.id });
+      setHomeObjects((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
+      setSelectedObject(null);
+    } catch (saveError) {
+      console.error("Could not store home object:", saveError);
+      setError("We couldn't put this keepsake away. Please try again.");
+    }
+  }
+
+  async function bringBackObject(item: DiarioItem) {
+    setError(null);
+    try {
+      const updated = await restoreHomeObject({
+        userId,
+        objectId: item.id,
+        room: selectedRoom,
+      });
+      setHomeObjects((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
+      setSelectedObject(updated);
+    } catch (restoreError) {
+      console.error("Could not restore home object:", restoreError);
+      setError("We couldn't bring this keepsake back. Please try again.");
+    }
+  }
 
   async function enterRoom(room: Exclude<DominicLocation, "out">) {
     if ((room === selectedRoom && presence?.location === room) || savingRoom) return;
@@ -251,6 +289,15 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
               <span className="world-eyebrow">A THING WE KEEP</span>
               <strong>{selectedObject.title ?? "Untitled object"}</strong>
               {selectedObject.body && <p>{selectedObject.body}</p>}
+              {selectedObject.data?.location === "displayed" && (
+                <button
+                  type="button"
+                  className="world-object-action"
+                  onClick={() => void putAwayObject(selectedObject)}
+                >
+                  Put away
+                </button>
+              )}
             </div>
             <button type="button" aria-label="Close object details" onClick={() => setSelectedObject(null)}>
               <X size={16} />
@@ -329,6 +376,25 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
           </div>
         ) : (
           <p className="world-empty-copy">This room is waiting to collect its first keepsakes. Nothing appears here until you choose to add it.</p>
+        )}
+        {storedObjects.length > 0 && (
+          <div className="world-stored-objects">
+            <div className="world-stored-heading">
+              <span className="world-eyebrow">KEPT FOR LATER</span>
+              <span>{storedObjects.length} stored</span>
+            </div>
+            {storedObjects.map((item) => (
+              <div className="world-stored-row" key={item.id}>
+                <div>
+                  <strong>{item.title ?? "Untitled keepsake"}</strong>
+                  {item.body && <p>{item.body}</p>}
+                </div>
+                <button type="button" onClick={() => void bringBackObject(item)}>
+                  Bring back
+                </button>
+              </div>
+            ))}
+          </div>
         )}
       </section>
 
