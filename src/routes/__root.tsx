@@ -8,6 +8,8 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { refreshDiarioPushRegistration } from "@/lib/push-notifications";
 
 const ONESIGNAL_APP_ID = "16858aa1-a487-41b1-9ac6-1a97684f240b";
 const ONESIGNAL_SAFARI_WEB_ID = "web.onesignal.auto.44737891-769a-4856-a052-0f3c94719003";
@@ -156,6 +158,11 @@ function OneSignalBootstrap() {
 
     const w = window as any;
     w.OneSignalDeferred = w.OneSignalDeferred || [];
+    let disposed = false;
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    let pushSubscription: any = null;
+    let onSubscriptionChange: (() => void) | null = null;
+
     w.OneSignalDeferred.push(async (OneSignal: any) => {
       await OneSignal.init({
         appId: ONESIGNAL_APP_ID,
@@ -165,6 +172,31 @@ function OneSignalBootstrap() {
         notifyButton: { enable: false },
         allowLocalhostAsSecureOrigin: true,
       });
+      if (disposed) return;
+
+      const refreshCurrentSession = async () => {
+        const { data } = await supabase.auth.getSession();
+        if (!disposed && data.session?.user.id) {
+          await refreshDiarioPushRegistration(data.session.user.id, OneSignal);
+        }
+      };
+
+      authSubscription = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session?.user.id) {
+          void refreshDiarioPushRegistration(session.user.id, OneSignal).catch((error) => {
+            console.warn("Could not refresh OneSignal registration after auth change:", error);
+          });
+        }
+      }).data.subscription;
+
+      onSubscriptionChange = () => {
+        void refreshCurrentSession().catch((error) => {
+          console.warn("Could not refresh changed OneSignal subscription:", error);
+        });
+      };
+      pushSubscription = OneSignal.User?.PushSubscription;
+      pushSubscription?.addEventListener?.("change", onSubscriptionChange);
+      await refreshCurrentSession();
     });
 
     if (!document.querySelector('script[data-diario-onesignal="true"]')) {
@@ -174,6 +206,14 @@ function OneSignalBootstrap() {
       script.dataset.diarioOnesignal = "true";
       document.head.appendChild(script);
     }
+
+    return () => {
+      disposed = true;
+      authSubscription?.unsubscribe();
+      if (onSubscriptionChange) {
+        pushSubscription?.removeEventListener?.("change", onSubscriptionChange);
+      }
+    };
   }, []);
 
   return null;
