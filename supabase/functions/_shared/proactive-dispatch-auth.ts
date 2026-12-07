@@ -2,7 +2,7 @@ type DispatchSecretVerifier = {
   rpc: (
     functionName: string,
     args: { p_secret: string },
-  ) => Promise<{ data: unknown; error: unknown | null }>;
+  ) => PromiseLike<{ data: unknown; error: unknown | null }>;
 };
 
 /**
