@@ -186,7 +186,7 @@ async function callGemini(
       },
       body: JSON.stringify({
         model: PROACTIVE_MODEL,
-        max_tokens: 700,
+        max_tokens: 1200,
         temperature: 0.7,
         usage: { include: true },
         response_format: { type: "json_object" },
