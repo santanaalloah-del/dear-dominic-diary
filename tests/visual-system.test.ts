@@ -223,6 +223,16 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".more-screen .richer-index>button.index-object");
   });
 
+  test("moves legacy Home day-cycle and apartment presentation before Home V2", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("HOME · CONTINUOUS DAY + NIGHT");
+    expect(activeStylesheet).not.toContain("HOME / APARTMENT · POLISH");
+    expect(screenStyles).toContain("HOME · CONTINUOUS DAY + NIGHT");
+    expect(screenStyles).toContain("HOME / APARTMENT · POLISH");
+    expect(screenStyles).toContain(".home-dominic-now");
+    expect(screenStyles.indexOf("HOME / APARTMENT · POLISH")).toBeLessThan(screenStyles.indexOf("HOME V2 · PASS 1 · APARTMENT SCENE FOUNDATION"));
+  });
+
   test("keeps the apartment Home as a primary screen and restores its room editor", () => {
     expect(indexRoute).toContain('| "home"');
     expect(indexRoute).toContain('| "room"');
