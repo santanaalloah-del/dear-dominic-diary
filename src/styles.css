@@ -13433,7 +13433,7 @@ select {
   font: 700 8px var(--font-body);
   letter-spacing: .04em;
 }
-.home-v2 .apartment-home-room-nav button:first-child { background: rgb(255 246 239 / .92); color: var(--wine-deep); }
+.home-v2 .apartment-home-room-nav button.is-active { background: rgb(255 246 239 / .92); color: var(--wine-deep); }
 .home-v2 .apartment-home-note {
   margin: 15px 22px 0;
   padding: 16px 17px;
