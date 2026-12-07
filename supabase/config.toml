@@ -1,1 +1,39 @@
 project_id = "jcmcfilufumqymsflvoj"
+[functions.clever-service]
+verify_jwt = false
+
+[functions.dominic-life-loop]
+verify_jwt = false
+
+[functions.dominic-photo-autonomy]
+verify_jwt = true
+
+[functions.dominic-voice-tts]
+verify_jwt = false
+
+[functions.memory]
+verify_jwt = true
+
+[functions.openrouter-usage]
+verify_jwt = true
+
+[functions.photo-background-worker]
+verify_jwt = false
+
+[functions.proactive-brain]
+verify_jwt = false
+
+[functions.proactive-scheduler]
+verify_jwt = false
+
+[functions.push-dispatcher]
+verify_jwt = false
+
+[functions.spotify-auth]
+verify_jwt = true
+
+[functions.spotify-refresh]
+verify_jwt = true
+
+[functions.spotify-sync]
+verify_jwt = true
