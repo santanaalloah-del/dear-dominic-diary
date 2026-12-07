@@ -511,7 +511,7 @@ function DiarioApp() {
           }
         >
           {screen === "home" && (
-            <HomeScreen time={time} onOpenRoom={openRoom} />
+            <HomeScreen time={time} activeRoom={activeRoom} onSelectRoom={setActiveRoom} onOpenRoom={openRoom} />
           )}
 
           {screen === "room" && (
@@ -638,15 +638,18 @@ function DiarioApp() {
 
 function HomeScreen({
   time,
+  activeRoom,
+  onSelectRoom,
   onOpenRoom,
 }: {
   time: TimeMoodState;
+  activeRoom: string;
+  onSelectRoom: (roomId: string) => void;
   onOpenRoom: (roomId: string) => void;
 }) {
   const { session } = usePrivateDiario();
   const [dominicState, setDominicState] = useState<DominicState | null>(null);
   const [showFloorPlan, setShowFloorPlan] = useState(false);
-  const [activeRoom, setActiveRoom] = useState("living");
   const [homeObjects, setHomeObjects] = useState<DiarioItem[]>([]);
 
   useEffect(() => {
@@ -759,7 +762,7 @@ function HomeScreen({
               key={item.id}
               type="button"
               className={item.id === activeRoom ? "is-active" : ""}
-              onClick={() => setActiveRoom(item.id)}
+              onClick={() => onSelectRoom(item.id)}
               aria-pressed={item.id === activeRoom}
             >
               {item.label}
@@ -783,7 +786,7 @@ function HomeScreen({
                   key={item.id}
                   type="button"
                   className={`plan-hotspot plan-hotspot-${item.id}`}
-                  onClick={() => { setActiveRoom(item.id); setShowFloorPlan(false); }}
+                  onClick={() => { onSelectRoom(item.id); setShowFloorPlan(false); }}
                   aria-label={`View ${item.title}`}
                 />
               ))}
