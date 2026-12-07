@@ -313,6 +313,10 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   };
   const { data: item, error: itemError } = await supabase.from("diario_items")
     .insert(itemPayload).select("id,kind,title").single();
+  // A proactive event may be retried concurrently after delivery recovery.
+  // The partial unique index below is the final idempotency guard; the
+  // losing request is a harmless no-op rather than a duplicate keepsake.
+  if (itemError?.code === "23505") return false;
   if (itemError) throw itemError;
 
   const actionType = isLetter ? "create_letter" : "give_gift";
