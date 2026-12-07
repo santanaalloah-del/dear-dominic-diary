@@ -363,3 +363,9 @@ The design rule is: **time leaves marks.**
 - Corrected the World room selector so only `home_object` records whose `data.location` is `displayed` appear as room markers and in the room's visible-object list. Stored keepsakes remain persisted but are no longer rendered as if they were on display.
 - Hardened marker coordinate validation: only finite numeric `x` and `y` values are accepted. JSON `null` and other non-numeric values no longer coerce to the top-left position.
 - Change committed to the existing draft PR #55 branch. Build, automated test and current-HEAD preview verification are still pending; this is a code correction, not a claim of runtime validation.
+
+### Home object storage controls (2026-12-07)
+- The World object detail now exposes a `Put away` action for displayed objects, using the existing `storeHomeObject` helper and updating local state from the returned persistent record.
+- The room keepsakes area now lists stored home objects separately and offers `Bring back` into the currently selected room through the existing `restoreHomeObject` helper. The same record ID is retained; no duplicate item is created.
+- These controls reuse `diario_items` / `kind = home_object` and existing storage helpers. No schema, migration, Edge Function or autonomy changes were made.
+- Build/runtime verification for this interaction commit is pending; the preceding visibility/coordinate correction build completed successfully on Vercel.
