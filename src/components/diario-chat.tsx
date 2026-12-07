@@ -1983,14 +1983,40 @@ async function extractDominicActions({
   }
 }
 
+function canonicalDominicActionKey(action: DominicWorldAction) {
+  if (action.type === "create_letter") {
+    const deliveryLocation = action.deliveryLocation?.trim();
+    return JSON.stringify({
+      type: "create_letter",
+      title: action.title.trim(),
+      body: action.body.trim(),
+      presentation: action.presentation ?? "envelope",
+      ...(deliveryLocation ? { deliveryLocation } : {}),
+    });
+  }
+
+  if (action.type === "give_gift") {
+    const note = action.note?.trim();
+    const room = action.room?.trim();
+    return JSON.stringify({
+      type: "give_gift",
+      title: action.title.trim(),
+      keepsakeType: action.keepsakeType.trim(),
+      keepsakeLocation: action.keepsakeLocation,
+      origin: action.origin.trim(),
+      ...(note ? { note } : {}),
+      ...(room ? { room } : {}),
+    });
+  }
+
+  return JSON.stringify(action);
+}
+
 async function hasExistingDominicAction(
   action:
     DominicWorldAction
 ) {
-  const actionKey =
-    JSON.stringify(
-      action
-    );
+  const actionKey = canonicalDominicActionKey(action);
 
   const {
     data,
@@ -2056,10 +2082,7 @@ async function createDominicActionChatItem({
     new Date()
       .toISOString();
 
-  const actionKey =
-    JSON.stringify(
-      action
-    );
+  const actionKey = canonicalDominicActionKey(action);
 
   const {
     data:
