@@ -193,3 +193,30 @@
     transition: none;
   }
 }
+
+
+/* The apartment is the actual Home destination. Its active room follows state,
+   not DOM position (the first tab must not look selected all the time). */
+.visual-polished.home-v2 .apartment-home-scene {
+  min-height: min(660px, calc(100dvh - 108px));
+  margin-top: 0;
+}
+
+.visual-polished.home-v2 .apartment-home-heading {
+  padding-top: max(22px, env(safe-area-inset-top));
+}
+
+.visual-polished.home-v2 .apartment-home-room-nav button:first-child {
+  background: transparent;
+  color: rgb(255 255 255 / .92);
+}
+
+.visual-polished.home-v2 .apartment-home-room-nav button.is-active {
+  background: rgb(255 246 239 / .94);
+  color: var(--wine-deep);
+}
+
+.visual-polished.home-v2 .apartment-home-room-nav button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
