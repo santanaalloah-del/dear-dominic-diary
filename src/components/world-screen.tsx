@@ -20,7 +20,7 @@ import {
   type DominicState,
   type DominicLocation,
 } from "@/lib/dominic-state";
-import { getHomeObjectCoordinates, isDisplayedHomeObject } from "@/lib/home-object-visibility";
+import { getHomeObjectCoordinates, getHomeObjectScale, isDisplayedHomeObject } from "@/lib/home-object-visibility";
 import type { TimeMoodState } from "@/lib/time-mood";
 import { HOME_SCENE_ASSETS, type HomeSceneRoomId } from "@/lib/home-scene-assets";
 import apartmentFloorPlan from "@/assets/apartment-floor-plan.png";
@@ -154,6 +154,33 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   const dominicActivity = dominic
     ? ACTIVITY_LABELS[dominic.activity] ?? "Going about his day"
     : "His current activity hasn't been recorded yet";
+
+  async function nudgeHomeObject(item: DiarioItem, dx: number, dy: number) {
+    const point = getHomeObjectCoordinates(item.data);
+    if (!point) return;
+    const x = Math.min(100, Math.max(0, point.x + dx));
+    const y = Math.min(100, Math.max(0, point.y + dy));
+    const scale = getHomeObjectScale(item.data);
+    try {
+      const updated = await updateHomeObjectPlacement({
+        userId,
+        objectId: item.id,
+        room: selectedRoom,
+        x,
+        y,
+        scale,
+      });
+      setHomeObjects((current) => current.map((entry) => entry.id === updated.id
+        ? { ...updated, data: { ...updated.data, imageUrl: entry.data?.imageUrl } }
+        : entry));
+      setSelectedObject((current) => current?.id === updated.id
+        ? { ...updated, data: { ...updated.data, imageUrl: current.data?.imageUrl } }
+        : current);
+    } catch (moveError) {
+      console.error("Could not move home object with the keyboard:", moveError);
+      setError("Unable to save the new position. Please try again.");
+    }
+  }
 
   async function resizeHomeObject(item: DiarioItem, amount: number) {
     const point = getHomeObjectCoordinates(item.data);
@@ -377,6 +404,20 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
                   touchAction: arrangingObjects ? "none" : "auto",
                 }}
                 onClick={() => setSelectedObject(item)}
+                onKeyDown={(event) => {
+                  if (!arrangingObjects) return;
+                  const step = event.shiftKey ? 5 : 1;
+                  const movement = {
+                    ArrowLeft: [-step, 0],
+                    ArrowRight: [step, 0],
+                    ArrowUp: [0, -step],
+                    ArrowDown: [0, step],
+                  } as const;
+                  const delta = movement[event.key as keyof typeof movement];
+                  if (!delta) return;
+                  event.preventDefault();
+                  void nudgeHomeObject(item, delta[0], delta[1]);
+                }}
                 onPointerDown={(event) => {
                   if (!arrangingObjects) return;
                   const stage = event.currentTarget.parentElement;
@@ -407,6 +448,15 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
                       y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
                     },
                   }));
+                }}
+                onPointerCancel={() => {
+                  if (draggingObjectId !== item.id) return;
+                  setDraggingObjectId(null);
+                  setDragPositions((current) => {
+                    const next = { ...current };
+                    delete next[item.id];
+                    return next;
+                  });
                 }}
                 onPointerUp={(event) => {
                   if (draggingObjectId !== item.id) return;
@@ -440,7 +490,9 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
                     });
                   }
                 }}
-                aria-label={arrangingObjects ? "Drag to move " + (item.title ?? "saved object") : "Inspect " + (item.title ?? "saved object")}
+                aria-label={arrangingObjects
+                  ? "Move " + (item.title ?? "saved object") + " with arrow keys or drag; hold Shift to move farther"
+                  : "Inspect " + (item.title ?? "saved object")}
               >
                 {imageUrl ? <img src={imageUrl} alt="" /> : <span className="world-object-pin"><Sparkles size={14} /></span>}
                 <span className="world-scene-object-label">{item.title ?? "Keepsake"}</span>
