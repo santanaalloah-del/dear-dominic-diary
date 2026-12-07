@@ -4,6 +4,7 @@ import { usePrivateDiario } from "@/components/private-diario";
 import {
   createHomeObject,
   getHomeObjects,
+  removeHomeObjectImage,
   restoreHomeObject,
   storeHomeObject,
   updateHomeObjectPlacement,
@@ -213,24 +214,43 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     if (!newObjectName.trim() || !newObjectFile || savingObject) return;
     setSavingObject(true);
     setError(null);
+    let uploadedImagePath: string | null = null;
     try {
-      const imagePath = await uploadHomeObjectImage({ userId, file: newObjectFile });
-      await createHomeObject({ userId, title: newObjectName.trim(), room: selectedRoom, objectType: newObjectType, x: 50, y: 68, scale: 1, imagePath });
-      setHomeObjects(await getHomeObjects(userId));
+      uploadedImagePath = await uploadHomeObjectImage({ userId, file: newObjectFile });
+      const created = await createHomeObject({
+        userId,
+        title: newObjectName.trim(),
+        room: selectedRoom,
+        objectType: newObjectType,
+        x: 50,
+        y: 68,
+        scale: 1,
+        imagePath: uploadedImagePath,
+      });
+      setHomeObjects((current) => [...current.filter((item) => item.id !== created.id), created]);
       setNewObjectName("");
       setNewObjectType("furniture");
       setNewObjectFile(null);
       setNewObjectPreview("");
       setShowAddObject(false);
       setArrangingObjects(true);
+      try {
+        setHomeObjects(await getHomeObjects(userId));
+      } catch (refreshError) {
+        console.error("Object was saved, but its signed image URL could not be refreshed:", refreshError);
+      }
     } catch (saveError) {
+      if (uploadedImagePath) {
+        await removeHomeObjectImage({ userId, imagePath: uploadedImagePath }).catch((cleanupError) => {
+          console.error("Could not clean up an unused home object image:", cleanupError);
+        });
+      }
       console.error("Could not add home object:", saveError);
       setError("Unable to add this object. Please try again.");
     } finally {
       setSavingObject(false);
     }
   }
-
 
 
   async function enterRoom(room: Exclude<DominicLocation, "out">) {
