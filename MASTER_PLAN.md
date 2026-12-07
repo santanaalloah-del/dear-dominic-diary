@@ -394,3 +394,10 @@ The design rule is: **time leaves marks.**
 - Vercel preview deployment for the same commit is READY: `https://dear-dominic-diary-giexh7drm-diario3.vercel.app` (deployment `dpl_4H3HnsCC1TMKmmTiwqCNNJnim3n3`).
 - Automated external page inspection could not access the preview URL because the deployment is protected. Manual authenticated visual and signed-in Supabase persistence checks remain pending; the READY build is not a substitute for those checks.
 - PR #55 remains Draft. No production deployment, database migration, Edge Function change or life-loop reactivation was performed.
+
+### Home-object creation failure recovery (2026-12-07)
+- Added `removeHomeObjectImage`, restricted to the current user's `diario-media` home path, so an uploaded image is removed if the subsequent `diario_items` object insert fails.
+- The World creation flow now adds the successfully inserted record to local state before attempting to refresh signed image URLs. A signed-URL/list refresh failure is logged separately and no longer reports a false creation failure that could prompt the user to create a duplicate.
+- Current code commit `35c63b0854bd3ad91211a5edf27ca5195f394d36` passed the focused Bun regression test and `bun run build` in GitHub Actions.
+- Vercel preview for the same current code commit is READY: `https://dear-dominic-diary-6cjnshvez-diario3.vercel.app` (deployment `dpl_6oeju8yahGigyX3r9YU34vUEJUaG`).
+- The preview remains protected. Manual signed-in UI and Supabase persistence verification still need a human browser session; no claim of end-to-end runtime validation is made.
