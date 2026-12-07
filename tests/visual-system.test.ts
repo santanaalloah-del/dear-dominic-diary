@@ -52,7 +52,7 @@ describe("Dear Dominic shared visual system", () => {
     expect(indexRoute).toContain('onOpen("home")');
     expect(indexRoute).toContain("function HomeScreen");
     expect(indexRoute).toContain("function RoomScreen");
-    expect(indexRoute).toContain("home-v2 visual-polished");
+    expect(indexRoute).toContain("home-scene-v2 visual-polished");
     expect(screenStyles).toContain(".visual-polished.home-v2 .apartment-home-room-nav button.is-active");
   });
 
