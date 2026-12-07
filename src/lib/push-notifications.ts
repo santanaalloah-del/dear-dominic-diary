@@ -69,6 +69,33 @@ function withOneSignal(run: (oneSignal: OneSignalLike) => void | Promise<void>) 
   w.OneSignalDeferred.push(run);
 }
 
+export async function refreshDiarioPushRegistration(
+  userId: string,
+  OneSignal: OneSignalLike,
+) {
+  // Never prompt or opt in during startup. Only inspect a subscription
+  // OneSignal already knows about for this browser.
+  const subscription = OneSignal.User?.PushSubscription;
+  const subscriptionId = readSubscriptionId(OneSignal);
+  if (!subscriptionId) return false;
+
+  if (OneSignal.Notifications?.permission === false || subscription?.optedIn === false) {
+    const { error } = await supabase
+      .from("push_devices")
+      .update({ is_active: false, updated_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .eq("platform", "onesignal_web")
+      .eq("push_token", subscriptionId);
+    if (error) throw error;
+    return false;
+  }
+
+  if (OneSignal.Notifications?.permission !== true || subscription?.optedIn !== true) return false;
+  await OneSignal.login?.(userId);
+  await saveDevice(userId, subscriptionId);
+  return true;
+}
+
 async function saveDevice(userId: string, subscriptionId: string) {
   const now = new Date().toISOString();
   const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -108,16 +135,18 @@ export async function enableDiarioPush(userId: string) {
         await OneSignal.login?.(userId);
 
         const existingId = readSubscriptionId(OneSignal);
-        if (existingId) {
+        if (existingId && OneSignal.User?.PushSubscription?.optedIn === true) {
           await saveDevice(userId, existingId);
           resolve({ enabled: true });
           return;
         }
 
+        // A stored subscription ID does not mean the user is still opted in.
+        // This path only runs after their explicit tap on the Enable button.
         await OneSignal.User?.PushSubscription?.optIn?.();
         const subscriptionId = await waitForSubscriptionId(OneSignal);
 
-        if (!subscriptionId) {
+        if (!subscriptionId || OneSignal.User?.PushSubscription?.optedIn !== true) {
           console.warn("OneSignal permission exists but subscription ID did not arrive.", {
             permission: OneSignal.Notifications?.permission,
             permissionNative: OneSignal.Notifications?.permissionNative,
@@ -168,6 +197,30 @@ export async function enableDiarioPush(userId: string) {
 }
 
 export async function getDiarioPushStatus(userId: string) {
+  // Refresh the existing OneSignal subscription before reading the 30-day
+  // freshness flag. This is silent: no permission prompt and no opt-in call.
+  await new Promise<void>((resolve) => {
+    let finished = false;
+    const timeout = window.setTimeout(() => {
+      if (finished) return;
+      finished = true;
+      resolve();
+    }, 3000);
+    withOneSignal(async (OneSignal) => {
+      try {
+        await refreshDiarioPushRegistration(userId, OneSignal);
+      } catch (error) {
+        console.warn("Could not refresh the existing push registration:", error);
+      } finally {
+        if (!finished) {
+          finished = true;
+          window.clearTimeout(timeout);
+          resolve();
+        }
+      }
+    });
+  });
+
   const { data, error } = await supabase
     .from("push_devices")
     .select("id,is_active,last_seen_at")
