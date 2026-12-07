@@ -1016,7 +1016,6 @@
 }
 
 /* =========================================================
-   /* =========================================================
    MORE SCREEN · FINAL DIRECTORY OVERRIDES
    ========================================================= */
 /* More: voltar para lista bonita, sem cards cortados */
@@ -1107,7 +1106,8 @@
 
 
 
-SCREEN MIGRATION · DIARY + MORE
+/* =========================================================
+   SCREEN MIGRATION · DIARY + MORE
    Original cascade order preserved; no behavior changes.
    ========================================================= */
 /* =========================================================
@@ -1984,7 +1984,6 @@ SCREEN MIGRATION · DIARY + MORE
 }
 
 /* =========================================================
-   /* =========================================================
    CHAT SCREEN · CORE LAYOUT + MESSAGE FLOW
    ========================================================= */
 /* Chat volta a ser uma tela fechada: header + música + mensagens + composer */
@@ -2188,7 +2187,8 @@ SCREEN MIGRATION · DIARY + MORE
 
 
 
-SCREEN MIGRATION · CHAT FINAL MOBILE POLISH
+/* =========================================================
+   SCREEN MIGRATION · CHAT FINAL MOBILE POLISH
    Latest Chat-only overrides moved intact and kept last.
    ========================================================= */
 /* CHAT · avatarless message rows
@@ -3572,7 +3572,6 @@ SCREEN MIGRATION · CHAT FINAL MOBILE POLISH
 
 
 /* =========================================================
-   /* =========================================================
    MUSIC SCREEN · CHAT TRACK ACTION ALIGNMENT
    ========================================================= */
 /* Music: botão Send to chat no lugar certo */
@@ -3649,7 +3648,8 @@ SCREEN MIGRATION · CHAT FINAL MOBILE POLISH
 
 
 
-SCREEN MIGRATION · MUSIC / RECORD SHELF
+/* =========================================================
+   SCREEN MIGRATION · MUSIC / RECORD SHELF
    Base and final player passes preserved in cascade order.
    ========================================================= */
 /* ─────────────────────────────────────────
