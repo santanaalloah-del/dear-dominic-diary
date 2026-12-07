@@ -401,3 +401,12 @@ The design rule is: **time leaves marks.**
 - Current code commit `35c63b0854bd3ad91211a5edf27ca5195f394d36` passed the focused Bun regression test and `bun run build` in GitHub Actions.
 - Vercel preview for the same current code commit is READY: `https://dear-dominic-diary-6cjnshvez-diario3.vercel.app` (deployment `dpl_6oeju8yahGigyX3r9YU34vUEJUaG`).
 - The preview remains protected. Manual signed-in UI and Supabase persistence verification still need a human browser session; no claim of end-to-end runtime validation is made.
+
+### Dominic persisted activity validation (2026-12-07)
+- The World read-only loader previously validated saved activity against `DOMINIC_ACTIVITIES`, which is also the legacy candidate/activity-engine list and intentionally does not contain every member of the shared `DominicActivity` union.
+- Added a separate pure validator for persisted snapshots covering every value in the shared `DominicActivity` union and the six valid `DominicLocation` values. Unknown or malformed values remain rejected.
+- The validator is deliberately separate from `DOMINIC_ACTIVITIES`; this change does not add new autonomous candidates, change activity generation, advance Dominic's routine, or reactivate any life loop.
+- Added `tests/dominic-state-validation.test.ts` and expanded `verify-world.yml` to run it alongside the home-object regression tests.
+- Current code commit `69c480463c463e6f9232d180ecbbd987dbc71f43` passed the GitHub Actions push workflow: both regression test files and `bun run build` succeeded.
+- A Vercel preview for the preceding documentation commit `4a84900054316d47e5efef57d8240f26ec437505` is READY and returns HTTP 200 through the authenticated preview fetch. A preview for the new validator commit is still queued/building; current-HEAD deployment verification remains pending.
+- PR #55 remains Draft; no schema, migration, Edge Function or production changes were made.
