@@ -410,3 +410,13 @@ The design rule is: **time leaves marks.**
 - Current code commit `69c480463c463e6f9232d180ecbbd987dbc71f43` passed the GitHub Actions push workflow: both regression test files and `bun run build` succeeded.
 - A Vercel preview for the preceding documentation commit `4a84900054316d47e5efef57d8240f26ec437505` is READY and returns HTTP 200 through the authenticated preview fetch. A preview for the new validator commit is still queued/building; current-HEAD deployment verification remains pending.
 - PR #55 remains Draft; no schema, migration, Edge Function or production changes were made.
+
+### Home-object placement recovery hardening (2026-12-07)
+- Hardened the shared home-object helper layer against malformed persisted placement data. Creation and movement reject non-finite coordinates rather than writing invalid JSON values.
+- Restoring an older/stored object now uses validated, clamped coordinates or safe room defaults (50, 70), and validates scale to the supported 0.25–2.5 range with a safe default of 1.
+- Existing placement updates preserve a valid saved scale when no new scale is supplied; malformed scale values no longer become `NaN`.
+- Extended `tests/world-home-objects.test.ts` to cover null, string, non-finite and out-of-range scales.
+- Current code commit `ca409de792633b69e47daf776a2477ff43e52f2b` passed the GitHub Actions push workflow, including both World regression suites and `bun run build`.
+- The newest READY preview available is `https://dear-dominic-diary-495i1wgyg-diario3.vercel.app`, built from `a2704abf64f2bbec7ab4a53057f19c6e8006b7e1`. It returns HTTP 200 and serves the private app loading shell; it is not an exact build of the latest placement-hardening commit.
+- A manual Vercel deployment request for the current branch HEAD was rejected with HTTP 402, `api-deployments-free-per-day`, retry after 24 hours. No billing or project settings were changed.
+- Manual authenticated UI and signed-in Supabase persistence checks remain pending. PR #55 remains Draft; no schema, migration, Edge Function or production changes were made.
