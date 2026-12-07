@@ -112,6 +112,18 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".calendar-day-detail");
   });
 
+  test("moves References and Settings base and final polish out of global CSS", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("REFERENCES + SETTINGS · POLISH");
+    expect(activeStylesheet).not.toContain("References: mais contraste");
+    expect(activeStylesheet).not.toContain(".reference-subject-strip");
+    expect(activeStylesheet).not.toContain(".settings-group > header");
+    expect(screenStyles).toContain("REFERENCES + SETTINGS · POLISH");
+    expect(screenStyles).toContain("References: mais contraste");
+    expect(screenStyles).toContain(".reference-subject-strip");
+    expect(screenStyles).toContain(".settings-group > header");
+  });
+
   test("moves the final Chat mobile polish block out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("CHAT · avatarless message rows");
