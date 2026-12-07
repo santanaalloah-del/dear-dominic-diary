@@ -47,7 +47,7 @@ describe("Dear Dominic shared visual system", () => {
     expect(indexRoute).toContain('| "room"');
     expect(indexRoute).toContain('{ id: "home", label: "Home", icon: Home }');
     expect(indexRoute).toContain('useState<Screen>("home")');
-    expect(indexRoute).toContain('<HomeScreen time={time} onOpenRoom={openRoom} />');
+    expect(indexRoute).toContain('<HomeScreen time={time} activeRoom={activeRoom} onSelectRoom={setActiveRoom} onOpenRoom={openRoom} />');
     expect(indexRoute).toContain('<RoomScreen time={time} roomId={activeRoom}');
     expect(indexRoute).toContain('onOpen("home")');
     expect(indexRoute).toContain("function HomeScreen");
