@@ -9,16 +9,31 @@ const scheduler = readFileSync(
   new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url),
   "utf8",
 );
+const budgetMigration = readFileSync(
+  new URL("../supabase/migrations/20261207180000_remove_openrouter_app_budget_cap.sql", import.meta.url),
+  "utf8",
+);
 
-describe("spontaneous Dominic opportunities within the existing budget", () => {
-  test("allows up to three spaced daily opportunities without raising the monthly cap", () => {
+describe("Dominic proactive opportunities and OpenRouter test usage", () => {
+  test("removes monthly proactive spend pacing while retaining accounting", () => {
     expect(scheduler).toContain("return 3;");
     expect(brain).toContain("Up to three unsolicited text initiatives in a Brazil calendar day");
-    expect(brain).toContain("const monthlyProactiveAllowance=0.75;");
-    expect(brain).not.toContain("monthlyProactiveAllowance=3.00");
+    expect(brain).not.toContain("monthlyProactiveAllowance");
+    expect(brain).not.toContain("proactive_monthly_pacing");
+    expect(brain).not.toContain("monthly_ai_budget_exhausted");
+    expect(brain).toContain('p_source: "proactive-brain"');
+    expect(brain).toContain("const price=payload?.usage?.cost;");
+    expect(brain).toContain("price>=0?price:null");
   });
 
-  test("uses distinct windows and does not reschedule an already occupied window", () => {
+  test("keeps reservations for accounting but never rejects on monthly spend", () => {
+    expect(budgetMigration).toContain("reserved_usd = reserved_usd + p_estimated_usd");
+    expect(budgetMigration).not.toContain("limit_usd");
+    expect(budgetMigration).not.toContain("committed_usd + reserved_usd");
+    expect(budgetMigration).not.toContain("p_estimated_usd >");
+  });
+
+  test("keeps distinct windows and protects against duplicate schedule slots", () => {
     expect(scheduler).toContain('name: "morning"');
     expect(scheduler).toContain('name: "late_morning"');
     expect(scheduler).toContain('name: "afternoon"');
@@ -29,7 +44,7 @@ describe("spontaneous Dominic opportunities within the existing budget", () => {
     expect(scheduler).toContain("schedule_date: targetDateKey");
   });
 
-  test("keeps this flow text-only and separate from Photo Engine", () => {
+  test("keeps proactive text separate from Photo Engine", () => {
     expect(scheduler).not.toContain("life_photo_opportunity");
     expect(scheduler).not.toContain("photo-background-worker");
     expect(brain).not.toContain("photo-background-worker");
