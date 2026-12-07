@@ -296,13 +296,22 @@ export async function loadDominicState(
       | DominicState
       | undefined;
 
-  if (saved) {
-    if (options.syncWardrobe !== false) {
-      await syncDominicWardrobeAutonomy({ userId, state: saved })
-        .catch(error => console.error("Dominic daily outfit sync:", error));
-    }
+  // The legacy home_state fallback must obey the same validation as the
+  // active_context path; malformed snapshots should not leak into World.
+  if (
+    !saved ||
+    !isValidDominicActivity(saved.activity) ||
+    !isValidDominicLocation(saved.location)
+  ) {
+    return null;
   }
-  return saved ?? null;
+
+  if (options.syncWardrobe !== false) {
+    await syncDominicWardrobeAutonomy({ userId, state: saved })
+      .catch(error => console.error("Dominic daily outfit sync:", error));
+  }
+
+  return saved;
 }
 
 export async function saveDominicState(
