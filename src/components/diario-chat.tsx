@@ -4819,10 +4819,26 @@ const inviteToListenTogether = () => {
     spontaneousIdeaId?: string;
   }
 ) => {
+  // Every photo request launched from Chat inherits the current conversation,
+  // not only the dedicated "photo from conversation" action. An explicitly
+  // supplied summary (for example a saved spontaneous idea) remains preferred.
+  const currentConversation = messages
+    .slice(-12)
+    .map((message) =>
+      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
+    )
+    .filter((line) => line.trim().length > 0)
+    .join("\n");
+  const conversationSummary =
+    draft.conversationSummary?.trim() || currentConversation;
+  const photoDraft = conversationSummary
+    ? { ...draft, conversationSummary }
+    : draft;
+
   if (typeof window !== "undefined") {
     window.localStorage.setItem(
       "diario-photo-engine-draft-v1",
-      JSON.stringify(draft)
+      JSON.stringify(photoDraft)
     );
   }
 

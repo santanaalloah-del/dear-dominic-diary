@@ -1,4 +1,5 @@
 import { parseBudgetRpcResponse } from "@/lib/budget-rpc-response";
+import { photoWorkerDispatchError } from "@/lib/photo-worker-response";
 import { createFileRoute } from "@tanstack/react-router";
 import { buildPhotoContextPrompt } from "@/lib/photo-prompt-context";
 import {
@@ -935,12 +936,20 @@ const prompt = buildPrompt(
               },
             }),
           });
-          if (!result.ok) {
-            const workerError = (await result.json().catch(() => null)) as { error?: string } | null;
-            console.error("Photo worker dispatch HTTP", result.status, workerError?.error || "Unknown error");
-            // A rejected dispatch must not leave a request permanently queued.
-            // Only transition an untouched queued request; never overwrite a worker
-            // that has already claimed it, or an image already saved to Gallery.
+          const workerPayload = (await result.json().catch(() => null)) as {
+            error?: string;
+            reason?: string;
+            ok?: boolean;
+          } | null;
+          const workerError = !result.ok
+            ? workerPayload?.error || `HTTP ${result.status}`
+            : photoWorkerDispatchError(workerPayload);
+          if (workerError) {
+            console.error("Photo worker dispatch rejected", result.status, workerError);
+            // A HTTP 200 is not proof that a background job was accepted.
+            // In particular, the deployed worker may explicitly be disabled.
+            // Only transition an untouched queued request; never overwrite a
+            // worker that has already claimed it or a photo saved to Gallery.
             await fetch(`${budgetUrl}/rest/v1/photo_generation_requests?id=eq.${encodeURIComponent(body.request.id)}&user_id=eq.${encodeURIComponent(body.userId)}&status=eq.queued`, {
               method: "PATCH",
               headers: {
@@ -950,11 +959,11 @@ const prompt = buildPrompt(
               },
               body: JSON.stringify({
                 status: "failed",
-                error_message: "Background photo dispatch failed before generation. No automatic retry was made.",
+                error_message: `Background photo dispatch failed: ${workerError.slice(0, 150)}. No automatic retry was made.`,
                 updated_at: new Date().toISOString(),
               }),
             }).catch(() => null);
-            return jsonError("Photo worker HTTP " + result.status + ": " + (workerError?.error || "No details provided") + ". No automatic retry was made.", 503);
+            return jsonError("Photo worker dispatch failed: " + workerError + ". No automatic retry was made.", 503);
           }
           return Response.json({ status: "queued", requestId: body.request.id }, { status: 202 });
         }
