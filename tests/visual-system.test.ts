@@ -54,6 +54,18 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves initial Places, Keepsakes and Wardrobe surfaces in their original cascade order", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("PLACES + KEEPSAKES · POLISH");
+    expect(activeStylesheet).not.toContain("WARDROBE · CLOSET + LOOKS POLISH");
+    expect(screenStyles).toContain(".places-live .dates-tabs");
+    expect(screenStyles).toContain(".keepsake-card::before");
+    expect(screenStyles).toContain(".wardrobe-item-grid");
+    expect(screenStyles.indexOf("PLACES + KEEPSAKES · POLISH")).toBeLessThan(screenStyles.indexOf("MUSIC · RECORD SHELF POLISH"));
+    expect(screenStyles.indexOf("MUSIC · RECORD SHELF POLISH")).toBeLessThan(screenStyles.indexOf("WARDROBE · CLOSET + LOOKS POLISH"));
+    expect(screenStyles.indexOf("WARDROBE · CLOSET + LOOKS POLISH")).toBeLessThan(screenStyles.indexOf("DATES · PLANS THAT BECOME MEMORIES"));
+  });
+
   test("moves Places, Keepsakes and Wardrobe archive treatments out of global CSS", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("WORLD ROOMS · PLACES / KEEPSAKES / WARDROBE");
