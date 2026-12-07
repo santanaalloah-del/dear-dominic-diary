@@ -1320,6 +1320,7 @@ type CreateKeepsakeInput = {
   storagePath?: string | null | undefined;
   sourceDateId?: string | null | undefined;
   sourcePurchaseId?: string | null | undefined;
+  givenBy?: "alloah" | "dominic" | null | undefined;
 };
 
 export async function getKeepsakes(
@@ -1356,6 +1357,7 @@ export async function createKeepsake({
   storagePath,
   sourceDateId,
   sourcePurchaseId,
+  givenBy,
 }: CreateKeepsakeInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -1389,6 +1391,8 @@ export async function createKeepsake({
           room?.trim() || null,
         origin:
           origin?.trim() || null,
+        given_by:
+          givenBy ?? null,
         storage_bucket:
           storagePath ? "diario-media" : null,
         storage_path:
