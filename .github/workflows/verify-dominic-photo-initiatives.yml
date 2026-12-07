@@ -35,6 +35,8 @@ jobs:
         run: bun test tests/dominic-date-invitations.test.ts tests/dominic-daily-outfits.test.ts tests/wardrobe-selection.test.ts
       - name: Check photo worker acknowledgements without image charges
         run: bun test tests/photo-worker-response.test.ts
+      - name: Check manual Photo Engine previews without image charges
+        run: bun test tests/photo-engine-manual-generation.test.ts
       - name: Check silent OneSignal device registration refresh
         run: bun test tests/push-device-refresh.test.ts
       - name: Check empty Supabase budget RPC responses without AI calls

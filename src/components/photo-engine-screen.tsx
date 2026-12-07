@@ -41,7 +41,7 @@ import {
 } from "@/lib/photo-engine";
 import {
   dataUrlToBlob,
-  enqueuePhotoProviderJob,
+  generatePhotoProviderPreview,
   type PhotoProviderPreview,
 } from "@/lib/photo-provider";
 import "./photo-engine.css";
@@ -325,6 +325,25 @@ export function PhotoEngineScreen() {
         .order("created_at", { ascending: false })
         .limit(12);
       if (cancelled || !data) return;
+      const staleGenerating = (data as PhotoGenerationRequest[]).filter(request =>
+        request.status === "generating" &&
+        !request.photo_item_id &&
+        !activeRequestIds.current.has(request.id) &&
+        Date.now() - new Date(request.updated_at || request.created_at).getTime() > 10 * 60 * 1000
+      );
+      if (staleGenerating.length) {
+        await (supabase as any)
+          .from("photo_generation_requests")
+          .update({
+            status: "failed",
+            error_message: "This preview expired before it was kept. Create a new photo to try again.",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("user_id", userId)
+          .eq("status", "generating")
+          .in("id", staleGenerating.map(request => request.id));
+        return;
+      }
       const requestIds = (data as PhotoGenerationRequest[]).map(request => request.id);
       const { data: existingPhotos } = requestIds.length
         ? await (supabase as any)
@@ -391,7 +410,14 @@ export function PhotoEngineScreen() {
         for (const request of (data as PhotoGenerationRequest[]).filter(request => request.status !== "failed")) {
           const existing = next.findIndex(item => item.request.id === request.id);
           const recoveredPhotoId = request.photo_item_id ?? photoByRequest.get(request.id)?.id ?? null;
-          const status: PreviewState["status"] = recoveredPhotoId ? "saved" : request.status === "failed" ? "error" : request.status === "completed" ? "error" : "generating";
+          const existingItem = existing >= 0 ? next[existing] : null;
+          const localPreviewStatus = existingItem?.preview &&
+            (existingItem.status === "ready" || existingItem.status === "saving")
+            ? existingItem.status
+            : null;
+          const status: PreviewState["status"] = recoveredPhotoId
+            ? "saved"
+            : localPreviewStatus ?? (request.status === "completed" ? "error" : "generating");
           const item = {
             key: request.id, request, status, preview: null,
             error: request.status === "failed" ? request.error_message : request.status === "completed" && !recoveredPhotoId ? "Photo marked completed but missing from Gallery. Check storage before regenerating." : null,
@@ -489,24 +515,33 @@ export function PhotoEngineScreen() {
   ) {
     patchPreview(key, { request, status: "generating", preview: null, error: null, savedPhotoId: null });
     try {
-      await enqueuePhotoProviderJob({ userId: session.user.id, request, sourceImageDataUrl });
-      patchPreview(key, { status: "generating" });
+      const preview = await generatePhotoProviderPreview({
+        userId: session.user.id,
+        request,
+        sourceImageDataUrl,
+        background: false,
+      });
+      patchPreview(key, {
+        request: { ...request, status: "generating" },
+        status: "ready",
+        preview,
+      });
       return true;
     } catch (nextError) {
-      const reason = messageFromError(nextError, "Could not queue photo.");
-      // The request was persisted before dispatch. Never leave it as a
-      // permanent spinner when dispatch fails; only touch still-queued jobs.
-      // If the worker already claimed the job, this conditional update does nothing.
+      const reason = messageFromError(nextError, "Could not generate photo.");
+      // The request was persisted before generation. A provider failure may
+      // happen after the server has claimed it, so close queued or generating
+      // requests without touching a completed or saved photo.
       await (supabase as any)
         .from("photo_generation_requests")
         .update({
           status: "failed",
-          error_message: `Dispatch did not complete: ${reason.slice(0, 200)}. Check provider usage before a new attempt.`,
+          error_message: `Generation failed: ${reason.slice(0, 200)}. Check provider usage before a new attempt.`,
           updated_at: new Date().toISOString(),
         })
         .eq("id", request.id)
         .eq("user_id", session.user.id)
-        .eq("status", "queued")
+        .in("status", ["queued", "generating"])
         .then(() => null, () => null);
       patchPreview(key, { status: "error", error: reason });
       activeRequestIds.current.delete(request.id);
@@ -532,7 +567,7 @@ export function PhotoEngineScreen() {
       });
       const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null;
       if (!response.ok) throw new Error(payload?.error || "Photo connection failed (HTTP " + response.status + ").");
-      setConnectionResult(payload?.message || "Photo connection verified. No credits used.");
+      setConnectionResult(payload?.message || "Photo Engine configuration is present. No credits used.");
     } catch (nextError) {
       setConnectionResult(messageFromError(nextError, "Could not verify the photo connection.") + " No image was requested.");
     } finally {
@@ -670,34 +705,6 @@ export function PhotoEngineScreen() {
     }
   }
 
-  async function waitForBatchPhoto(request: PhotoGenerationRequest): Promise<boolean> {
-    // Daily Life multi-photo batches must not start the next paid image while
-    // an earlier provider job is still generating or has failed.
-    for (let attempt = 0; attempt < 72; attempt += 1) {
-      if (!componentActive.current) return false;
-      await new Promise<void>(resolve => window.setTimeout(resolve, 2500));
-      if (!componentActive.current) return false;
-      const { data, error: pollError } = await (supabase as any)
-        .from("photo_generation_requests")
-        .select("status,error_message")
-        .eq("id", request.id)
-        .eq("user_id", session.user.id)
-        .maybeSingle();
-      if (pollError || !data) {
-        setError("Could not confirm whether the previous photo finished. Remaining photos were not requested.");
-        return false;
-      }
-      if (data.status === "completed") return true;
-      if (data.status === "failed") {
-        activeRequestIds.current.delete(request.id);
-        setError(data.error_message || "The previous photo failed. Remaining photos were not requested.");
-        return false;
-      }
-    }
-    setError("The previous photo is still processing. Remaining photos were not requested. Check Gallery before trying again.");
-    return false;
-  }
-
   async function createPhotos() {
     if (!session?.user?.id || creating) return;
 
@@ -741,8 +748,8 @@ export function PhotoEngineScreen() {
       const batchId = count > 1 ? crypto.randomUUID() : null;
       setShowRecentPreviews(true);
 
-      // Create and dispatch only one request at a time. If dispatch fails,
-      // do not create more queued records or attempt the rest of the batch.
+      // Generate one image at a time. Each call returns only after the
+      // provider has completed the previous preview; a failure stops the batch.
       for (let index = 0; index < count; index += 1) {
         const request = await buildRequest({
           dominicState,
@@ -762,15 +769,14 @@ export function PhotoEngineScreen() {
         activeRequestIds.current.add(request.id);
         setPreviews(current => [...current, item]);
         if (!componentActive.current) break;
-        const queued = await generateIntoPreview(item.key, item.request);
-        if (!queued) break;
+        const generated = await generateIntoPreview(item.key, item.request);
+        if (!generated) break;
         if (mode === "request") {
           // A second photo of the same scene requires a NEW free preflight,
           // allowing a fresh angle while showing it before using credits.
           setReferenceAudit(null);
           setAuditSignature(null);
         }
-        if (index < count - 1 && !(await waitForBatchPhoto(request))) break;
       }
     } catch (nextError) {
       console.error("Could not create Photo Engine request:", nextError);
