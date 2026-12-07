@@ -15,14 +15,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - name: Type-check Dominic's proactive Edge Function
         run: deno check --no-lock supabase/functions/proactive-brain/index.ts
-      - uses: oven-sh/setup-bun@v2
-      - name: Install dependencies
-        run: bun install
       - name: Check photo scene interpretations without image charges
         run: bun test tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
       - name: Check independent Date, daily outfits and wardrobe selection without API costs
