@@ -2072,7 +2072,7 @@ export function DatesExperienceScreen({
       );
 
     return (
-      <section className="dates-experience">
+      <section className="dates-experience visual-polished">
         <button
           type="button"
           className="date-flow-back"
@@ -3394,7 +3394,7 @@ export function DatesExperienceScreen({
     });
 
   return (
-    <section className="dates-experience">
+    <section className="dates-experience visual-polished">
       <header className="date-flow-intro">
         <p className="date-flow-eyebrow">
           Plans · getting ready · lived days
