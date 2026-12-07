@@ -536,7 +536,7 @@ export function PhotoEngineScreen() {
         .from("photo_generation_requests")
         .update({
           status: "failed",
-          error_message: `Dispatch did not complete: ${reason.slice(0, 200)}. Check provider usage before a new attempt.`,
+          error_message: `Generation failed: ${reason.slice(0, 200)}. Check provider usage before a new attempt.`,
           updated_at: new Date().toISOString(),
         })
         .eq("id", request.id)
@@ -567,7 +567,7 @@ export function PhotoEngineScreen() {
       });
       const payload = (await response.json().catch(() => null)) as { message?: string; error?: string } | null;
       if (!response.ok) throw new Error(payload?.error || "Photo connection failed (HTTP " + response.status + ").");
-      setConnectionResult(payload?.message || "Photo connection verified. No credits used.");
+      setConnectionResult(payload?.message || "Photo Engine configuration is present. No credits used.");
     } catch (nextError) {
       setConnectionResult(messageFromError(nextError, "Could not verify the photo connection.") + " No image was requested.");
     } finally {
