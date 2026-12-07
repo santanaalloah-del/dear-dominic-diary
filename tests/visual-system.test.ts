@@ -80,6 +80,10 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".wardrobe-live .wardrobe-closet");
   });
 
+  test("keeps the Dates migration heading inside a valid CSS comment", () => {
+    expect(screenStyles).toContain("/* =========================================================\\n   SCREEN MIGRATION · DATES");
+  });
+
   test("moves the complete Dates planning screen styling out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("DATES · PLANS THAT BECOME MEMORIES");
