@@ -10,7 +10,7 @@ const scheduler = readFileSync(
   "utf8",
 );
 const budgetMigration = readFileSync(
-  new URL("../supabase/migrations/20261207180000_remove_openrouter_app_budget_cap.sql", import.meta.url),
+  new URL("../supabase/migrations/20261207151344_remove_openrouter_app_budget_cap.sql", import.meta.url),
   "utf8",
 );
 
