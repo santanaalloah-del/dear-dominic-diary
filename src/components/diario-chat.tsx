@@ -4828,7 +4828,7 @@ const inviteToListenTogether = () => {
       `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
     )
     .filter((line) => line.trim().length > 0)
-    .join("\\n");
+    .join("\n");
   const conversationSummary =
     draft.conversationSummary?.trim() || currentConversation;
   const photoDraft = conversationSummary
