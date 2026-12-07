@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isValidDominicActivity, isValidDominicLocation } from "@/lib/dominic-state-validation";
 import {
   syncDominicWardrobeAutonomy,
 } from "@/lib/dominic-wardrobe-autonomy";
@@ -224,12 +225,14 @@ export async function loadDominicState(
       !Array.isArray(lifeContext.state)
         ? (lifeContext.state as Record<string, unknown>)
         : {};
-    const activity = (raw.activity ?? lifeContext.activity) as DominicActivity;
-    const location = (raw.location ?? lifeContext.place) as DominicLocation;
+    const activityValue = raw.activity ?? lifeContext.activity;
+    const locationValue = raw.location ?? lifeContext.place;
     if (
-      DOMINIC_ACTIVITIES.some((item) => item.activity === activity) &&
-      ["living", "bedroom", "kitchen", "bathroom", "hall", "out"].includes(location)
+      isValidDominicActivity(activityValue) &&
+      isValidDominicLocation(locationValue)
     ) {
+      const activity = activityValue;
+      const location = locationValue;
       const startedAt =
         typeof raw.startedAt === "string"
           ? raw.startedAt
