@@ -1,0 +1,43 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+
+const chat = readFileSync(
+  new URL("../src/components/diario-chat.tsx", import.meta.url),
+  "utf8",
+);
+const actions = readFileSync(
+  new URL("../src/routes/api.dominic-actions.ts", import.meta.url),
+  "utf8",
+);
+const world = readFileSync(
+  new URL("../src/lib/diario-world.ts", import.meta.url),
+  "utf8",
+);
+
+describe("Dominic letter and gift world actions", () => {
+  test("supports concrete gifts as Keepsakes, not a parallel data model", () => {
+    expect(chat).toContain('"give_gift"');
+    expect(chat).toContain("await createKeepsake({");
+    expect(chat).toContain("Dominic gave a Gift");
+    expect(world).toContain('kind: "keepsake"');
+  });
+
+  test("keeps letter presentation and delivery context", () => {
+    expect(chat).toContain("presentation: action.presentation");
+    expect(chat).toContain("deliveryLocation: action.deliveryLocation");
+    expect(world).toContain("presentation?:");
+    expect(world).toContain("deliveryLocation?:");
+  });
+
+  test("requires grounded completed actions and rejects future promises as artifacts", () => {
+    expect(actions).toContain("Use only when Dominic actually gives or leaves a concrete physical object");
+    expect(actions).toContain("not when he merely thinks about buying something");
+    expect(actions).toContain("Never invent a purchase, cost, item, delivery, or acceptance");
+  });
+
+  test("deduplicates identical action payloads before persisting a Chat action card", () => {
+    expect(chat).toContain("async function hasExistingDominicAction");
+    expect(chat).toContain("action_key");
+    expect(chat).toContain("if (duplicate)");
+  });
+});
