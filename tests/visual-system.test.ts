@@ -54,6 +54,16 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves the complete Dates planning screen styling out of the global stylesheet", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("DATES · PLANS THAT BECOME MEMORIES");
+    expect(activeStylesheet).not.toContain(".dates-screen.dates-live");
+    expect(activeStylesheet).not.toContain(".dates-screen .date-life-cycle");
+    expect(screenStyles).toContain("DATES · PLANS THAT BECOME MEMORIES");
+    expect(screenStyles).toContain(".dates-screen.dates-live");
+    expect(screenStyles).toContain(".dates-screen .date-life-cycle");
+  });
+
   test("moves Music record-shelf and full player styling out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("MUSIC · RECORD SHELF POLISH");
