@@ -239,7 +239,7 @@ async function callGemini(
     parsed.reschedule_minutes = clampRescheduleMinutes(parsed.reschedule_minutes);
   }
   const price=payload?.usage?.cost;
-  parsed.measured_cost_usd=typeof price==="number"&&Number.isFinite(price)&&price>=0&&price<=0.03?price:null;
+  parsed.measured_cost_usd=typeof price==="number"&&Number.isFinite(price)&&price>=0?price:null;
   return parsed;
 }
 
@@ -879,8 +879,8 @@ ${formatRecentProactive(
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // Spread proactive model spending across the month instead of consuming
-      // the full credit balance during the first few days.
+      // Keep a daily conversation cadence, but do not pace or cap model
+      // spending by month. Reservations remain for accurate usage accounting.
       const brazilDateFormatter = new Intl.DateTimeFormat("en-CA", {
         timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
       });
@@ -890,18 +890,12 @@ Decide whether Dominic naturally initiates contact now.
       }).formatToParts(now);
       const part=(type:string)=>brazilDateParts.find(item=>item.type===type)?.value||"";
       const budgetMonth=part("year")+"-"+part("month")+"-01";
-      const brazilDay=Number(part("day"));
       const {data:proactiveRows,error:proactiveError}=await supabase.from("ai_budget_reservations")
-        .select("estimated_usd,actual_usd,status,created_at").eq("month_start",budgetMonth)
+        .select("created_at").eq("month_start",budgetMonth)
         .eq("source","proactive-brain").neq("status","released");
       if(proactiveError)throw proactiveError;
-      const proactiveConsumed=(proactiveRows??[]).reduce((sum,row)=>sum+Number(row.status==="settled"?row.actual_usd??row.estimated_usd:row.estimated_usd),0);
-      // Keep a small reserve for invitations motivated by an already-created
-      // Date idea or a lived personal moment, without forcing messages.
-      const momentSource=event.context?.source;
-      const monthlyProactiveAllowance=0.75;
-      // Allow up to three proactive-brain decisions per Brazil calendar day.
-      // The scheduler spaces generic opportunities across three daytime windows.
+      // This is a product cadence safeguard, not a provider-spend limit.
+      // The scheduler creates at most three generic opportunities per day.
       const proactivePaidToday = (proactiveRows??[]).filter((row:any) =>
         row.created_at && brazilDateFormatter.format(new Date(row.created_at)) === brazilDateKey
       ).length;
@@ -912,13 +906,6 @@ Decide whether Dominic naturally initiates contact now.
         }).eq("id",event.id).eq("status","processing");
         return jsonResponse({ok:true,processed:true,decision:"skip",cost_usd:0});
       }
-      if(proactiveConsumed+0.03>monthlyProactiveAllowance*brazilDay/31){
-        await supabase.from("proactive_events").update({
-          status:"pending",scheduled_for:new Date(Date.now()+24*60*60_000).toISOString(),
-          processed_at:null,decision_reason:"proactive_monthly_pacing"
-        }).eq("id",event.id).eq("status","processing");
-        return jsonResponse({ok:true,processed:false,reason:"proactive_monthly_pacing"});
-      }
 
       const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
@@ -927,14 +914,7 @@ Decide whether Dominic naturally initiates contact now.
         });
       if (budgetError) throw budgetError;
       if (!budgetReservation) {
-        const scheduledFor = new Date(Date.now() + 24 * 60 * 60_000);
-        await supabase.from("proactive_events").update({
-          status: "pending",
-          scheduled_for: scheduledFor.toISOString(),
-          processed_at: null,
-          decision_reason: "monthly_ai_budget_exhausted",
-        }).eq("id", event.id).eq("status", "processing");
-        return jsonResponse({ ok: true, processed: false, decision: "budget_exhausted" });
+        throw new Error("AI usage accounting reservation was not created.");
       }
 
       let decision: ProactiveDecision;
