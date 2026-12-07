@@ -43,15 +43,11 @@ export function getHomeObjectScale(
   data: HomeObjectData | null | undefined,
   fallback = 1,
 ): number {
+  const safeFallback = Number.isFinite(fallback) ? fallback : 1;
   const value = data?.scale;
   const scale = typeof value === "number" && Number.isFinite(value)
     ? value
-    : fallback;
-  const safeFallback = Number.isFinite(safeFallbackValue(fallback)) ? safeFallbackValue(fallback) : 1;
-  const resolved = Number.isFinite(scale) ? scale : safeFallback;
-  return Math.min(2.5, Math.max(0.25, resolved));
-}
+    : safeFallback;
 
-function safeFallbackValue(value: number): number {
-  return typeof value === "number" ? value : 1;
+  return Math.min(2.5, Math.max(0.25, scale));
 }
