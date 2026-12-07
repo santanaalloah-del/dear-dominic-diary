@@ -302,17 +302,89 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
             </div>
           )}
           {visibleObjects.map((item) => {
-            const point = getHomeObjectCoordinates(item.data);
-            if (!point) return null;
+            const savedPoint = getHomeObjectCoordinates(item.data);
+            if (!savedPoint) return null;
+            const point = dragPositions[item.id] ?? savedPoint;
+            const scale = Number(item.data?.scale ?? 1);
             const imageUrl = typeof item.data?.imageUrl === "string" ? item.data.imageUrl : null;
             return (
               <button
                 type="button"
                 key={item.id}
-                className="world-scene-object"
-                style={{ left: point.x + "%", top: point.y + "%" }}
-                onClick={() => setSelectedObject(item)}
-                aria-label={"Inspect " + (item.title ?? "saved object")}
+                className={draggingObjectId === item.id ? "world-scene-object is-dragging" : "world-scene-object"}
+                style={{
+                  left: point.x + "%",
+                  top: point.y + "%",
+                  transform: "translate(-50%, -50%) scale(" + scale + ")",
+                  touchAction: arrangingObjects ? "none" : "auto",
+                }}
+                onClick={() => {
+                  if (!arrangingObjects) setSelectedObject(item);
+                }}
+                onPointerDown={(event) => {
+                  if (!arrangingObjects) return;
+                  const stage = event.currentTarget.parentElement;
+                  if (!stage) return;
+                  const rect = stage.getBoundingClientRect();
+                  if (!rect.width || !rect.height) return;
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  setDraggingObjectId(item.id);
+                  setDragPositions((current) => ({
+                    ...current,
+                    [item.id]: {
+                      x: Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)),
+                      y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
+                    },
+                  }));
+                }}
+                onPointerMove={(event) => {
+                  if (!arrangingObjects || draggingObjectId !== item.id) return;
+                  const stage = event.currentTarget.parentElement;
+                  if (!stage) return;
+                  const rect = stage.getBoundingClientRect();
+                  if (!rect.width || !rect.height) return;
+                  setDragPositions((current) => ({
+                    ...current,
+                    [item.id]: {
+                      x: Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)),
+                      y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
+                    },
+                  }));
+                }}
+                onPointerUp={(event) => {
+                  if (draggingObjectId !== item.id) return;
+                  const stage = event.currentTarget.parentElement;
+                  const rect = stage?.getBoundingClientRect();
+                  const position = rect && rect.width && rect.height ? {
+                    x: Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)),
+                    y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
+                  } : null;
+                  setDraggingObjectId(null);
+                  setDragPositions((current) => {
+                    const next = { ...current };
+                    delete next[item.id];
+                    return next;
+                  });
+                  if (position) {
+                    void updateHomeObjectPlacement({
+                      userId,
+                      objectId: item.id,
+                      room: selectedRoom,
+                      x: position.x,
+                      y: position.y,
+                      scale,
+                    }).then((updated) => {
+                      setHomeObjects((current) => current.map((entry) => entry.id === updated.id
+                        ? { ...updated, data: { ...updated.data, imageUrl: entry.data?.imageUrl } }
+                        : entry));
+                    }).catch((saveError) => {
+                      console.error("Could not move home object:", saveError);
+                      setError("Unable to save the new position. Please try again.");
+                    });
+                  }
+                }}
+                aria-label={arrangingObjects ? "Drag to move " + (item.title ?? "saved object") : "Inspect " + (item.title ?? "saved object")}
               >
                 {imageUrl ? <img src={imageUrl} alt="" /> : <span className="world-object-pin"><Sparkles size={14} /></span>}
                 <span className="world-scene-object-label">{item.title ?? "Keepsake"}</span>
