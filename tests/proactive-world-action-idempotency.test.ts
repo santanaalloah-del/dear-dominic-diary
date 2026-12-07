@@ -29,7 +29,7 @@ describe("proactive letter and gift idempotency", () => {
   });
 
   test("does not create duplicate artifacts for an already persisted event", () => {
-    expect(source).toContain('.contains("data", { proactive_event_id: eventId })');
+    expect(source).toContain('.contains("data", { source: "proactive-brain", proactive_event_id: eventId })');
     expect(source).toContain("if (existing?.length) return false;");
   });
 });
