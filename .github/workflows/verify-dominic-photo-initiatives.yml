@@ -47,6 +47,8 @@ jobs:
         run: bun test tests/wardrobe-contrast.test.ts
       - name: Verify Dominic invitation acceptance safeguards
         run: bun test tests/date-invitation-consent.test.ts
+      - name: Check inline Date invitation card and reload state
+        run: bun test tests/date-invitation-card.test.ts
       - name: Proactive Chat idempotency without paid model requests
         run: bun test tests/proactive-delivery.test.ts
       - name: Check multi-window proactive schedule and existing budget cap
