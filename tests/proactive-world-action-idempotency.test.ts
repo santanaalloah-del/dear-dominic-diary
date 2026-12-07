@@ -17,11 +17,15 @@ describe("proactive letter and gift idempotency", () => {
     expect(migration).toContain("kind IN ('letter', 'keepsake', 'chat_media')");
   });
 
-  test("treats a concurrent duplicate insert as an idempotent no-op", () => {
+  test("recovers a missing artifact card or link after a partial prior attempt", () => {
     const start = source.indexOf("async function persistProactiveWorldAction");
-    const end = source.indexOf("function formatHistory", start);
+    const end = source.indexOf("async function maybeSendProactiveVoiceNote", start);
     const block = source.slice(start, end);
-    expect(block).toContain('if (itemError?.code === "23505") return false;');
+    expect(block).toContain("const { data: existingArtifact");
+    expect(block).toContain("const { data: existingCard");
+    expect(block).toContain("if (cardError?.code === \"23505\")");
+    expect(block).toContain('.upsert({');
+    expect(block).not.toContain("if (existing?.length) return false;");
   });
 
   test("does not create duplicate artifacts for an already persisted event", () => {
