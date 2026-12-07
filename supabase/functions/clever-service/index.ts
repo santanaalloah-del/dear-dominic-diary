@@ -1078,7 +1078,8 @@ Reality and privacy rules:
           content: generatedReply,
         },
         {
-          role: "system",
+          // Gemini-compatible repair turns must end with a user/tool message.
+          role: "user",
           content:
             "The draft assistant reply above contradicts the authoritative CURRENT PRESENCE FACT (" +
             alloahLocation +
