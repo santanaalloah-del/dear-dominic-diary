@@ -20,6 +20,8 @@ describe("Dominic letter and gift world actions", () => {
     expect(chat).toContain("await createKeepsake({");
     expect(chat).toContain("Dominic gave a Gift");
     expect(world).toContain('kind: "keepsake"');
+    expect(chat).toContain('givenBy: "dominic"');
+    expect(world).toContain("given_by:");
   });
 
   test("keeps letter presentation and delivery context", () => {
