@@ -66,8 +66,11 @@ describe("Dear Dominic shared visual system", () => {
     expect(indexRoute).toContain("home-scene-v2 visual-polished");
     expect(screenStyles).toContain(".visual-polished.home-v2 .apartment-home-room-nav button.is-active");
     const activeStylesheet = read("../src/styles.css");
-    expect(activeStylesheet).not.toContain(".home-v2 .apartment-home-room-nav button:first-child");
-    expect(activeStylesheet).toContain(".home-v2 .apartment-home-room-nav button.is-active");
+    expect(activeStylesheet).not.toContain("HOME V2 · PASS 1 · APARTMENT SCENE FOUNDATION");
+    expect(activeStylesheet).not.toContain(".home-v2 .apartment-home-room-nav button.is-active");
+    expect(screenStyles).toContain("HOME V2 · PASS 1 · APARTMENT SCENE FOUNDATION");
+    expect(screenStyles).toContain(".home-v2 .apartment-home-room-nav button.is-active");
+    expect(screenStyles).toContain(".screen-home > .home-v2-scene-system");
   });
 
   test("does not retain the unused duplicate root stylesheet", () => {
