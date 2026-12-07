@@ -8,6 +8,14 @@
   --type-intimate: "Cormorant Garamond", Georgia, serif;
   --type-handwritten: "Caveat", cursive;
 
+  /* Backward-compatible aliases used throughout the existing screen styles. */
+  --font-display: var(--type-display);
+  --font-body: var(--type-body);
+  --font-hand: var(--type-handwritten);
+  --vs-font-display: var(--type-display);
+  --vs-font-body: var(--type-body);
+  --vs-font-hand: var(--type-handwritten);
+
   --type-size-2xs: 0.625rem;
   --type-size-xs: 0.6875rem;
   --type-size-sm: 0.8125rem;
