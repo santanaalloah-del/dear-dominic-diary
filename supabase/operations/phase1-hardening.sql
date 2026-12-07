@@ -31,14 +31,14 @@ BEGIN
     new_check := pol.with_check;
 
     IF new_using IS NOT NULL THEN
-      new_using := regexp_replace(new_using, '\\(\\s*select\\s+auth\\.uid\\(\\)\\s*\\)', marker, 'gi');
-      new_using := regexp_replace(new_using, 'auth\\.uid\\(\\)', '(select auth.uid())', 'gi');
+      new_using := regexp_replace(new_using, '\(\s*select\s+auth\.uid\(\)\s*\)', marker, 'gi');
+      new_using := regexp_replace(new_using, 'auth\.uid\(\)', '(select auth.uid())', 'gi');
       new_using := replace(new_using, marker, '(select auth.uid())');
     END IF;
 
     IF new_check IS NOT NULL THEN
-      new_check := regexp_replace(new_check, '\\(\\s*select\\s+auth\\.uid\\(\\)\\s*\\)', marker, 'gi');
-      new_check := regexp_replace(new_check, 'auth\\.uid\\(\\)', '(select auth.uid())', 'gi');
+      new_check := regexp_replace(new_check, '\(\s*select\s+auth\.uid\(\)\s*\)', marker, 'gi');
+      new_check := regexp_replace(new_check, 'auth\.uid\(\)', '(select auth.uid())', 'gi');
       new_check := replace(new_check, marker, '(select auth.uid())');
     END IF;
 
