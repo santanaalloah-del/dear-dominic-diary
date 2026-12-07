@@ -588,12 +588,23 @@ Deno.serve(async (req) => {
       if (priorError) throw priorError;
       if (priorMessages?.length) {
         const existingMessageId = priorMessages[0].id;
+        persistedMessageId = existingMessageId;
         const recoveredAction = priorMessages[0].attachment_context?.world_action as ProactiveWorldAction | null;
         if (recoveredAction) {
           try {
             await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction);
           } catch (artifactError) {
-            console.error("Proactive artifact recovery failed; message remains delivered:", artifactError);
+            console.error("Proactive artifact recovery failed; retrying without another model call:", artifactError);
+            const retryAt = new Date(Date.now() + 5 * 60_000);
+            const { error: retryError } = await supabase.from("proactive_events").update({
+              status: "pending",
+              scheduled_for: retryAt.toISOString(),
+              processed_at: null,
+              decision_reason: "world_action_persistence_retry",
+            }).eq("id", event.id).eq("status", "processing");
+            if (retryError) throw retryError;
+            return jsonResponse({ ok: true, processed: false, decision: "artifact_retry",
+              event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
           }
         }
         const { error: finalizeError } = await supabase
@@ -1252,7 +1263,17 @@ Decide whether Dominic naturally initiates contact now.
         try {
           proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action);
         } catch (artifactError) {
-          console.error("Proactive letter/gift persistence failed; keeping the message:", artifactError);
+          console.error("Proactive letter/gift persistence failed; retrying without another model call:", artifactError);
+          const retryAt = new Date(Date.now() + 5 * 60_000);
+          const { error: retryError } = await supabase.from("proactive_events").update({
+            status: "pending",
+            scheduled_for: retryAt.toISOString(),
+            processed_at: null,
+            decision_reason: "world_action_persistence_retry",
+          }).eq("id", event.id).eq("status", "processing");
+          if (retryError) throw retryError;
+          return jsonResponse({ ok: true, processed: false, decision: "artifact_retry",
+            event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
         }
       }
       // Mark real Chat delivery before notifications or lived-event enrichment.
