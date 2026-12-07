@@ -59,10 +59,23 @@ function roomName(room: string | null | undefined) {
 }
 
 function objectCoordinates(item: DiarioItem) {
-  const x = Number(item.data?.x);
-  const y = Number(item.data?.y);
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
-  return { x: Math.min(100, Math.max(0, x)), y: Math.min(100, Math.max(0, y)) };
+  const x = item.data?.x;
+  const y = item.data?.y;
+
+  // JSON null/empty values must not become a false coordinate at (0, 0).
+  if (
+    typeof x !== "number" ||
+    typeof y !== "number" ||
+    !Number.isFinite(x) ||
+    !Number.isFinite(y)
+  ) {
+    return null;
+  }
+
+  return {
+    x: Math.min(100, Math.max(0, x)),
+    y: Math.min(100, Math.max(0, y)),
+  };
 }
 
 export function WorldScreen({ time, onOpen }: WorldScreenProps) {
@@ -100,7 +113,11 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   }, [userId]);
 
   const visibleObjects = useMemo(
-    () => homeObjects.filter((item) => item.data?.room === selectedRoom),
+    () => homeObjects.filter(
+      (item) =>
+        item.data?.room === selectedRoom &&
+        item.data?.location === "displayed",
+    ),
     [homeObjects, selectedRoom],
   );
 
