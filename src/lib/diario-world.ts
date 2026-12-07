@@ -613,6 +613,24 @@ export async function uploadHomeObjectImage({
 
   return storagePath;
 }
+export async function removeHomeObjectImage({
+  userId,
+  imagePath,
+}: {
+  userId: string;
+  imagePath: string;
+}): Promise<void> {
+  if (!imagePath.startsWith(`${userId}/home/`)) {
+    throw new Error("This image does not belong to the user's home storage.");
+  }
+
+  const { error } = await diarioSupabase.storage
+    .from("diario-media")
+    .remove([imagePath]);
+
+  if (error) throw error;
+}
+
 export async function uploadGalleryPhoto({
   userId,
   file,
