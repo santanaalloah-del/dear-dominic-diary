@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   getHomeObjectCoordinates,
+  getHomeObjectScale,
   isDisplayedHomeObject,
 } from "../src/lib/home-object-visibility";
 
@@ -23,5 +24,15 @@ describe("home object visibility", () => {
     expect(getHomeObjectCoordinates({ x: "50", y: 50 })).toBeNull();
     expect(getHomeObjectCoordinates({ x: Number.NaN, y: 50 })).toBeNull();
     expect(getHomeObjectCoordinates({ x: 50, y: Number.POSITIVE_INFINITY })).toBeNull();
+  });
+
+  test("normalizes invalid or out-of-range object scales", () => {
+    expect(getHomeObjectScale({ scale: 1.5 })).toBe(1.5);
+    expect(getHomeObjectScale({ scale: 9 })).toBe(2.5);
+    expect(getHomeObjectScale({ scale: 0 })).toBe(0.25);
+    expect(getHomeObjectScale({ scale: null })).toBe(1);
+    expect(getHomeObjectScale({ scale: "1.4" })).toBe(1);
+    expect(getHomeObjectScale({ scale: Number.NaN })).toBe(1);
+    expect(getHomeObjectScale({ scale: null }, 1.8)).toBe(1.8);
   });
 });
