@@ -54,6 +54,17 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves Calendar and Timeline base, interaction and final polish styles", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("CALENDAR + TIMELINE · POLISH");
+    expect(activeStylesheet).not.toContain(".calendar-screen.calendar-live");
+    expect(activeStylesheet).not.toContain(".timeline-entry:active");
+    expect(screenStyles).toContain("CALENDAR + TIMELINE · POLISH");
+    expect(screenStyles).toContain(".calendar-screen.calendar-live");
+    expect(screenStyles).toContain(".timeline-entry:active");
+    expect(screenStyles).toContain(".calendar-day-detail");
+  });
+
   test("moves the final Chat mobile polish block out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("CHAT · avatarless message rows");
