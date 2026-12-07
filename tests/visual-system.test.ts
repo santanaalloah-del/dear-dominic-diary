@@ -153,6 +153,19 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".settings-group > header");
   });
 
+  test("moves More directory overrides, Music track alignment and Chat core layout", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("More: voltar para lista bonita");
+    expect(activeStylesheet).not.toContain("Music: botão Send to chat no lugar certo");
+    expect(activeStylesheet).not.toContain("Chat volta a ser uma tela fechada");
+    expect(activeStylesheet).not.toContain(".screen-chat .messenger-header");
+    expect(screenStyles).toContain("More: voltar para lista bonita");
+    expect(screenStyles).toContain("Music: botão Send to chat no lugar certo");
+    expect(screenStyles).toContain("Chat volta a ser uma tela fechada");
+    expect(screenStyles).toContain(".screen-chat .messenger-header");
+    expect(screenStyles).toContain(".chat-scroll-anchor");
+  });
+
   test("moves the final Chat mobile polish block out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("CHAT · avatarless message rows");
