@@ -49,8 +49,19 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".visual-polished > .photo-engine-intro");
   });
 
-  test("new screen-level styles do not add emergency !important overrides", () => {
-    expect(screenStyles).not.toContain("!important");
+  test("new shared visual foundation avoids emergency !important overrides", () => {
+    const sharedFoundation = screenStyles.split("SCREEN MIGRATION · DIARY + MORE")[0];
+    expect(sharedFoundation).not.toContain("!important");
+  });
+
+  test("moves the complete Diary and More paper treatment out of the global stylesheet", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("DIÁRIO · VISUAL PASS 02 · PAPER & OBJECTS");
+    expect(activeStylesheet).not.toContain("VISUAL PASS 02B — physical paper, not a card grid");
+    expect(screenStyles).toContain("DIÁRIO · VISUAL PASS 02 · PAPER & OBJECTS");
+    expect(screenStyles).toContain("VISUAL PASS 02B — physical paper, not a card grid");
+    expect(screenStyles).toContain(".diary-screen.diary-live .diary-today-card");
+    expect(screenStyles).toContain(".more-screen .richer-index>button.index-object");
   });
 
   test("keeps the apartment Home as a primary screen and restores its room editor", () => {
