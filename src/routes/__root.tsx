@@ -156,7 +156,23 @@ function OneSignalBootstrap() {
 
     const w = window as any;
     w.OneSignalDeferred = w.OneSignalDeferred || [];
+    let disposed = false;
+    let authSubscription: { unsubscribe: () => void } | null = null;
+    let pushSubscription: any = null;
+    const onSubscriptionChange = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!disposed && data.session?.user.id) {
+        try {
+          await refreshDiarioPushRegistration(data.session.user.id, OneSignalInstance);
+        } catch (error) {
+          console.warn("Could not refresh changed OneSignal subscription:", error);
+        }
+      }
+    };
+    let OneSignalInstance: any = null;
+
     w.OneSignalDeferred.push(async (OneSignal: any) => {
+      OneSignalInstance = OneSignal;
       await OneSignal.init({
         appId: ONESIGNAL_APP_ID,
         safari_web_id: ONESIGNAL_SAFARI_WEB_ID,
@@ -165,7 +181,25 @@ function OneSignalBootstrap() {
         notifyButton: { enable: false },
         allowLocalhostAsSecureOrigin: true,
       });
+
+      authSubscription = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session?.user.id) void onSubscriptionChange();
+      }).data.subscription;
+
+      pushSubscription = OneSignal.User?.PushSubscription;
+      pushSubscription?.addEventListener?.("change", onSubscriptionChange);
+      await onSubscriptionChange();
     });
+
+    const originalRemove = () => {
+      disposed = true;
+      authSubscription?.unsubscribe();
+      pushSubscription?.removeEventListener?.("change", onSubscriptionChange);
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", originalRemove, { once: true });
+    }
 
     if (!document.querySelector('script[data-diario-onesignal="true"]')) {
       const script = document.createElement("script");
