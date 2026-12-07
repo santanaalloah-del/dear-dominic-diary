@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Clock3, Heart, Home, MessageCircle, Music2 } from "lucide-react";
+import { ArrowUpRight, Clock3, Heart, MessageCircle, Music2 } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
 import {
   getHomeObjects,
