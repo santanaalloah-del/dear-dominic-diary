@@ -35,6 +35,18 @@ jobs:
         run: bun test tests/dominic-date-invitations.test.ts tests/dominic-daily-outfits.test.ts tests/wardrobe-selection.test.ts
       - name: Check photo worker acknowledgements without image charges
         run: bun test tests/photo-worker-response.test.ts
+      - name: Verify deployed Edge Function source inventory
+        run: bun test tests/deployed-edge-function-inventory.test.ts
+      - name: Type-check mirrored Edge Functions
+        run: |
+          deno check --no-lock supabase/functions/memory/index.ts
+          deno check --no-lock supabase/functions/spotify-auth/index.ts
+          deno check --no-lock supabase/functions/spotify-refresh/index.ts
+          deno check --no-lock supabase/functions/spotify-sync/index.ts
+          deno check --no-lock supabase/functions/openrouter-usage/index.ts
+          deno check --no-lock supabase/functions/push-dispatcher/index.ts
+          deno check --no-lock supabase/functions/dominic-photo-autonomy/index.ts
+          deno check --no-lock supabase/functions/photo-background-worker/index.ts
       - name: Check silent OneSignal device registration refresh
         run: bun test tests/push-device-refresh.test.ts
       - name: Check empty Supabase budget RPC responses without AI calls
