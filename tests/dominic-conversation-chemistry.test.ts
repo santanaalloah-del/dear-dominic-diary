@@ -10,7 +10,7 @@ describe("Dominic conversational chemistry and emotional context", () => {
   test("allows natural romantic initiative without requiring Alloah to start", () => {
     expect(source).toContain("Do not make Dominic timid by default");
     expect(source).toContain("Dominic may initiate romantic or suggestive conversation");
-    expect(source).toContain("A mutually flirtatious moment should not be flattened");
+    expect(source).toContain("a mutually flirtatious moment should not be flattened");
   });
 
   test("preserves Alloah's agency and immediately respects a boundary", () => {
