@@ -135,16 +135,18 @@ export async function enableDiarioPush(userId: string) {
         await OneSignal.login?.(userId);
 
         const existingId = readSubscriptionId(OneSignal);
-        if (existingId) {
+        if (existingId && OneSignal.User?.PushSubscription?.optedIn === true) {
           await saveDevice(userId, existingId);
           resolve({ enabled: true });
           return;
         }
 
+        // A stored subscription ID does not mean the user is still opted in.
+        // This path only runs after their explicit tap on the Enable button.
         await OneSignal.User?.PushSubscription?.optIn?.();
         const subscriptionId = await waitForSubscriptionId(OneSignal);
 
-        if (!subscriptionId) {
+        if (!subscriptionId || OneSignal.User?.PushSubscription?.optedIn !== true) {
           console.warn("OneSignal permission exists but subscription ID did not arrive.", {
             permission: OneSignal.Notifications?.permission,
             permissionNative: OneSignal.Notifications?.permissionNative,
