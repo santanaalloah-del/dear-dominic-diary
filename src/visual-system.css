@@ -1,0 +1,209 @@
+/* Dear Dominic Diary · Visual System pass 2
+   Shared foundations only. Existing screens keep ownership of their layouts.
+   The time-mood engine continues to supply the live semantic color values. */
+
+:root {
+  color-scheme: light;
+  --type-display: "Cormorant Garamond", Georgia, serif;
+  --type-body: "Libre Franklin", Arial, sans-serif;
+  --type-intimate: "Cormorant Garamond", Georgia, serif;
+  --type-handwritten: "Caveat", cursive;
+
+  --type-size-2xs: 0.625rem;
+  --type-size-xs: 0.6875rem;
+  --type-size-sm: 0.8125rem;
+  --type-size-md: 0.9375rem;
+  --type-size-lg: 1.125rem;
+  --type-size-xl: 1.375rem;
+  --type-size-2xl: 1.75rem;
+  --type-size-display: clamp(2.75rem, 12vw, 4rem);
+
+  --type-leading-tight: 0.98;
+  --type-leading-heading: 1.08;
+  --type-leading-body: 1.55;
+  --type-leading-relaxed: 1.7;
+
+  --vs-space-0: 0;
+  --vs-space-1: 0.25rem;
+  --vs-space-2: 0.5rem;
+  --vs-space-3: 0.75rem;
+  --vs-space-4: 1rem;
+  --vs-space-5: 1.25rem;
+  --vs-space-6: 1.5rem;
+  --vs-space-8: 2rem;
+  --vs-space-10: 2.5rem;
+  --vs-space-12: 3rem;
+
+  --vs-border-hairline: 1px solid var(--divider);
+  --vs-border-soft: 1px solid var(--border);
+  --vs-radius-paper: 2px;
+  --vs-radius-control: 10px;
+  --vs-radius-panel: 16px;
+  --vs-radius-sheet: 22px;
+  --vs-radius-round: 999px;
+
+  --vs-shadow-paper: 0 8px 22px color-mix(in srgb, var(--wine, #57222b) 9%, transparent);
+  --vs-shadow-lifted: 0 16px 38px color-mix(in srgb, var(--wine, #57222b) 13%, transparent);
+  --vs-focus-outline: 2px solid var(--interactive);
+  --vs-focus-offset: 3px;
+
+  --vs-motion-quick: 140ms;
+  --vs-motion-standard: 220ms;
+  --vs-motion-gentle: 420ms;
+  --vs-ease: cubic-bezier(.2, .75, .25, 1);
+}
+
+html {
+  font-family: var(--type-body);
+  text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--type-body);
+  font-weight: 400;
+  line-height: var(--type-leading-body);
+}
+
+:where(button, input, textarea, select) {
+  font-family: var(--type-body);
+}
+
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: var(--vs-focus-outline);
+  outline-offset: var(--vs-focus-offset);
+}
+
+:where(button, a) {
+  touch-action: manipulation;
+}
+
+:where(img, video, svg) {
+  max-width: 100%;
+}
+
+:where(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+
+:where(p, li, figcaption) {
+  text-wrap: pretty;
+}
+
+/* Three intentional typographic voices. Use script only for intimate moments. */
+.type-display,
+.type-editorial {
+  font-family: var(--type-display);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.type-intimate,
+.type-letter-script {
+  font-family: var(--type-intimate);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.type-handwritten,
+.type-authored-note {
+  font-family: var(--type-handwritten);
+  font-weight: 400;
+}
+
+.type-body {
+  font-family: var(--type-body);
+}
+
+.type-overline {
+  font-family: var(--type-body);
+  font-size: var(--type-size-2xs);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* Shared material vocabulary for screens as they are migrated. */
+.material-paper {
+  background: var(--surface-raised);
+  border: var(--vs-border-hairline);
+  border-radius: var(--vs-radius-paper);
+  box-shadow: var(--vs-shadow-paper);
+  color: var(--text);
+}
+
+.material-paper--soft {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.material-paper--lifted {
+  box-shadow: var(--vs-shadow-lifted);
+}
+
+.material-envelope {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-raised);
+  border: var(--vs-border-soft);
+  box-shadow: var(--vs-shadow-paper);
+  color: var(--text);
+}
+
+.material-ticket {
+  border: 1px dashed var(--border);
+  background: var(--surface-deep);
+  color: var(--text);
+}
+
+.material-polaroid {
+  width: fit-content;
+  padding: 0.55rem 0.55rem 1.35rem;
+  background: var(--cream, var(--surface-raised));
+  box-shadow: var(--vs-shadow-paper);
+  color: var(--wine, var(--text));
+}
+
+.material-polaroid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.material-caption {
+  margin: 0.45rem 0.15rem 0;
+  font: 400 1.05rem/1.15 var(--type-handwritten);
+}
+
+/* Shared interaction states; component-specific shapes remain untouched. */
+:where(button, a, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(button, a, [role="button"]):disabled,
+:where(button, a, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+:where(input, textarea, select)::placeholder {
+  opacity: 0.72;
+}
+
+::selection {
+  background: var(--blush, #e9c6c4);
+  color: var(--wine, #57222b);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
