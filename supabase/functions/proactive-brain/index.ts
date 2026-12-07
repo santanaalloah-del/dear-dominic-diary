@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -437,6 +438,10 @@ async function maybeSendProactiveVoiceNote(
 }
 
 Deno.serve(async (req) => {
+  if (req.method !== "POST" && req.method !== "OPTIONS") {
+    return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
+  }
+
   if (req.method === "OPTIONS") {
     return new Response(
       "ok",
@@ -488,6 +493,10 @@ Deno.serve(async (req) => {
           },
         },
       );
+
+    if (!await verifyProactiveDispatchRequest(req, supabase)) {
+      return jsonResponse({ ok: false, error: "unauthorized" }, 401);
+    }
 
     const now = new Date();
 
