@@ -312,56 +312,86 @@ function formatRecentProactive(
 
 
 async function persistProactiveWorldAction(supabase: any, userId: string, eventId: string, action: ProactiveWorldAction): Promise<boolean> {
-  const now = new Date().toISOString();
-  const { data: existing, error: existingError } = await supabase.from("diario_items")
-    .select("id").eq("user_id", userId).contains("data", { proactive_event_id: eventId }).limit(1);
-  if (existingError) throw existingError;
-  if (existing?.length) return false;
+  const { data: existingArtifact, error: existingArtifactError } = await supabase.from("diario_items")
+    .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
+    .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+  if (existingArtifactError) throw existingArtifactError;
 
-  const isLetter = action.type === "letter";
-  const itemPayload = isLetter ? {
-    user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
-    body: action.body, event_at: now, planned_for: null,
-    data: { state: "written", opened: false, presentation: action.presentation,
-      delivery_location: action.delivery_location ?? null, written_by: "dominic",
-      source: "proactive-brain", proactive_event_id: eventId },
-  } : {
-    user_id: userId, kind: "keepsake", owner: "shared", status: "active", title: action.title,
-    body: action.note ?? action.origin, event_at: now, planned_for: null,
-    data: { keepsakeType: action.keepsake_type, location: action.location, room: action.room ?? null,
-      origin: action.origin, storage_bucket: null, storage_path: null, source_date_id: null,
-      source_purchase_id: null, consumed: false, given_by: "dominic", source: "proactive-brain",
-      proactive_event_id: eventId },
-  };
-  const { data: item, error: itemError } = await supabase.from("diario_items")
-    .insert(itemPayload).select("id,kind,title").single();
-  if (itemError?.code === "23505") return false;
-  if (itemError) throw itemError;
+  let item = existingArtifact;
+  if (!item) {
+    const now = new Date().toISOString();
+    const isLetter = action.type === "letter";
+    const itemPayload = isLetter ? {
+      user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
+      body: action.body, event_at: now, planned_for: null,
+      data: { state: "written", opened: false, presentation: action.presentation,
+        delivery_location: action.delivery_location ?? null, written_by: "dominic",
+        source: "proactive-brain", proactive_event_id: eventId },
+    } : {
+      user_id: userId, kind: "keepsake", owner: "shared", status: "active", title: action.title,
+      body: action.note ?? action.origin, event_at: now, planned_for: null,
+      data: { keepsakeType: action.keepsake_type, location: action.location, room: action.room ?? null,
+        origin: action.origin, storage_bucket: null, storage_path: null, source_date_id: null,
+        source_purchase_id: null, consumed: false, given_by: "dominic", source: "proactive-brain",
+        proactive_event_id: eventId },
+    };
+    const { data: insertedItem, error: itemError } = await supabase.from("diario_items")
+      .insert(itemPayload).select("id,kind,title").single();
+    if (itemError?.code === "23505") {
+      const { data: racedItem, error: racedItemError } = await supabase.from("diario_items")
+        .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
+        .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+      if (racedItemError || !racedItem) throw racedItemError ?? itemError;
+      item = racedItem;
+    } else if (itemError) {
+      throw itemError;
+    } else {
+      item = insertedItem;
+    }
+  }
 
+  // Recover a missing Chat card or link if a prior invocation stopped midway.
+  const isLetter = item.kind === "letter";
   const actionType = isLetter ? "create_letter" : "give_gift";
   const actionKey = JSON.stringify({ source: "proactive-brain", proactive_event_id: eventId, action });
-  const { data: chatAction, error: chatError } = await supabase.from("diario_items").insert({
-    user_id: userId, kind: "chat_media", owner: "dominic", status: "active",
-    title: isLetter ? "Dominic left a Letter" : "Dominic gave a Gift", body: item.title,
-    event_at: now, planned_for: null,
-    data: { media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
-      action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
-      target_title: item.title, source: "proactive-brain", proactive_event_id: eventId },
-  }).select("id").single();
-  if (chatError) {
-    await supabase.from("diario_items").delete().eq("user_id", userId).eq("id", item.id);
-    throw chatError;
+  const { data: existingCard, error: existingCardError } = await supabase.from("diario_items")
+    .select("id").eq("user_id", userId).eq("kind", "chat_media")
+    .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+    .maybeSingle();
+  if (existingCardError) throw existingCardError;
+
+  let chatAction = existingCard;
+  if (!chatAction) {
+    const now = new Date().toISOString();
+    const { data: insertedCard, error: cardError } = await supabase.from("diario_items").insert({
+      user_id: userId, kind: "chat_media", owner: "dominic", status: "active",
+      title: isLetter ? "Dominic left a Letter" : "Dominic gave a Gift", body: item.title,
+      event_at: now, planned_for: null,
+      data: { media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
+        action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
+        target_title: item.title, source: "proactive-brain", proactive_event_id: eventId },
+    }).select("id").single();
+    if (cardError?.code === "23505") {
+      const { data: racedCard, error: racedCardError } = await supabase.from("diario_items")
+        .select("id").eq("user_id", userId).eq("kind", "chat_media")
+        .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+        .maybeSingle();
+      if (racedCardError || !racedCard) throw racedCardError ?? cardError;
+      chatAction = racedCard;
+    } else if (cardError) {
+      throw cardError;
+    } else {
+      chatAction = insertedCard;
+    }
   }
+
   const { error: linkError } = await supabase.from("diario_links").upsert({
     user_id: userId, source_item_id: chatAction.id, target_item_id: item.id,
     relation: "created_from_chat", data: { source: "proactive-brain", proactive_event_id: eventId },
   }, { onConflict: "user_id,source_item_id,target_item_id,relation" });
-  if (linkError) {
-    await supabase.from("diario_items").delete().eq("user_id", userId).eq("id", chatAction.id);
-    await supabase.from("diario_items").delete().eq("user_id", userId).eq("id", item.id);
-    throw linkError;
-  }
-  return true;
+  if (linkError) throw linkError;
+
+  return !existingArtifact || !existingCard;
 }
 
 async function maybeSendProactiveVoiceNote(
