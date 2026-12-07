@@ -375,3 +375,12 @@ The design rule is: **time leaves marks.**
 - Added `tests/world-home-objects.test.ts` covering room filtering, displayed-versus-stored state, coordinate clamping, and rejection of null/missing/string/non-finite coordinates.
 - Added .github/workflows/verify-world.yml to run the focused Bun regression test and application build on pushes to the World branch and PRs targeting the stacked visual-system branch.
 - GitHub Actions run discovery has not yet returned a run for the current commit. Vercel preview build for the latest code is queued; do not consider the new interaction slice validated until both complete.
+
+### Apartment object creation and arrangement (2026-12-07)
+- Added an in-World object creation panel with name, type, photo selection and preview. Uploads use the existing `uploadHomeObjectImage` and `createHomeObject` helpers; the resulting object is reloaded from the established `diario_items` source.
+- Added an Arrange mode. Existing displayed objects can be dragged within the room scene; pointer coordinates are clamped to the scene and persisted through `updateHomeObjectPlacement` on pointer release.
+- Added size adjustment controls for a selected displayed object, bounded by the existing helper's 0.25–2.5 scale range.
+- Room changes clear transient drag state. The feature does not import the legacy RoomScreen polling of `getCurrentDominicState` and does not reactivate autonomous life behavior.
+- No delete action was ported into this new World surface; storage remains the non-destructive way to remove an object from display.
+- GitHub Actions `Verify Dear Dominic World` passed for the object creation/arrangement commit: focused Bun tests and `bun run build` both succeeded.
+- A fresh Vercel deployment for this latest commit is blocked by the team's daily API deployment quota (Vercel returned HTTP 402 / retry after 24 hours). The earlier preview at `b66ceee` does not include the new creation/arrangement controls. Keep current-HEAD preview/runtime verification explicitly pending.
