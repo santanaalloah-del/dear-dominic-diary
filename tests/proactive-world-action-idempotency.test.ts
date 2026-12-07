@@ -35,5 +35,8 @@ describe("proactive letter and gift idempotency", () => {
     expect(source).toContain("const { data: existingCard");
     expect(source).toContain("const { error: linkError");
     expect(source).toContain("if (linkError) throw linkError;");
+    expect(source).toContain('decision_reason: "world_action_persistence_retry"');
+    expect(source).toContain('decision: "artifact_retry"');
+    expect(source).toContain("Date.now() + 5 * 60_000");
   });
 });
