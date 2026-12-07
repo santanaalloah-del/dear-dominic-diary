@@ -54,6 +54,17 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves Music record-shelf and full player styling out of the global stylesheet", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("MUSIC · RECORD SHELF POLISH");
+    expect(activeStylesheet).not.toContain(".music-screen .spotify-live-player");
+    expect(activeStylesheet).not.toContain(".music-screen .spotify-top-rotation");
+    expect(screenStyles).toContain("MUSIC · RECORD SHELF POLISH");
+    expect(screenStyles).toContain(".music-screen .spotify-live-player");
+    expect(screenStyles).toContain(".music-screen .spotify-top-rotation");
+    expect(screenStyles).toContain(".music-live .screen-intro");
+  });
+
   test("moves Calendar and Timeline base, interaction and final polish styles", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("CALENDAR + TIMELINE · POLISH");
