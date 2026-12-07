@@ -43,7 +43,9 @@ describe("silent OneSignal device registration refresh", () => {
     const enable = push.slice(start, end);
     expect(enable).toContain('existingId && OneSignal.User?.PushSubscription?.optedIn === true');
     expect(enable).toContain("await OneSignal.User?.PushSubscription?.optIn?.()");
-    expect(enable).toContain('OneSignal.User?.PushSubscription?.optedIn !== true');
+    expect(enable).toContain("const optedIn = await waitForSubscriptionOptIn(OneSignal)");
+    expect(enable).toContain("if (!subscriptionId || !optedIn)");
+    expect(push).toContain("function waitForSubscriptionOptIn");
   });
 
   test("refreshes status before applying the 30-day stale-registration check", () => {
