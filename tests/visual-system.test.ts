@@ -1,0 +1,49 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+
+const read = (path: string) =>
+  readFileSync(new URL(path, import.meta.url), "utf8");
+
+describe("Dear Dominic shared visual system", () => {
+  const visualTokens = read("../src/visual-system.css");
+  const screenStyles = read("../src/components/diary-visuals.css");
+  const rootRoute = read("../src/routes/__root.tsx");
+  const indexRoute = read("../src/routes/index.tsx");
+
+  test("keeps the three established type families connected to legacy aliases", () => {
+    expect(visualTokens).toContain('--type-display: "Cormorant Garamond"');
+    expect(visualTokens).toContain('--type-body: "Libre Franklin"');
+    expect(visualTokens).toContain('--type-handwritten: "Caveat"');
+    expect(visualTokens).toContain("--font-display: var(--type-display)");
+    expect(visualTokens).toContain("--font-body: var(--type-body)");
+    expect(visualTokens).toContain("--font-hand: var(--type-handwritten)");
+  });
+
+  test("loads the visual foundation and screen-level styles", () => {
+    expect(rootRoute).toContain('import visualSystemCss from "../visual-system.css?url"');
+    expect(rootRoute).toContain("href: visualSystemCss");
+    expect(indexRoute).toContain('import "@/components/diary-visuals.css"');
+  });
+
+  test("opts the redesigned screens into scoped styling", () => {
+    for (const screen of [
+      "more-screen visual-polished",
+      "diary-screen diary-live visual-polished",
+      "letters-screen letters-live visual-polished",
+      "gallery-screen gallery-live visual-polished",
+    ]) {
+      expect(indexRoute).toContain(screen);
+    }
+    expect(screenStyles).toContain(".visual-polished.more-screen");
+    expect(screenStyles).toContain(".visual-polished.diary-live");
+  });
+
+  test("new screen-level styles do not add emergency !important overrides", () => {
+    expect(screenStyles).not.toContain("!important");
+  });
+
+  test("does not retain the unused duplicate root stylesheet", () => {
+    expect(existsSync(new URL("../styles.css", import.meta.url))).toBe(false);
+    expect(existsSync(new URL("../src/styles.css", import.meta.url))).toBe(true);
+  });
+});
