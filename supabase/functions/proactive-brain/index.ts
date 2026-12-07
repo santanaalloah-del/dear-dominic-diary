@@ -1060,47 +1060,10 @@ Do not repeat a recent gift, note, or letter. Choose a physical gesture only whe
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // The scheduler creates at most one generic conversation opportunity
-      // per Brazil calendar day. Do not suppress it merely because another
-      // proactive event used AI earlier today; the monthly budget below is
-      // the single spending guard for all proactive generation.
-      const brazilDateParts = new Intl.DateTimeFormat("en-US", {
-        timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
-      }).formatToParts(now);
-      const part = (type: string) =>
-        brazilDateParts.find((item) => item.type === type)?.value || "";
-      const budgetMonth = part("year") + "-" + part("month") + "-01";
-      const brazilDay = Number(part("day"));
-      const { data: proactiveRows, error: proactiveError } =
-        await supabase.from("ai_budget_reservations")
-          .select("estimated_usd,actual_usd,status,created_at")
-          .eq("month_start", budgetMonth)
-          .eq("source", "proactive-brain")
-          .neq("status", "released");
-      if (proactiveError) throw proactiveError;
-
-      const proactiveConsumed = (proactiveRows ?? []).reduce(
-        (sum: number, row: any) =>
-          sum + Number(row.status === "settled"
-            ? row.actual_usd ?? row.estimated_usd
-            : row.estimated_usd),
-        0,
-      );
-      const monthlyProactiveAllowance = 0.75;
-      if (proactiveConsumed + 0.03 >
-          monthlyProactiveAllowance * brazilDay / 31) {
-        await supabase.from("proactive_events").update({
-          status: "pending",
-          scheduled_for: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
-          processed_at: null,
-          decision_reason: "proactive_monthly_pacing",
-        }).eq("id", event.id).eq("status", "processing");
-        return jsonResponse({
-          ok: true,
-          processed: false,
-          reason: "proactive_monthly_pacing",
-        });
-      }
+      // The scheduler spaces opportunities across Brazil-local daytime windows.
+      // No application-level monthly OpenRouter spending ceiling is applied.
+      // reserve_ai_budget records usage; OpenRouter remains the source of truth
+      // for provider-side balance and key limits.
 
       const { data: budgetReservation, error: budgetReservationError } =
         await supabase.rpc("reserve_ai_budget", {
