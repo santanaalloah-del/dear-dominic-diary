@@ -94,6 +94,13 @@ import {
   type TimeMoodState,
 } from "@/lib/time-mood";
 import { enableDiarioPush, getDiarioPushStatus } from "@/lib/push-notifications";
+import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
+import livingRoomEmpty from "@/assets/living-room-empty.jpeg";
+import bedroomEmpty from "@/assets/bedroom-empty.jpeg";
+import kitchenEmpty from "@/assets/kitchen-empty.jpeg";
+import bathroomEmpty from "@/assets/bathroom-empty.jpeg";
+import hallEmpty from "@/assets/hall-empty.jpeg";
+import floorPlan from "@/assets/apartment-floor-plan.png";
 import {
   addItemToMemory,
   addClothingToLook,
@@ -138,6 +145,13 @@ saveDiaryPage,
   setGalleryPhotoFavorite,
   uploadGalleryPhoto,
   uploadDiarioItemImage,
+  getHomeObjects,
+  createHomeObject,
+  updateHomeObjectPlacement,
+  storeHomeObject,
+  deleteHomeObject,
+  restoreHomeObject,
+  uploadHomeObjectImage,
   type DiarioItem,
   type GalleryPhoto,
   createVisualReference,
@@ -151,7 +165,9 @@ import {
 } from "@/lib/connected-diary";
 
 type Screen =
+  | "home"
   | "chat"
+  | "room"
   | "diary"
   | "more"
   | "letters"
@@ -190,13 +206,15 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const navItems: { id: Screen; label: string; icon: typeof Send }[] = [
+const navItems: { id: Screen; label: string; icon: typeof Home }[] = [
+  { id: "home", label: "Home", icon: Home },
   { id: "chat", label: "Chat", icon: Send },
   { id: "diary", label: "Diary", icon: BookOpen },
   { id: "more", label: "More", icon: Menu },
 ];
 
 const primaryScreens: Screen[] = [
+  "home",
   "chat",
   "diary",
   "more",
@@ -212,7 +230,9 @@ function Index() {
 
 function DiarioApp() {
   const [screen, setScreen] =
-    useState<Screen>("chat");
+    useState<Screen>("home");
+
+  const [activeRoom, setActiveRoom] = useState("living");
 
   const [
     screenHistory,
@@ -326,7 +346,7 @@ function DiarioApp() {
       if (
         !previous
       ) {
-        previous = "more";
+        previous = screen === "room" ? "home" : "more";
       }
 
       setScreenHistory(
@@ -399,6 +419,11 @@ function DiarioApp() {
         "chat"
       );
     };
+
+  const openRoom = (roomId: string) => {
+    setActiveRoom(roomId);
+    openScreen("room");
+  };
 
   useLayoutEffect(
     () => {
@@ -485,6 +510,14 @@ function DiarioApp() {
             screen
           }
         >
+          {screen === "home" && (
+            <HomeScreen time={time} onOpenRoom={openRoom} />
+          )}
+
+          {screen === "room" && (
+            <RoomScreen time={time} roomId={activeRoom} onOpen={openScreen} onOpenRoom={openRoom} />
+          )}
+
           {screen ===
             "chat" && (
             <DiarioChat
@@ -600,6 +633,972 @@ function DiarioApp() {
         )}
       </div>
     </main>
+  );
+}
+
+function HomeScreen({
+  time,
+  onOpenRoom,
+}: {
+  time: TimeMoodState;
+  onOpenRoom: (roomId: string) => void;
+}) {
+  const { session } = usePrivateDiario();
+  const [dominicState, setDominicState] = useState<DominicState | null>(null);
+  const [showFloorPlan, setShowFloorPlan] = useState(false);
+  const [activeRoom, setActiveRoom] = useState("living");
+  const [homeObjects, setHomeObjects] = useState<DiarioItem[]>([]);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    let cancelled = false;
+    const refresh = async () => {
+      const state = await getCurrentDominicState(session.user.id);
+      if (!cancelled) setDominicState(state);
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    let cancelled = false;
+    void getHomeObjects(session.user.id).then((items) => {
+      if (!cancelled) setHomeObjects(items);
+    });
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
+
+  const rooms = [
+    { id: "living", label: "Living", title: "Living Room", image: livingRoomEmpty },
+    { id: "bedroom", label: "Bedroom", title: "Bedroom", image: bedroomEmpty },
+    { id: "kitchen", label: "Kitchen", title: "Kitchen", image: kitchenEmpty },
+    { id: "bathroom", label: "Bath", title: "Bathroom", image: bathroomEmpty },
+    { id: "hall", label: "Hall", title: "Hall", image: hallEmpty },
+  ];
+  const room = rooms.find((item) => item.id === activeRoom) ?? rooms[0];
+  const sceneObjects = homeObjects.filter(
+    (item) => item.data?.room === activeRoom && item.data?.location === "displayed"
+  );
+
+  return (
+    <section
+      className="home-screen home-live home-house home-v2 home-scene-v2"
+      data-home-time={time.mood}
+      data-home-phase={time.homeLight.phase}
+      data-active-room={activeRoom}
+      style={{
+        "--home-natural-light": time.homeLight.naturalLight,
+        "--home-warmth": time.homeLight.warmth,
+        "--home-night-depth": time.homeLight.nightDepth,
+        "--home-shadow-position": time.homeLight.shadowPosition,
+        "--home-sky-progress": time.homeLight.skyProgress,
+      } as any}
+    >
+      <section className="apartment-home-scene" aria-label={`Our ${room.title}`}>
+        <div className="apartment-scene-base" aria-hidden="true">
+          <img className="apartment-home-scene-image" src={room.image} alt="" />
+        </div>
+        <div className="apartment-scene-window-light" aria-hidden="true" />
+        <div className="apartment-home-atmosphere" aria-hidden="true" />
+        <div className="apartment-scene-object-layer" aria-label={`${room.title} objects`}>
+          {sceneObjects.map((item) => {
+            const imageUrl = String(item.data?.imageUrl ?? "");
+            if (!imageUrl) return null;
+            const x = Number(item.data?.x ?? 50);
+            const y = Number(item.data?.y ?? 68);
+            const scale = Number(item.data?.scale ?? 1);
+            return (
+              <img
+                key={item.id}
+                className="apartment-scene-object"
+                src={imageUrl}
+                alt={item.title}
+                style={{ left: `${x}%`, top: `${y}%`, width: `${34 * scale}%` }}
+              />
+            );
+          })}
+        </div>
+
+        <header className="apartment-home-heading">
+          <div>
+            <span>our apartment · new york</span>
+            <strong>{room.title}</strong>
+          </div>
+          <div className="apartment-home-clock">
+            <strong>{time.timeLabel}</strong>
+            <small>{time.dateLabel}</small>
+          </div>
+        </header>
+
+        {dominicState && dominicState.location === activeRoom && (
+          <div className="apartment-home-dominic">
+            <span>DOMINIC NOW</span>
+            <strong>{dominicState.activity.replaceAll("_", " ")}</strong>
+            <small>{room.title.toLowerCase()}</small>
+          </div>
+        )}
+
+        <div className="apartment-home-actions">
+          <button type="button" onClick={() => onOpenRoom(activeRoom)}>Edit room</button>
+          <button type="button" onClick={() => setShowFloorPlan(true)}>Floor plan</button>
+        </div>
+
+        <nav className="apartment-home-room-nav" aria-label="Apartment rooms">
+          {rooms.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={item.id === activeRoom ? "is-active" : ""}
+              onClick={() => setActiveRoom(item.id)}
+              aria-pressed={item.id === activeRoom}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </section>
+
+      {showFloorPlan && (
+        <div className="apartment-plan-overlay" role="dialog" aria-modal="true" aria-label="Apartment floor plan">
+          <button type="button" className="apartment-plan-backdrop" onClick={() => setShowFloorPlan(false)} aria-label="Close floor plan" />
+          <section className="apartment-plan-sheet">
+            <header>
+              <div><small>OUR APARTMENT</small><strong>Floor Plan</strong></div>
+              <button type="button" onClick={() => setShowFloorPlan(false)} aria-label="Close floor plan">×</button>
+            </header>
+            <div className="official-floor-plan floor-plan-modal-map">
+              <img src={floorPlan} alt="Official floor plan of our apartment" width={1536} height={1024} />
+              {rooms.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`plan-hotspot plan-hotspot-${item.id}`}
+                  onClick={() => { setActiveRoom(item.id); setShowFloorPlan(false); }}
+                  aria-label={`View ${item.title}`}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function RoomScreen({
+  time,
+  roomId,
+  onOpenRoom,
+}: {
+  time: TimeMoodState;
+  roomId: string;
+  onOpen: (screen: Screen) => void;
+  onOpenRoom: (roomId: string) => void;
+}) {
+  const { session } = usePrivateDiario();
+
+  const [dominicState, setDominicState] =
+  useState<DominicState | null>(null);
+
+useEffect(() => {
+  if (!session?.user?.id) return;
+
+  let cancelled = false;
+
+  const refreshDominic = async () => {
+    const state =
+      await getCurrentDominicState(
+        session.user.id
+      );
+
+    if (!cancelled) {
+      setDominicState(state);
+    }
+  };
+
+  void refreshDominic();
+
+  const timer = window.setInterval(
+    refreshDominic,
+    60_000
+  );
+
+  return () => {
+    cancelled = true;
+    window.clearInterval(timer);
+  };
+}, [session?.user?.id]);
+
+  const [homeObjects, setHomeObjects] = useState<DiarioItem[]>([]);
+  const [loadingObjects, setLoadingObjects] = useState(true);
+  const [arranging, setArranging] = useState(false);
+  const [showThings, setShowThings] = useState(false);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newObjectType, setNewObjectType] =
+  useState("furniture");
+const [newImageFile, setNewImageFile] =
+  useState<File | null>(null);
+
+const [newImagePreview, setNewImagePreview] =
+  useState("");
+
+const [addingFurniture, setAddingFurniture] =
+  useState(false);
+
+  const [draggingObjectId, setDraggingObjectId] =
+  useState<string | null>(null);
+
+const [dragPositions, setDragPositions] =
+  useState<
+    Record<string, { x: number; y: number }>
+  >({});
+
+  const rooms = {
+    living: {
+      label: "Living Room",
+      image: livingRoomEmpty,
+    },
+    bedroom: {
+      label: "Bedroom",
+      image: bedroomEmpty,
+    },
+    kitchen: {
+      label: "Kitchen",
+      image: kitchenEmpty,
+    },
+    bathroom: {
+      label: "Bathroom",
+      image: bathroomEmpty,
+    },
+    hall: {
+      label: "Hall",
+      image: hallEmpty,
+    },
+  };
+
+  const room =
+    rooms[roomId as keyof typeof rooms] ?? rooms.living;
+
+  const loadObjects = async () => {
+    if (!session?.user?.id) return;
+
+    try {
+      setLoadingObjects(true);
+      const objects = await getHomeObjects(session.user.id);
+      setHomeObjects(objects);
+    } finally {
+      setLoadingObjects(false);
+    }
+  };
+
+  useEffect(() => {
+    loadObjects();
+  }, [session?.user?.id]);
+
+  const displayedObjects = homeObjects.filter(
+    (item) =>
+      item.data?.room === roomId &&
+      item.data?.location === "displayed"
+  );
+
+  const activeLight =
+  displayedObjects.find(
+    (item) =>
+      item.data?.objectType === "lighting"
+  );
+
+const activeLights =
+  displayedObjects.filter(
+    (item) =>
+      item.data?.objectType === "lighting"
+  );
+
+  const storedObjects = homeObjects.filter(
+    (item) => item.data?.location === "stored"
+  );
+  
+  const handleFurnitureImage = (
+  event: React.ChangeEvent<HTMLInputElement>
+) => {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  setNewImageFile(file);
+
+  if (newImagePreview) {
+    URL.revokeObjectURL(newImagePreview);
+  }
+
+  setNewImagePreview(
+    URL.createObjectURL(file)
+  );
+};
+const addFurniture = async () => {
+  if (
+    !session?.user?.id ||
+    !newName.trim() ||
+    !newImageFile
+  ) {
+    return;
+  }
+
+  try {
+    setAddingFurniture(true);
+
+    const imagePath =
+      await uploadHomeObjectImage({
+        userId: session.user.id,
+        file: newImageFile,
+      });
+
+    await createHomeObject({
+      userId: session.user.id,
+      title: newName.trim(),
+      room: roomId,
+     objectType: newObjectType,
+      x: 50,
+      y: 68,
+      scale: 1,
+      imagePath,
+    });
+
+    if (newImagePreview) {
+      URL.revokeObjectURL(
+        newImagePreview
+      );
+    }
+
+    setNewName("");
+    setNewObjectType("furniture");
+    setNewImageFile(null);
+    setNewImagePreview("");
+    setShowAdd(false);
+    setArranging(true);
+
+    await loadObjects();
+  } finally {
+    setAddingFurniture(false);
+  }
+};
+
+  const updateObject = async (
+    item: DiarioItem,
+    changes: {
+      x?: number;
+      y?: number;
+      scale?: number;
+    }
+  ) => {
+    if (!session?.user?.id) return;
+
+    const x = Number(item.data?.x ?? 50);
+    const y = Number(item.data?.y ?? 70);
+    const scale = Number(item.data?.scale ?? 1);
+
+    await updateHomeObjectPlacement({
+      userId: session.user.id,
+      objectId: item.id,
+      room: roomId,
+      x: changes.x ?? x,
+      y: changes.y ?? y,
+      scale: changes.scale ?? scale,
+    });
+
+    await loadObjects();
+  };
+
+  const storeObject = async (item: DiarioItem) => {
+    if (!session?.user?.id) return;
+
+    await storeHomeObject({
+      userId: session.user.id,
+      objectId: item.id,
+    });
+
+    await loadObjects();
+  };
+
+  const restoreObject = async (item: DiarioItem) => {
+    if (!session?.user?.id) return;
+
+    await restoreHomeObject({
+      userId: session.user.id,
+      objectId: item.id,
+      room: roomId,
+    });
+
+    setShowThings(false);
+    setArranging(true);
+
+    await loadObjects();
+  };
+
+  const moveObjectHere = async (item: DiarioItem) => {
+  if (!session?.user?.id) return;
+
+  await updateHomeObjectPlacement({
+    userId: session.user.id,
+    objectId: item.id,
+    room: roomId,
+    x: Number(item.data?.x ?? 50),
+    y: Number(item.data?.y ?? 70),
+    scale: Number(item.data?.scale ?? 1),
+  });
+
+  setShowThings(false);
+  setArranging(true);
+
+  await loadObjects();
+};
+  
+
+  const removeObject = async (item: DiarioItem) => {
+  if (!session?.user?.id) return;
+
+  await deleteHomeObject({
+    userId: session.user.id,
+    objectId: item.id,
+  });
+
+  await loadObjects();
+};
+  
+  const getDragPosition = (
+  event: React.PointerEvent<HTMLDivElement>
+) => {
+  const stage =
+    event.currentTarget.parentElement;
+
+  if (!stage) return null;
+
+  const rect =
+    stage.getBoundingClientRect();
+
+  return {
+    x: Math.max(
+      0,
+      Math.min(
+        100,
+        ((event.clientX - rect.left) /
+          rect.width) *
+          100
+      )
+    ),
+    y: Math.max(
+      0,
+      Math.min(
+        100,
+        ((event.clientY - rect.top) /
+          rect.height) *
+          100
+      )
+    ),
+  };
+};
+  
+  return (
+
+    <section className="room-screen apartment-screen">
+      <ScreenIntro
+        eyebrow={`${time.dateLabel} · ${time.timeLabel}`}
+        title={room.label}
+      />
+
+      <div className="room-toolbar">
+        <button
+          type="button"
+          onClick={() => setArranging((value) => !value)}
+          className={arranging ? "active" : ""}
+        >
+          {arranging ? "Done" : "Arrange"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowAdd((value) => !value)}
+        >
+  + Add Object
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setShowThings((value) => !value)}
+        >
+          Our Things
+        </button>
+      </div>
+
+{showAdd && (
+  <section className="home-add-panel">
+    <input
+      value={newName}
+      onChange={(event) =>
+        setNewName(event.target.value)
+      }
+placeholder="Object name"
+    />
+    
+    <select
+  value={newObjectType}
+  onChange={(event) =>
+    setNewObjectType(event.target.value)
+  }
+>
+  <option value="furniture">Furniture</option>
+  <option value="decor">Decor</option>
+  <option value="plant">Plant</option>
+  <option value="lighting">Lighting</option>
+  <option value="other">Other</option>
+</select>
+
+    <label className="furniture-photo-picker">
+      <span>
+        {newImageFile
+          ? "Change photo"
+          : "Choose from Photos"}
+      </span>
+
+      <input
+        type="file"
+        accept="image/*"
+        onChange={handleFurnitureImage}
+      />
+    </label>
+
+    {newImagePreview && (
+      <div className="furniture-image-preview">
+        <img
+          src={newImagePreview}
+          alt="Furniture preview"
+        />
+      </div>
+    )}
+
+    <button
+      type="button"
+      disabled={
+        !newName.trim() ||
+        !newImageFile ||
+        addingFurniture
+      }
+      onClick={addFurniture}
+    >
+      {addingFurniture
+        ? "Adding..."
+        : `Add to ${room.label}`}
+    </button>
+  </section>
+)}
+
+      {showThings && (
+        <section className="our-things-panel">
+          <div className="our-things-heading">
+            <strong>Our Things</strong>
+            <small>
+              {homeObjects.length} saved object
+              {homeObjects.length === 1 ? "" : "s"}
+            </small>
+          </div>
+
+          {homeObjects.length === 0 ? (
+            <p>Nothing here yet.</p>
+          ) : (
+            <div className="our-things-list">
+              {homeObjects.map((item) => {
+                const stored =
+                  item.data?.location === "stored";
+
+              const currentRoom =
+  item.data?.room === roomId;
+
+                return (
+                  <div
+                    className="our-things-item"
+                    key={item.id}
+                  >
+                    {item.data?.imageUrl && (
+                      <img
+                        src={String(item.data.imageUrl)}
+                        alt=""
+                      />
+                    )}
+
+                    <button
+  type="button"
+  className="our-things-delete"
+  onClick={() => {
+    if (
+      window.confirm(
+        `Delete "${item.title ?? "this object"}"?`
+      )
+    ) {
+      void removeObject(item);
+    }
+  }}
+>
+  Delete
+</button>
+                    
+
+                    <div>
+                      <strong>
+                        {item.title ?? "Untitled object"}
+                      </strong>
+
+                     <small>
+  {String(
+    item.data?.objectType ?? "object"
+  )}{" · "}
+  {stored
+    ? "Stored"
+    : String(
+        item.data?.room ?? "Apartment"
+      )}
+</small>
+                    </div>
+{stored ? (
+  <button
+    type="button"
+    onClick={() => restoreObject(item)}
+  >
+    Place here
+  </button>
+) : currentRoom ? (
+  <button
+    type="button"
+    onClick={() => storeObject(item)}
+  >
+    Store
+  </button>
+) : (
+  <button
+    type="button"
+    onClick={() => moveObjectHere(item)}
+  >
+    Move here
+  </button>
+)}
+                    
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      <section
+        className={`room-view-stage ${
+          arranging ? "is-arranging" : ""
+        }`}
+      >
+        <img
+          className="room-view-image"
+          src={room.image}
+          alt={`Empty ${room.label}`}
+        />
+
+        {dominicState?.location === roomId && (
+  <div className="room-dominic-presence">
+    <small>DOMINIC IS HERE</small>
+
+    <strong>
+      {dominicState.activity.replaceAll(
+        "_",
+        " "
+      )}
+    </strong>
+  </div>
+)}
+
+        <div
+  className="room-night-wash"
+  aria-hidden="true"
+/>
+        
+{activeLights.map((light) => {
+  const liveLightPosition =
+    dragPositions[light.id];
+
+  const lightX =
+    liveLightPosition?.x ??
+    Number(light.data?.x ?? 72);
+
+  const lightY =
+    liveLightPosition?.y ??
+    Number(light.data?.y ?? 48);
+
+  return (
+    <div
+      key={`light-${light.id}`}
+      className="room-lamp-glow"
+      aria-hidden="true"
+      style={
+        {
+          "--lamp-x": `${lightX}%`,
+          "--lamp-y": `${lightY}%`,
+        } as React.CSSProperties
+      }
+    />
+  );
+})}
+        {displayedObjects.map((item) => {
+          const x = Number(item.data?.x ?? 50);
+          const y = Number(item.data?.y ?? 70);
+        const dragPosition =
+  dragPositions[item.id];
+
+const displayX =
+  dragPosition?.x ?? x;
+
+const displayY =
+  dragPosition?.y ?? y;
+          const scale = Number(item.data?.scale ?? 1);
+          const imageUrl = String(
+            item.data?.imageUrl ?? ""
+          );
+
+          return (
+<div
+  key={item.id}
+  className={`home-object-layer ${
+    draggingObjectId === item.id
+      ? "is-dragging"
+      : ""
+  }`}
+  data-object-type={String(
+    item.data?.objectType ?? "object"
+  )}
+  
+  style={{
+    left: `${displayX}%`,
+    top: `${displayY}%`,
+    width: `${34 * scale}%`,
+  }}
+  onPointerDown={(event) => {
+    if (!arranging) return;
+
+    if (
+      (event.target as HTMLElement).closest(
+        ".home-object-controls"
+      )
+    ) {
+      return;
+    }
+
+    const position =
+      getDragPosition(event);
+
+    if (!position) return;
+
+    event.currentTarget.setPointerCapture(
+      event.pointerId
+    );
+
+    setDraggingObjectId(item.id);
+
+    setDragPositions((current) => ({
+      ...current,
+      [item.id]: position,
+    }));
+  }}
+  onPointerMove={(event) => {
+    if (
+      !arranging ||
+      draggingObjectId !== item.id
+    ) {
+      return;
+    }
+
+    const position =
+      getDragPosition(event);
+
+    if (!position) return;
+
+    setDragPositions((current) => ({
+      ...current,
+      [item.id]: position,
+    }));
+  }}
+  onPointerUp={async (event) => {
+    if (
+      draggingObjectId !== item.id
+    ) {
+      return;
+    }
+
+    const position =
+      getDragPosition(event);
+
+    setDraggingObjectId(null);
+
+    if (!position) return;
+
+    setDragPositions((current) => {
+      const next = { ...current };
+      delete next[item.id];
+      return next;
+    });
+
+    await updateObject(item, {
+      x: position.x,
+      y: position.y,
+    });
+  }}
+>
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt={item.title ?? "Furniture"}
+                  className="home-object-image"
+                />
+              ) : (
+                <div className="home-object-placeholder">
+                  {item.title ?? "Furniture"}
+                </div>
+              )}
+
+              {arranging && (
+                <div className="home-object-controls">
+                  <strong>
+                    {item.title ?? "Furniture"}
+                  </strong>
+
+                  <div className="home-object-move-controls">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateObject(item, {
+                          x: Math.max(0, x - 4),
+                        })
+                      }
+                    >
+                      ←
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateObject(item, {
+                          y: Math.max(0, y - 4),
+                        })
+                      }
+                    >
+                      ↑
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateObject(item, {
+                          y: Math.min(100, y + 4),
+                        })
+                      }
+                    >
+                      ↓
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateObject(item, {
+                          x: Math.min(100, x + 4),
+                        })
+                      }
+                    >
+                      →
+                    </button>
+                  </div>
+
+<div className="home-object-size-controls">
+  <button
+                      type="button"
+                      onClick={() =>
+                        updateObject(item, {
+                          scale: Math.max(
+                            0.25,
+                            scale - 0.1
+                          ),
+                        })
+                      }
+                    >
+                      −
+                    </button>
+
+                    <span>Size</span>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateObject(item, {
+                          scale: Math.min(
+                            2.5,
+                            scale + 0.1
+                          ),
+                        })
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+
+              <div className="home-object-action-row">
+  <button
+    type="button"
+    className="home-object-store"
+    onClick={() => storeObject(item)}
+  >
+    Store
+  </button>
+
+  <button
+    type="button"
+    className="home-object-delete"
+    onClick={() => removeObject(item)}
+  >
+    Delete
+  </button>
+</div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {!loadingObjects &&
+          displayedObjects.length === 0 && (
+            <div className="room-no-objects">
+              <span>empty room</span>
+            </div>
+          )}
+      </section>
+
+      <nav
+        className="room-navigation"
+        aria-label="Move through the apartment"
+      >
+        {[
+          ["living", "Living"],
+          ["bedroom", "Bedroom"],
+          ["kitchen", "Kitchen"],
+          ["bathroom", "Bathroom"],
+          ["hall", "Hall"],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={roomId === id ? "active" : ""}
+            onClick={() => onOpenRoom(id ?? "")}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+    </section>
   );
 }
 
