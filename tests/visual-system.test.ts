@@ -223,6 +223,20 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".more-screen .richer-index>button.index-object");
   });
 
+  test("moves Home floor plan, room strip and iOS sheet styles before its day-cycle polish", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("HOME · FLOOR PLAN CONTROL");
+    expect(activeStylesheet).not.toContain("HOME · FLOOR PLAN OVERLAY");
+    expect(activeStylesheet).not.toContain("iOS ROUNDING · FINAL HOME OVERRIDE");
+    expect(screenStyles).toContain("HOME · FLOOR PLAN CONTROL");
+    expect(screenStyles).toContain("HOME · FLOOR PLAN OVERLAY");
+    expect(screenStyles).toContain("HOME · LIVED-IN APARTMENT POLISH");
+    expect(screenStyles).toContain("HOME · ROOM STRIP");
+    expect(screenStyles).toContain("iOS ROUNDING · FINAL HOME OVERRIDE");
+    expect(screenStyles).toContain(".floor-plan-modal-map.official-floor-plan");
+    expect(screenStyles.indexOf("iOS ROUNDING · FINAL HOME OVERRIDE")).toBeLessThan(screenStyles.indexOf("HOME SCREEN · CONTINUOUS DAY + APARTMENT POLISH"));
+  });
+
   test("moves legacy Home day-cycle and apartment presentation before Home V2", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("HOME · CONTINUOUS DAY + NIGHT");
