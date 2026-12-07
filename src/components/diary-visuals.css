@@ -1,0 +1,195 @@
+/* Dear Dominic Diary · screen-level visual migration
+   Scoped to screens that have opted into the shared design system.
+   Keep business logic and existing data layouts untouched. */
+
+.visual-polished {
+  --screen-gutter: clamp(18px, 5.8vw, 26px);
+  color: var(--text);
+}
+
+.visual-polished > .screen-intro {
+  padding: clamp(29px, 7.5vw, 40px) var(--screen-gutter) 15px;
+}
+
+.visual-polished > .screen-intro .eyebrow {
+  margin: 0 0 11px;
+  color: var(--text-soft);
+  font: 600 var(--type-size-2xs)/1.35 var(--type-body);
+  letter-spacing: .17em;
+  text-transform: uppercase;
+}
+
+.visual-polished > .screen-intro h1 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--type-display);
+  font-size: clamp(3rem, 12vw, 3.65rem);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.visual-polished > .screen-intro .intro-copy {
+  max-width: 32ch;
+  margin: 12px 0 0;
+  color: var(--text-soft);
+  font-family: var(--type-intimate);
+  font-size: clamp(.98rem, 4vw, 1.1rem);
+  font-style: italic;
+  line-height: 1.42;
+}
+
+/* The More directory becomes a quiet index, not a stack of app-store cards. */
+.visual-polished.more-screen .richer-index {
+  margin: 8px var(--screen-gutter) 20px;
+  padding: 0 15px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+  border-radius: var(--vs-radius-paper);
+  background: color-mix(in srgb, var(--surface-raised) 94%, transparent);
+  box-shadow: var(--vs-shadow-paper);
+}
+
+.visual-polished.more-screen .richer-index > button {
+  min-height: 74px;
+  grid-template-columns: 25px 40px minmax(0, 1fr) 18px;
+  gap: 11px;
+  padding: 12px 1px;
+  transition: background var(--vs-motion-quick) var(--vs-ease);
+}
+
+.visual-polished.more-screen .richer-index > button + button {
+  border-top-color: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.visual-polished.more-screen .richer-index .index-number {
+  color: var(--text-soft);
+  font-size: var(--type-size-2xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .08em;
+}
+
+.visual-polished.more-screen .richer-index .index-icon {
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--interactive) 15%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--accent-soft) 20%, var(--surface));
+  color: var(--interactive);
+}
+
+.visual-polished.more-screen .richer-index strong {
+  color: var(--text);
+  font-family: var(--type-display);
+  font-size: 1.28rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.visual-polished.more-screen .richer-index small {
+  margin-top: 5px;
+  color: var(--text-soft);
+  font-family: var(--type-body);
+  font-size: .625rem;
+  line-height: 1.35;
+  letter-spacing: .015em;
+  white-space: normal;
+}
+
+.visual-polished.more-screen .richer-index > button > svg {
+  color: var(--text-soft);
+  transition: transform var(--vs-motion-quick) var(--vs-ease);
+}
+
+.visual-polished.more-screen .richer-index > button:hover {
+  background: color-mix(in srgb, var(--accent-soft) 9%, transparent);
+  box-shadow: none;
+  transform: none;
+}
+
+.visual-polished.more-screen .richer-index > button:hover > svg {
+  transform: translateX(2px);
+}
+
+.visual-polished.more-screen .richer-index > button:active {
+  margin-inline: -15px;
+  width: calc(100% + 30px);
+  padding-inline: 16px;
+  background: color-mix(in srgb, var(--accent-soft) 16%, transparent);
+}
+
+.visual-polished.more-screen .more-signoff {
+  margin: 18px var(--screen-gutter) 0;
+  padding: 13px 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.visual-polished.more-screen .index-signoff {
+  margin: 0;
+  color: var(--text-soft);
+  font: 400 1.2rem/1.2 var(--type-handwritten);
+}
+
+.visual-polished.more-screen .more-signoff button {
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, var(--text) 13%, transparent);
+  border-radius: var(--vs-radius-control);
+  background: transparent;
+  color: var(--text-soft);
+}
+
+/* Diary paper gets a more tactile edge while retaining its existing editor. */
+.visual-polished.diary-live .diary-today-card {
+  border-radius: var(--vs-radius-paper);
+  box-shadow: var(--vs-shadow-paper);
+}
+
+.visual-polished.diary-live .diary-owner-tabs {
+  border-radius: var(--vs-radius-paper);
+}
+
+.visual-polished.diary-live .diary-owner-tabs button {
+  border-radius: 2px;
+  font-family: var(--type-body);
+  letter-spacing: .08em;
+}
+
+.visual-polished.diary-live .diary-owner-tabs button.active {
+  background: var(--wine);
+  color: var(--cream);
+}
+
+/* Use the same keyboard focus language without changing control behavior. */
+.visual-polished :where(button, a, input, textarea, select):focus-visible {
+  outline: var(--vs-focus-outline);
+  outline-offset: var(--vs-focus-offset);
+}
+
+@media (max-width: 360px) {
+  .visual-polished.more-screen .richer-index {
+    padding-inline: 11px;
+  }
+
+  .visual-polished.more-screen .richer-index > button {
+    grid-template-columns: 20px 34px minmax(0, 1fr) 15px;
+    gap: 8px;
+    min-height: 70px;
+  }
+
+  .visual-polished.more-screen .richer-index .index-icon {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-polished .richer-index > button,
+  .visual-polished .richer-index > button > svg {
+    transition: none;
+  }
+}
