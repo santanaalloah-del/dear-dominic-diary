@@ -695,7 +695,7 @@ function HomeScreen({
 
   return (
     <section
-      className="home-screen home-live home-house home-v2 home-scene-v2"
+      className="home-screen home-live home-house home-v2 home-scene-v2 visual-polished"
       data-home-time={time.mood}
       data-home-phase={time.homeLight.phase}
       data-active-room={activeRoom}
