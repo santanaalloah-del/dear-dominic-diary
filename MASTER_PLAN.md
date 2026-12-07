@@ -427,3 +427,10 @@ The design rule is: **time leaves marks.**
 - Passive World reads still use `syncWardrobe: false`; this does not alter activity generation or trigger autonomy.
 - Current code commit `c941481330a02b84a3e0d27ccb2f7f83e12fef8a` passed the `Verify Dear Dominic World` push workflow, including all focused regression tests and `bun run build`.
 - The exact current-HEAD preview remains unavailable because Vercel's deployment API is over its daily free-tier quota. The READY preview from `a2704abf64f2bbec7ab4a53057f19c6e8006b7e1` remains suitable for checking the same World UI, but it does not contain the latest placement-recovery and legacy-snapshot validation hardening.
+
+### World object arrangement accessibility (2026-12-07)
+- Added keyboard movement for focused apartment objects while Arrange mode is active: arrow keys nudge by 1 percentage point and Shift + arrow keys nudge by 5 percentage points.
+- Keyboard movement persists through the same existing placement helper and retains the object's image URL in local state.
+- Added pointer-cancel recovery so an interrupted touch or pointer gesture clears transient drag state instead of leaving an object stuck in dragging mode.
+- GitHub Actions `Verify Dear Dominic World` passed on commit `e1919a38235e960ad03fcb6a92ad6f362be9523b`, including the focused Bun regression tests and application build.
+- Manual authenticated mobile/desktop interaction and Supabase persistence checks remain pending; this change is not yet runtime-verified in a current Vercel preview.
