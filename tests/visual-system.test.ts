@@ -166,6 +166,17 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".chat-scroll-anchor");
   });
 
+  test("moves legacy Chat header, message and composer polish out of global CSS", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("CHAT · POLISH");
+    expect(activeStylesheet).not.toContain(".diario-chat-header");
+    expect(activeStylesheet).not.toContain(".diario-chat-composer");
+    expect(screenStyles).toContain("CHAT · POLISH");
+    expect(screenStyles).toContain(".diario-chat-header");
+    expect(screenStyles).toContain(".diario-chat-composer");
+    expect(screenStyles.indexOf("CHAT · POLISH")).toBeLessThan(screenStyles.indexOf("CHAT SCREEN · CORE LAYOUT + MESSAGE FLOW"));
+  });
+
   test("moves the final Chat mobile polish block out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("CHAT · avatarless message rows");
