@@ -220,3 +220,62 @@
   outline: 2px solid white;
   outline-offset: 2px;
 }
+
+
+/* Shared editorial headings for modules with their own semantic headers. */
+.visual-polished > .connected-screen-intro,
+.visual-polished > .photo-engine-intro {
+  padding: clamp(29px, 7.5vw, 40px) var(--screen-gutter, 22px) 15px;
+}
+
+.visual-polished > .connected-screen-intro small,
+.visual-polished > .photo-engine-intro small {
+  color: var(--text-soft);
+  font: 600 var(--type-size-2xs)/1.35 var(--type-body);
+  letter-spacing: .17em;
+}
+
+.visual-polished > .connected-screen-intro h1,
+.visual-polished > .photo-engine-intro h1 {
+  margin: 9px 0 0;
+  color: var(--text);
+  font-family: var(--type-display);
+  font-size: clamp(2.8rem, 11vw, 3.5rem);
+  font-weight: 400;
+  line-height: .9;
+  letter-spacing: -.035em;
+}
+
+.visual-polished > .connected-screen-intro p,
+.visual-polished > .photo-engine-intro p {
+  max-width: 34ch;
+  margin: 12px 0 0;
+  color: var(--text-soft);
+  font-family: var(--type-intimate);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.visual-polished .photo-engine-preview-heading h2,
+.visual-polished .connected-calendar-month > header strong,
+.visual-polished .date-flow-detail-head h1 {
+  color: var(--text);
+  font-family: var(--type-display);
+  font-weight: 500;
+}
+
+.visual-polished .date-flow-detail-head h1 {
+  font-size: clamp(2.2rem, 9vw, 3rem);
+  line-height: .95;
+  letter-spacing: -.025em;
+}
+
+.visual-polished .photo-engine-preview-heading h2 {
+  font-size: clamp(1.6rem, 7vw, 2.1rem);
+  line-height: 1;
+}
+
+.visual-polished .connected-calendar-month > header strong {
+  font-size: 1.65rem;
+}
