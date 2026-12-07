@@ -135,6 +135,31 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     ? ACTIVITY_LABELS[dominic.activity] ?? "Going about his day"
     : "His current activity hasn't been recorded yet";
 
+  async function resizeHomeObject(item: DiarioItem, amount: number) {
+    const point = getHomeObjectCoordinates(item.data);
+    if (!point) return;
+    const scale = Math.min(2.5, Math.max(0.25, Number(item.data?.scale ?? 1) + amount));
+    try {
+      const updated = await updateHomeObjectPlacement({
+        userId,
+        objectId: item.id,
+        room: selectedRoom,
+        x: point.x,
+        y: point.y,
+        scale,
+      });
+      setHomeObjects((current) => current.map((entry) => entry.id === updated.id
+        ? { ...updated, data: { ...updated.data, imageUrl: entry.data?.imageUrl } }
+        : entry));
+      setSelectedObject((current) => current?.id === updated.id
+        ? { ...updated, data: { ...updated.data, imageUrl: current.data?.imageUrl } }
+        : current);
+    } catch (resizeError) {
+      console.error("Could not resize home object:", resizeError);
+      setError("Unable to save the object size. Please try again.");
+    }
+  }
+
   async function putAwayObject(item: DiarioItem) {
     setError(null);
     try {
@@ -194,6 +219,8 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     setSavingRoom(true);
     setError(null);
     setSelectedObject(null);
+    setDraggingObjectId(null);
+    setDragPositions({});
     try {
       const nextPresence = await setAlloahPresence(userId, room);
       setPresence(nextPresence);
@@ -306,9 +333,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
                   transform: "translate(-50%, -50%) scale(" + scale + ")",
                   touchAction: arrangingObjects ? "none" : "auto",
                 }}
-                onClick={() => {
-                  if (!arrangingObjects) setSelectedObject(item);
-                }}
+                onClick={() => setSelectedObject(item)}
                 onPointerDown={(event) => {
                   if (!arrangingObjects) return;
                   const stage = event.currentTarget.parentElement;
@@ -388,6 +413,13 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
               <span className="world-eyebrow">A THING WE KEEP</span>
               <strong>{selectedObject.title ?? "Untitled object"}</strong>
               {selectedObject.body && <p>{selectedObject.body}</p>}
+              {arrangingObjects && selectedObject.data?.location === "displayed" && (
+                <div className="world-object-size-controls">
+                  <button type="button" aria-label="Make object smaller" onClick={() => void resizeHomeObject(selectedObject, -0.1)}>−</button>
+                  <span>Size</span>
+                  <button type="button" aria-label="Make object larger" onClick={() => void resizeHomeObject(selectedObject, 0.1)}>+</button>
+                </div>
+              )}
               {selectedObject.data?.location === "displayed" && (
                 <button
                   type="button"
