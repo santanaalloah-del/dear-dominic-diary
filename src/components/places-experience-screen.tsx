@@ -310,7 +310,7 @@ export function PlacesExperienceScreen({
   };
 
   return (
-    <section className="places-experience-shell">
+    <section className="places-experience-shell visual-polished">
       {!dateSelection && (
       <div
         className="places-primary-tabs"
