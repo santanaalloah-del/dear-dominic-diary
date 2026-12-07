@@ -223,6 +223,17 @@ describe("Dear Dominic shared visual system", () => {
     expect(screenStyles).toContain(".more-screen .richer-index>button.index-object");
   });
 
+  test("moves Home apartment carousel and fixed floor plan styles before final room polish", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("HOME — APARTMENT CAROUSEL");
+    expect(activeStylesheet).not.toContain("HOME — FIXED APARTMENT PLAN");
+    expect(screenStyles).toContain("HOME — APARTMENT CAROUSEL");
+    expect(screenStyles).toContain("HOME — FIXED APARTMENT PLAN");
+    expect(screenStyles).toContain(".house-stage");
+    expect(screenStyles).toContain(".official-floor-plan");
+    expect(screenStyles.indexOf("HOME — FIXED APARTMENT PLAN")).toBeLessThan(screenStyles.indexOf("HOME SCREEN · FLOOR PLAN / ROOM STRIP / iOS SHEET"));
+  });
+
   test("moves Home floor plan, room strip and iOS sheet styles before its day-cycle polish", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("HOME · FLOOR PLAN CONTROL");
