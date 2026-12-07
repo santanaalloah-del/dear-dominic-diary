@@ -294,7 +294,7 @@ export function ConnectedMemoriesScreen() {
 
   if (selectedMemory) {
     return (
-      <section className="connected-memories-screen">
+      <section className="connected-memories-screen visual-polished">
         <header className="connected-detail-header">
           <button
             type="button"
@@ -414,7 +414,7 @@ export function ConnectedMemoriesScreen() {
   }
 
   return (
-    <section className="connected-memories-screen">
+    <section className="connected-memories-screen visual-polished">
       <header className="connected-screen-intro">
         <small>MOMENTS THAT ACTUALLY HAPPENED</small>
         <h1>Memories</h1>
