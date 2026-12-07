@@ -2,9 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Clock3, Heart, Home, MessageCircle, Music2, Sparkles, X } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
 import {
+  createHomeObject,
   getHomeObjects,
   restoreHomeObject,
   storeHomeObject,
+  updateHomeObjectPlacement,
+  uploadHomeObjectImage,
   type DiarioItem,
 } from "@/lib/diario-world";
 import {
@@ -75,7 +78,21 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
   const [showFloorPlan, setShowFloorPlan] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savingRoom, setSavingRoom] = useState(false);
+  const [showAddObject, setShowAddObject] = useState(false);
+  const [newObjectName, setNewObjectName] = useState("");
+  const [newObjectType, setNewObjectType] = useState("furniture");
+  const [newObjectFile, setNewObjectFile] = useState<File | null>(null);
+  const [newObjectPreview, setNewObjectPreview] = useState("");
+  const [savingObject, setSavingObject] = useState(false);
+  const [arrangingObjects, setArrangingObjects] = useState(false);
+  const [draggingObjectId, setDraggingObjectId] = useState<string | null>(null);
+  const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!newObjectPreview) return;
+    return () => URL.revokeObjectURL(newObjectPreview);
+  }, [newObjectPreview]);
 
   useEffect(() => {
     let active = true;
@@ -146,6 +163,44 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     }
   }
 
+  function getScenePointerPosition(event: React.PointerEvent<HTMLButtonElement>) {
+    const stage = event.currentTarget.parentElement;
+    if (!stage) return null;
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    return {
+      x: Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)),
+      y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
+    };
+  }
+
+  async function addHomeObject() {
+    if (!newObjectName.trim() || !newObjectFile || savingObject) return;
+    setSavingObject(true);
+    setError(null);
+    try {
+      const imagePath = await uploadHomeObjectImage({ userId, file: newObjectFile });
+      await createHomeObject({ userId, title: newObjectName.trim(), room: selectedRoom, objectType: newObjectType, x: 50, y: 68, scale: 1, imagePath });
+      setHomeObjects(await getHomeObjects(userId));
+      setNewObjectName("");
+      setNewObjectType("furniture");
+      setNewObjectFile(null);
+      setNewObjectPreview("");
+      setShowAddObject(false);
+      setArrangingObjects(true);
+    } catch (saveError) {
+      console.error("Could not add home object:", saveError);
+      setError("Unable to add this object. Please try again.");
+    } finally {
+      setSavingObject(false);
+    }
+  }
+
+  async function saveObjectPlacement(item: DiarioItem, position: { x: number; y: number }) {
+    const updated = await updateHomeObjectPlacement({ userId, objectId: item.id, room: selectedRoom, x: position.x, y: position.y, scale: Number(item.data?.scale ?? 1) });
+    setHomeObjects((current) => current.map((entry) => entry.id === updated.id ? { ...updated, data: { ...updated.data, imageUrl: entry.data?.imageUrl } } : entry));
+  }
+
   async function enterRoom(room: Exclude<DominicLocation, "out">) {
     if ((room === selectedRoom && presence?.location === room) || savingRoom) return;
     setSavingRoom(true);
@@ -188,15 +243,22 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
             <span className="world-eyebrow">FIRST PLACE TO CALL OURS</span>
             <h2 id="world-apartment-title">Our apartment</h2>
           </div>
-          <button
-            type="button"
-            className="world-floorplan-toggle"
-            aria-expanded={showFloorPlan}
-            onClick={() => setShowFloorPlan((value) => !value)}
-          >
-            <Home size={13} /> {showFloorPlan ? "Close plan" : "View floor plan"}
-          </button>
+          <div className="world-apartment-actions">
+            <button type="button" className={arrangingObjects ? "world-floorplan-toggle is-active" : "world-floorplan-toggle"} aria-pressed={arrangingObjects} onClick={() => { setArrangingObjects((value) => !value); setDraggingObjectId(null); setDragPositions({}); }}>{arrangingObjects ? "Done arranging" : "Arrange"}</button>
+            <button type="button" className="world-floorplan-toggle" aria-expanded={showAddObject} onClick={() => setShowAddObject((value) => !value)}>+ Add object</button>
+            <button type="button" className="world-floorplan-toggle" aria-expanded={showFloorPlan} onClick={() => setShowFloorPlan((value) => !value)}><Home size={13} /> {showFloorPlan ? "Close plan" : "View plan"}</button>
+          </div>
         </div>
+
+        {showAddObject && (
+          <div className="world-add-object-panel">
+            <label><span>Object name</span><input value={newObjectName} onChange={(event) => setNewObjectName(event.target.value)} placeholder="A lamp, a chair, a keepsake…" maxLength={80} /></label>
+            <label><span>Type</span><select value={newObjectType} onChange={(event) => setNewObjectType(event.target.value)}><option value="furniture">Furniture</option><option value="decor">Decor</option><option value="plant">Plant</option><option value="lighting">Lighting</option><option value="other">Other</option></select></label>
+            <label className="world-object-file-picker"><span>{newObjectFile ? newObjectFile.name : "Choose an object photo"}</span><input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0] ?? null; setNewObjectFile(file); setNewObjectPreview(file ? URL.createObjectURL(file) : ""); }} /></label>
+            {newObjectPreview && <img className="world-add-object-preview" src={newObjectPreview} alt="Object preview" />}
+            <button type="button" className="world-object-submit" disabled={!newObjectName.trim() || !newObjectFile || savingObject} onClick={() => void addHomeObject()}>{savingObject ? "Adding…" : `Add to ${roomName(selectedRoom)}`}</button>
+          </div>
+        )}
 
         {showFloorPlan && (
           <div className="world-floorplan-frame">
