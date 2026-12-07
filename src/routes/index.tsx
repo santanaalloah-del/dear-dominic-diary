@@ -41,6 +41,7 @@ import { PrivateDiario, usePrivateDiario } from "@/components/private-diario";
 import { VisualReferencesScreen } from "@/components/visual-references-screen";
 import { PhotoEngineScreen } from "@/components/photo-engine-screen";
 import { WardrobeExperienceScreen } from "@/components/wardrobe-screen";
+import { WorldScreen } from "@/components/world-screen";
 import { ConnectedMemoriesScreen } from "@/components/connected-memories-screen";
 import { ConnectedCalendarScreen } from "@/components/connected-calendar-screen";
 import { ConnectedTimelineScreen } from "@/components/connected-timeline-screen";
@@ -151,6 +152,7 @@ import {
 } from "@/lib/connected-diary";
 
 type Screen =
+  | "world"
   | "chat"
   | "diary"
   | "more"
@@ -191,12 +193,14 @@ export const Route = createFileRoute("/")({
 });
 
 const navItems: { id: Screen; label: string; icon: typeof Send }[] = [
+  { id: "world", label: "World", icon: Home },
   { id: "chat", label: "Chat", icon: Send },
   { id: "diary", label: "Diary", icon: BookOpen },
   { id: "more", label: "More", icon: Menu },
 ];
 
 const primaryScreens: Screen[] = [
+  "world",
   "chat",
   "diary",
   "more",
@@ -212,7 +216,7 @@ function Index() {
 
 function DiarioApp() {
   const [screen, setScreen] =
-    useState<Screen>("chat");
+    useState<Screen>("world");
 
   const [
     screenHistory,
@@ -485,6 +489,10 @@ function DiarioApp() {
             screen
           }
         >
+          {screen === "world" && (
+            <WorldScreen time={time} onOpen={openScreen} />
+          )}
+
           {screen ===
             "chat" && (
             <DiarioChat
