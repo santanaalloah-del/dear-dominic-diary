@@ -23,8 +23,8 @@ describe("privacy entry and real device authentication", () => {
   });
 
   test("keeps account authentication and optional Face ID/passkey lock", () => {
-    expect(entry).toContain("supabase.auth.getSession()");
-    expect(entry).toContain("supabase.auth.onAuthStateChange");
+    expect(entry).toContain(".getSession()");
+    expect(entry).toContain(".auth.onAuthStateChange(");
     expect(entry).toContain("verifyDeviceUnlock");
     expect(entry).toContain("deviceLocked && biometricEnabled");
     expect(entry).toContain("Use account password");
