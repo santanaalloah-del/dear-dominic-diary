@@ -141,8 +141,8 @@
   z-index: 2;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(145deg, rgb(35 23 30 / 10%), rgb(27 17 24 / 55%));
   mix-blend-mode: multiply;
+  transition: background 900ms ease;
 }
 .world-scene-presence {
   position: absolute;
