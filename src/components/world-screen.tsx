@@ -163,16 +163,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     }
   }
 
-  function getScenePointerPosition(event: React.PointerEvent<HTMLButtonElement>) {
-    const stage = event.currentTarget.parentElement;
-    if (!stage) return null;
-    const rect = stage.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    return {
-      x: Math.min(100, Math.max(0, ((event.clientX - rect.left) / rect.width) * 100)),
-      y: Math.min(100, Math.max(0, ((event.clientY - rect.top) / rect.height) * 100)),
-    };
-  }
+
 
   async function addHomeObject() {
     if (!newObjectName.trim() || !newObjectFile || savingObject) return;
@@ -196,10 +187,7 @@ export function WorldScreen({ time, onOpen }: WorldScreenProps) {
     }
   }
 
-  async function saveObjectPlacement(item: DiarioItem, position: { x: number; y: number }) {
-    const updated = await updateHomeObjectPlacement({ userId, objectId: item.id, room: selectedRoom, x: position.x, y: position.y, scale: Number(item.data?.scale ?? 1) });
-    setHomeObjects((current) => current.map((entry) => entry.id === updated.id ? { ...updated, data: { ...updated.data, imageUrl: entry.data?.imageUrl } } : entry));
-  }
+
 
   async function enterRoom(room: Exclude<DominicLocation, "out">) {
     if ((room === selectedRoom && presence?.location === room) || savingRoom) return;
