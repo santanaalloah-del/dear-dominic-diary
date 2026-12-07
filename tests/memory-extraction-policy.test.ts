@@ -16,6 +16,10 @@ describe("memory extraction policy", () => {
       "I hate being ignored",
       "No",
       "I miss you",
+      "Não",
+      "Não gostei disso",
+      "Sim, eu quero",
+      "Estou triste",
     ]) {
       expect(shouldExtractMemory(message)).toBe(true);
     }
