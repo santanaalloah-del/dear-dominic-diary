@@ -369,3 +369,9 @@ The design rule is: **time leaves marks.**
 - The room keepsakes area now lists stored home objects separately and offers `Bring back` into the currently selected room through the existing `restoreHomeObject` helper. The same record ID is retained; no duplicate item is created.
 - These controls reuse `diario_items` / `kind = home_object` and existing storage helpers. No schema, migration, Edge Function or autonomy changes were made.
 - Build/runtime verification for this interaction commit is pending; the preceding visibility/coordinate correction build completed successfully on Vercel.
+
+### World object regression coverage (2026-12-07)
+- Extracted the pure room-visibility and coordinate-validation rules into `src/lib/home-object-visibility.ts` so the UI and tests share the same implementation.
+- Added `tests/world-home-objects.test.ts` covering room filtering, displayed-versus-stored state, coordinate clamping, and rejection of null/missing/string/non-finite coordinates.
+- Added .github/workflows/verify-world.yml to run the focused Bun regression test and application build on pushes to the World branch and PRs targeting the stacked visual-system branch.
+- GitHub Actions run discovery has not yet returned a run for the current commit. Vercel preview build for the latest code is queued; do not consider the new interaction slice validated until both complete.
