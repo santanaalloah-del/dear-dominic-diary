@@ -54,6 +54,16 @@ describe("Dear Dominic shared visual system", () => {
     expect(sharedFoundation).not.toContain("!important");
   });
 
+  test("moves the final Chat mobile polish block out of the global stylesheet", () => {
+    const activeStylesheet = read("../src/styles.css");
+    expect(activeStylesheet).not.toContain("CHAT · avatarless message rows");
+    expect(activeStylesheet).not.toContain("Chat header + voice notes · iPhone polish");
+    expect(activeStylesheet).not.toContain("Chat composer · keep typed text readable");
+    expect(screenStyles).toContain("CHAT · avatarless message rows");
+    expect(screenStyles).toContain(".screen-chat .messenger-header");
+    expect(screenStyles).toContain(".screen-chat .messenger-composer textarea");
+  });
+
   test("moves Gallery, Letters and Memories archive styling out of the global stylesheet", () => {
     const activeStylesheet = read("../src/styles.css");
     expect(activeStylesheet).not.toContain("Shared archive-paper ink: these are physical objects");
