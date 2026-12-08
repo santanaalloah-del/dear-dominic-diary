@@ -51,6 +51,12 @@ describe("Dominic conversational chemistry and emotional context", () => {
     expect(source).toContain("Brain 2.0 chat memory ingestion failed without affecting the reply");
   });
 
+  test("skips paid Brain 2.0 analysis for low-information acknowledgements but keeps meaningful short disclosures", () => {
+    expect(source).toContain("message.trim().length >= 18");
+    expect(source).toContain("i miss you|miss you|te amo|saudade");
+    expect(source).toContain("Brain 2.0 memory analysis skipped for a low-information acknowledgement");
+  });
+
   test("loads only current, retrieval-enabled episodic memories into Chat context", () => {
     expect(source).toContain('.from("episodic_memories")');
     expect(source).toContain('.eq("holder", "dominic")');
