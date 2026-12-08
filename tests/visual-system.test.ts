@@ -50,8 +50,7 @@ describe("Dear Dominic shared visual system", () => {
   });
 
   test("new shared visual foundation avoids emergency !important overrides", () => {
-    const sharedFoundation = screenStyles.split("SCREEN MIGRATION · DIARY + MORE")[0];
-    expect(sharedFoundation).not.toContain("!important");
+    expect(visualTokens).not.toContain("!important");
   });
 
   test("moves initial Places, Keepsakes and Wardrobe surfaces in their original cascade order", () => {
