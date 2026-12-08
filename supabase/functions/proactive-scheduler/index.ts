@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -214,6 +215,10 @@ function chooseOpportunityCount() {
 }
 
 Deno.serve(async (req) => {
+  if (req.method !== "POST" && req.method !== "OPTIONS") {
+    return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
+  }
+
   if (
     req.method === "OPTIONS"
   ) {
@@ -267,6 +272,10 @@ Deno.serve(async (req) => {
           },
         },
       );
+
+    if (!await verifyProactiveDispatchRequest(req, supabase)) {
+      return jsonResponse({ ok: false, error: "unauthorized" }, 401);
+    }
 
     /*
      * Discover Diário universes
@@ -634,6 +643,7 @@ Deno.serve(async (req) => {
           headers: {
             Authorization: `Bearer ${serviceRoleKey}`,
             apikey: serviceRoleKey,
+            "x-push-dispatch-secret": req.headers.get("x-push-dispatch-secret") ?? "",
             "Content-Type": "application/json",
           },
           body: JSON.stringify({ source: "proactive-scheduler" }),
