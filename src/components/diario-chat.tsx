@@ -1,5 +1,6 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
 import { syncDateFromConversation } from "@/lib/date-chat-continuity";
+import { getRioWeather } from "@/lib/rio-weather";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chatCalendarDayKey, chatDayHeading } from "@/lib/chat-day-heading";
 import { firstVisibleChatTimestamp } from "@/lib/chat-visible-day";
@@ -3691,6 +3692,15 @@ async function requestDominicReply(
   } | null,
   clientSendId: string = crypto.randomUUID()
 ) {
+  // The real-world reference point for Alloah is Rio de Janeiro, Brazil.
+  // Weather is optional context: chat must still work if the provider is unavailable.
+  const rioWeatherContext = await getRioWeather(
+    AbortSignal.timeout(2500)
+  ).catch((error) => {
+    console.warn("Rio weather context unavailable for Dominic:", error);
+    return null;
+  });
+
   const liveNearbyCommitments =
     await loadNearbyCommitmentsNow()
       .catch((error) => {
@@ -3748,6 +3758,14 @@ const liveDateContext =
                     liveDateContext,
 
           liveDatePrompt,
+
+          realWorldContext: {
+            city: "Rio de Janeiro",
+            state: "Rio de Janeiro",
+            country: "Brazil",
+            timezone: "America/Sao_Paulo",
+            weather: rioWeatherContext,
+          },
 
           dominicContext:
             dominicState
