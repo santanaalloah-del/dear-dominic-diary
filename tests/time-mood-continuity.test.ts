@@ -5,7 +5,7 @@ const atLocalTime = (hour: number, minute: number) =>
   new Date(Date.UTC(2026, 11, 8, hour + 3, minute));
 
 const rgb = (value: string) =>
-  value.match(/[\\d.]+/g)?.map(Number) ?? [];
+  value.match(/[\d.]+/g)?.map(Number) ?? [];
 
 const maxChannelDelta = (a: string, b: string) => {
   const left = rgb(a);
@@ -47,9 +47,9 @@ describe("continuous Dear Dominic time mood", () => {
   test("retains readable semantic foreground colors through the day and night", () => {
     for (const [hour, minute] of [[7, 0], [11, 0], [17, 40], [19, 10], [21, 0], [2, 0]]) {
       const state = getTimeMood(atLocalTime(hour, minute));
-      expect(state.visualTheme.text).toMatch(/^rgb\\(/);
-      expect(state.visualTheme.surfaceRaised).toMatch(/^rgb\\(/);
-      expect(state.visualTheme.accent).toMatch(/^rgb\\(/);
+      expect(state.visualTheme.text).toMatch(/^rgb\(/);
+      expect(state.visualTheme.surfaceRaised).toMatch(/^rgb\(/);
+      expect(state.visualTheme.accent).toMatch(/^rgb\(/);
     }
   });
 });
