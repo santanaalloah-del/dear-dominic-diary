@@ -52,6 +52,7 @@ import {
   type DiaryComposition,
 } from "@/components/diary-page-composer";
 import "@/components/world-objects-interaction.css";
+import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
 import {
   PLACE_LIST_OPEN_EVENT,
@@ -639,7 +640,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   ];
 
   return (
-    <section className="more-screen">
+    <section className="more-screen visual-polished">
       <ScreenIntro eyebrow={`Private space · ${preferredName}`} title="more of us">
         <p className="intro-copy">everything belongs to the same world.</p>
       </ScreenIntro>
@@ -822,7 +823,7 @@ function DiaryScreen() {
   }
 
   return (
-    <section className="diary-screen diary-live">
+    <section className="diary-screen diary-live visual-polished">
       <ScreenIntro
         eyebrow="Private pages · written when they happen"
         title="Diary"
@@ -1255,7 +1256,7 @@ const handleOpenLetter = async (
 }
   
   return (
-    <section className="letters-screen letters-live">
+    <section className="letters-screen letters-live visual-polished">
       <ScreenIntro
         eyebrow="Letters · notes · things easier written"
         title="Letters"
@@ -1894,7 +1895,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
   }
 
   return (
-    <section className="gallery-screen gallery-live">
+    <section className="gallery-screen gallery-live visual-polished">
       <ScreenIntro
         eyebrow="Camera roll · albums · favorites"
         title="Gallery"
