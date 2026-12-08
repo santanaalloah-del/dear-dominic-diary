@@ -870,15 +870,6 @@ html[data-diario-appearance="dark"] .settings-static-row {
   box-shadow: 0 8px 18px oklch(0.22 0.06 20 / 18%);
 }
 
-.screen-chat .chat-composer,
-.screen-chat .diario-chat-composer {
-  bottom: 82px;
-  margin-inline: 12px;
-  border-radius: 26px;
-  border: 1px solid var(--divider);
-  box-shadow: 0 14px 34px oklch(0.18 0.05 25 / 16%);
-}
-
 .back-button {
   z-index: 75;
 }
@@ -2342,10 +2333,6 @@ html[data-diario-time-theme="continuous"] .statusbar {
   height: 100% !important;
   max-height: 100% !important;
   min-height: 0 !important;
-}
-
-.screen-chat .messenger-header {
-  flex-shrink: 0 !important;
 }
 
 .screen-chat .messenger-conversation,
