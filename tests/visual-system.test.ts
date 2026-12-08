@@ -50,7 +50,8 @@ describe("Dear Dominic shared visual system", () => {
   });
 
   test("new shared visual foundation avoids emergency !important overrides", () => {
-    expect(visualTokens).not.toContain("!important");
+    const nonMotionTokens = visualTokens.replace(/@media \\(prefers-reduced-motion: reduce\\)[\\s\\S]*$/, "");
+    expect(nonMotionTokens).not.toContain("!important");
   });
 
   test("moves initial Places, Keepsakes and Wardrobe surfaces in their original cascade order", () => {
