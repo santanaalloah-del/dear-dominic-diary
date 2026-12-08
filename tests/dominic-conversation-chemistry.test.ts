@@ -68,6 +68,10 @@ describe("Dominic real-world grounding", () => {
     expect(chatSource).toContain("AbortSignal.timeout(2500)");
     expect(chatSource).toContain("mentionsLocalConditions");
     expect(chatSource).toContain("Only fetch live weather when her message makes it relevant");
+    expect(chatSource).toContain("abafado|abafada");
+    expect(chatSource).toContain("garoa");
+    expect(chatSource).toContain("sensação térmica");
+    expect(chatSource).toContain("/iu.test(combinedMessage)");
     expect(chatSource).toContain("return null");
     expect(chatSource).toContain('city: "Rio de Janeiro"');
     expect(chatSource).toContain("weather: rioWeatherContext");
