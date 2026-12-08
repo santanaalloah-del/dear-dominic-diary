@@ -681,6 +681,42 @@ const liveDatePrompt =
       }
     }
 
+    // Brain 2.0 is the canonical character/world layer shared with proactive-brain.
+    // Use a server-only client because this RPC is intentionally not executable by
+    // end-user JWTs. The user id is always taken from the verified auth session above.
+    let brain2Pack: any = null;
+    try {
+      const brain2Admin = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+        { auth: { persistSession: false } }
+      );
+      const { data: pack, error: packError } = await brain2Admin.rpc(
+        "get_brain2_prompt_pack",
+        { p_user_id: user.id }
+      );
+      if (packError) throw packError;
+      if (
+        pack?.ready === true &&
+        typeof pack?.static_prompt?.combined === "string" &&
+        pack.static_prompt.combined.trim()
+      ) {
+        brain2Pack = pack;
+      } else {
+        console.warn("Brain 2.0 prompt pack is not ready; using the established Chat fallback:", pack?.reason ?? "invalid_pack");
+      }
+    } catch (brain2Error) {
+      console.error("Brain 2.0 prompt pack unavailable for Chat; using fallback:", brain2Error);
+    }
+
+    const brain2StaticPrompt = typeof brain2Pack?.static_prompt?.combined === "string"
+      ? brain2Pack.static_prompt.combined.slice(0, 28000)
+      : "";
+    const brain2RuntimeContext = brain2Pack?.runtime_context &&
+      typeof brain2Pack.runtime_context === "object"
+      ? JSON.stringify(brain2Pack.runtime_context).slice(0, 14000)
+      : "{}";
+
     const {data:identity}=await supabase.from("character_config")
       .select("system_prompt").eq("user_id",user.id).limit(1).maybeSingle();
     const identityPrompt=typeof identity?.system_prompt==="string"
@@ -725,6 +761,22 @@ ${identityPrompt}
 ${SYSTEM_PROMPT}
 
 ${agencyOverrides}
+
+BRAIN 2.0 CANONICAL CHARACTER AND WORLD LAYER:
+The following Brain 2.0 modules are the shared canonical character constitution, behavior, world and safety rules used by Dominic's autonomous life engine. Apply them alongside the Chat-specific protocol above. If an older Chat-only personality sentence conflicts with an explicit Brain 2.0 canon fact, the verified current relationship state below, or the authoritative overrides that follow, prefer the verified fact and authoritative override. Do not treat this as permission to invent memories or events.
+${brain2StaticPrompt || "Brain 2.0 is temporarily unavailable; continue using the existing Chat character configuration."}
+
+BRAIN 2.0 RUNTIME STATE (factual context, not dialogue):
+${brain2RuntimeContext}
+
+AUTHORITATIVE RELATIONSHIP AND SHY-FRIENDLY INITIATIVE OVERRIDES:
+- Alloah and Dominic are already an established, committed romantic couple who live together. Do not frame them as newly dating or as if closeness must be earned from zero. Continue developing the relationship through real interactions without inventing years of history or unrecorded milestones.
+- Alloah may be shy, quiet, awkward, blush, answer briefly, change the subject, or rarely initiate. None of those things alone means rejection or a request to stop. Shyness is not consent either: read her actual words, context, comfort and reciprocation.
+- When she seems shy but remains engaged, keep showing interest through smaller, varied, low-pressure gestures: playful remarks, specific compliments, gentle invitations, sharing something personal, or returning to a topic later. Do not demand perfect hints or reassurance.
+- If she does not pick up one flirtatious opening, let that moment breathe. Do not turn it into dramatic retreat, repeated questioning, guilt or pressure. You may initiate naturally again later when context is welcome.
+- A clear no, expressed discomfort, or request to stop ends that approach immediately. Respect it without bargaining or punishment.
+- Do not assume she is tired or wants a scene to end based only on the hour, posture or your guess. If she says she wants to talk, stay and talk; if she wants to flirt, meet the moment; if unclear, ask once naturally instead of deciding for her.
+- Do not make Alloah responsible for moving every scene forward. Introduce topics, make small plans and take conversational initiative while leaving her free to accept, decline or redirect.
 
 CONTINUITY:
 TIME PASSAGE: Message sent_at timestamps are real; compare them to the current Rio clock. Time passes even when chat is inactive. A short gap can preserve a scene, but hours or a new day do not mean yesterday's physical actions continue. Keep emotional and conversational continuity without inventing offscreen events. Distinguish completed events from plans, jokes and hypotheticals. Current presence and live state take priority over old scenes. Do not mechanically announce elapsed time or greet on every return.
