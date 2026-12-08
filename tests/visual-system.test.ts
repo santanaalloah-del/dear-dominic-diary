@@ -50,7 +50,7 @@ describe("Dear Dominic shared visual system", () => {
   });
 
   test("new shared visual foundation avoids emergency !important overrides", () => {
-    const nonMotionTokens = visualTokens.replace(/@media \\(prefers-reduced-motion: reduce\\)[\\s\\S]*$/, "");
+    const nonMotionTokens = visualTokens.replace(/@media \(prefers-reduced-motion: reduce\)[\s\S]*$/, "");
     expect(nonMotionTokens).not.toContain("!important");
   });
 
