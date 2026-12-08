@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - dominic-spontaneous-photo-initiative-controls-20261009
+      - feat/phase2-brain2-chat-bridge-20261208
   pull_request:
     branches:
       - main
