@@ -3693,13 +3693,15 @@ async function requestDominicReply(
   clientSendId: string = crypto.randomUUID()
 ) {
   // The real-world reference point for Alloah is Rio de Janeiro, Brazil.
-  // Weather is optional context: chat must still work if the provider is unavailable.
-  const rioWeatherContext = await getRioWeather(
-    AbortSignal.timeout(2500)
-  ).catch((error) => {
-    console.warn("Rio weather context unavailable for Dominic:", error);
-    return null;
-  });
+  // Only fetch live weather when her message makes it relevant; chat never depends on it.
+  const mentionsLocalConditions =
+    /\\b(weather|temperature|hot|heat|warm|cold|cool|rain|raining|storm|sunny|wind|outside|weather|tempo|clima|calor|quente|frio|chuva|chovendo|tempestade|sol|vento|lá fora|aqui fora|ao meu redor|na rua)\\b/i.test(combinedMessage);
+  const rioWeatherContext = mentionsLocalConditions
+    ? await getRioWeather(AbortSignal.timeout(2500)).catch((error) => {
+        console.warn("Rio weather context unavailable for Dominic:", error);
+        return null;
+      })
+    : null;
 
   const liveNearbyCommitments =
     await loadNearbyCommitmentsNow()
