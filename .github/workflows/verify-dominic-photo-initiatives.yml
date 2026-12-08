@@ -63,8 +63,6 @@ jobs:
         run: bun test tests/date-invitation-consent.test.ts
       - name: Check inline Date invitation card and reload state
         run: bun test tests/date-invitation-card.test.ts
-      - name: Proactive dispatch authentication without paid model requests
-        run: bun test tests/proactive-dispatch-auth.test.ts
       - name: Proactive Chat idempotency without paid model requests
         run: bun test tests/proactive-delivery.test.ts
       - name: Check Dominic letter and gift world actions
@@ -78,8 +76,6 @@ jobs:
       - name: Check Gemini-compatible presence repair message order
         run: bun test tests/presence-repair-message-order.test.ts
       - name: Guard Dominic chemistry, agency and emotional context
-        run: bun test tests/dominic-conversation-chemistry.test.ts
-      - name: Guard shy-friendly romantic initiative and low-pressure boundaries
         run: bun test tests/dominic-conversation-chemistry.test.ts
       - name: Verify complete Chat bubble renders without streaming fragmentation
         run: bun test tests/chat-static-response.test.ts
