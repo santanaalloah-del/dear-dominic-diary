@@ -789,6 +789,52 @@ export default {
         const body =
           await req.json();
 
+        // Semantic recall is a read-only path: it embeds the authenticated
+        // user's current query and searches only that user's Dominic memories.
+        if (body?.action === "retrieve") {
+          const query = cleanText(body?.query, 1200);
+          if (query.length < 8) {
+            return Response.json({ ok: true, architecture: "brain2", retrieval: [] });
+          }
+
+          const embedding = await createEmbedding(query);
+          const { data: matches, error: retrievalError } = await ctx.supabase.rpc(
+            "brain2_match_retrieval",
+            {
+              p_user_id: userId,
+              p_holder: "dominic",
+              p_query_embedding: embeddingToVectorLiteral(embedding),
+              p_match_count: 8,
+              p_min_similarity: 0.48,
+            },
+          );
+
+          if (retrievalError) {
+            console.error("Brain2 semantic recall:", retrievalError);
+            return Response.json(
+              { ok: false, architecture: "brain2", error: "brain2_retrieval_failed" },
+              { status: 500 },
+            );
+          }
+
+          const retrieval = (Array.isArray(matches) ? matches : [])
+            .filter((item: any) => typeof item?.content === "string" && item.content.trim())
+            .map((item: any) => ({
+              source_type: cleanText(item.source_type, 40),
+              subject: cleanText(item.subject, 120),
+              content: cleanText(item.content, 1800),
+              similarity: Number(item.similarity) || 0,
+              importance: Number(item.importance) || 0,
+              is_core: item.is_core === true,
+            }));
+
+          return Response.json({
+            ok: true,
+            architecture: "brain2",
+            retrieval,
+          });
+        }
+
         const rawMessageId =
           body?.message_id;
 
