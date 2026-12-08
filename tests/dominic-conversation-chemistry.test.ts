@@ -66,6 +66,8 @@ describe("Dominic real-world grounding", () => {
   test("passes optional live Rio weather without making chat depend on the weather provider", () => {
     expect(chatSource).toContain('import { getRioWeather } from "@/lib/rio-weather"');
     expect(chatSource).toContain("AbortSignal.timeout(2500)");
+    expect(chatSource).toContain("mentionsLocalConditions");
+    expect(chatSource).toContain("Only fetch live weather when her message makes it relevant");
     expect(chatSource).toContain("return null");
     expect(chatSource).toContain('city: "Rio de Janeiro"');
     expect(chatSource).toContain("weather: rioWeatherContext");
