@@ -1444,18 +1444,31 @@ Reality and privacy rules:
       if (!messageEvent?.event_id) {
         console.warn("Brain 2.0 message event was not available for memory ingestion:", messageEvent);
       } else {
-        const { data: brain2MemoryResult, error: brain2MemoryError } =
-          await supabase.functions.invoke("memory", {
-            body: { message_id: savedUserMessage.id },
+        // Keep factual message events inexpensive, but reserve Gemini analysis
+        // for turns with enough substance to plausibly teach Dominic something.
+        // Short declarations and explicit preferences still pass this gate.
+        const shouldAnalyzeBrain2Turn =
+          message.trim().length >= 18 ||
+          /\b(i love you|love you|i miss you|miss you|te amo|saudade|estou com saudade|tô com saudade|prometo|promise|prefiro|i prefer|não gosto|nao gosto|i don't like|i do not like|não quero|nao quero|i don't want|i do not want|tenho medo|i'm afraid|i am afraid|me preocupa|i'm worried|i am worried|lembra|remember this|meu favorito|minha favorita|my favorite|limite|boundary)\b/i.test(message);
+        if (!shouldAnalyzeBrain2Turn) {
+          console.log("Brain 2.0 memory analysis skipped for a low-information acknowledgement:", {
+            messageId: savedUserMessage.id,
+            messageLength: message.trim().length,
           });
-        if (brain2MemoryError) throw brain2MemoryError;
-        console.log("Brain 2.0 chat memory ingestion completed:", {
-          messageId: savedUserMessage.id,
-          eventId: messageEvent.event_id,
-          knowledge: brain2MemoryResult?.committed?.knowledge ?? 0,
-          episodicMemory: Boolean(brain2MemoryResult?.committed?.episodic_memory),
-          retrieval: brain2MemoryResult?.retrieval ?? null,
-        });
+        } else {
+          const { data: brain2MemoryResult, error: brain2MemoryError } =
+            await supabase.functions.invoke("memory", {
+              body: { message_id: savedUserMessage.id },
+            });
+          if (brain2MemoryError) throw brain2MemoryError;
+          console.log("Brain 2.0 chat memory ingestion completed:", {
+            messageId: savedUserMessage.id,
+            eventId: messageEvent.event_id,
+            knowledge: brain2MemoryResult?.committed?.knowledge ?? 0,
+            episodicMemory: Boolean(brain2MemoryResult?.committed?.episodic_memory),
+            retrieval: brain2MemoryResult?.retrieval ?? null,
+          });
+        }
       }
     } catch (brain2MemoryError) {
       console.error("Brain 2.0 chat memory ingestion failed without affecting the reply:", brain2MemoryError);
