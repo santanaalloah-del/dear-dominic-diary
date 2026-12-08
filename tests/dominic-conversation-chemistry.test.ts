@@ -25,7 +25,7 @@ describe("Dominic conversational chemistry and emotional context", () => {
   });
 
   test("loads the shared Brain 2.0 prompt pack using the verified user's server-side identity", () => {
-    expect(source).toContain('rpc("get_brain2_prompt_pack"');
+    expect(source).toContain('"get_brain2_prompt_pack"');
     expect(source).toContain("{ p_user_id: user.id }");
     expect(source).toContain("SUPABASE_SERVICE_ROLE_KEY");
     expect(source).toContain("Brain 2.0 prompt pack unavailable for Chat; using fallback");
@@ -42,6 +42,26 @@ describe("Dominic conversational chemistry and emotional context", () => {
     expect(source).toContain("Do not demand perfect hints or reassurance");
     expect(source).toContain("A clear no, expressed discomfort, or request to stop ends that approach immediately");
     expect(source).toContain("Do not assume she is tired or wants a scene to end");
+  });
+
+  test("records persisted user turns and sends them through the authenticated Brain 2.0 memory pipeline", () => {
+    expect(source).toContain('"record_brain2_message_event_current_user"');
+    expect(source).toContain('supabase.functions.invoke("memory"');
+    expect(source).toContain("body: { message_id: savedUserMessage.id }");
+    expect(source).toContain("Brain 2.0 chat memory ingestion failed without affecting the reply");
+  });
+
+  test("loads only current, retrieval-enabled episodic memories into Chat context", () => {
+    expect(source).toContain('.from("episodic_memories")');
+    expect(source).toContain('.eq("holder", "dominic")');
+    expect(source).toContain('.eq("is_current", true)');
+    expect(source).toContain('.eq("retrieval_enabled", true)');
+    expect(source).toContain("BRAIN 2.0 EPISODIC MEMORIES");
+  });
+
+  test("keeps legacy multimodal memory extraction only for messages with a photo", () => {
+    expect(source).toContain("const needsMemoryExtraction = Boolean(photoInput)");
+    expect(source).toContain("Photo memory remains on the existing multimodal path");
   });
 
   test("distinguishes jokes and ordinary frustration from credible immediate danger", () => {
