@@ -308,6 +308,32 @@ const liveDatePrompt =
     ? body.liveDatePrompt.trim()
     : "";
 
+const realWorldContext = {
+  city: "Rio de Janeiro",
+  state: "Rio de Janeiro",
+  country: "Brazil",
+  timezone: "America/Sao_Paulo",
+  weather: body?.realWorldContext?.weather &&
+      typeof body.realWorldContext.weather === "object" &&
+      typeof body.realWorldContext.weather.temperature === "number" &&
+      Number.isFinite(body.realWorldContext.weather.temperature) &&
+      typeof body.realWorldContext.weather.apparentTemperature === "number" &&
+      Number.isFinite(body.realWorldContext.weather.apparentTemperature) &&
+      typeof body.realWorldContext.weather.label === "string"
+    ? {
+        temperature: body.realWorldContext.weather.temperature,
+        apparentTemperature: body.realWorldContext.weather.apparentTemperature,
+        label: body.realWorldContext.weather.label.slice(0, 40),
+        precipitation: typeof body.realWorldContext.weather.precipitation === "number"
+          ? body.realWorldContext.weather.precipitation
+          : null,
+        isDay: typeof body.realWorldContext.weather.isDay === "boolean"
+          ? body.realWorldContext.weather.isDay
+          : null,
+      }
+    : null,
+};
+
     const dominicContext =
       body?.dominicContext &&
       typeof body.dominicContext === "object"
@@ -735,6 +761,15 @@ ${identityPrompt}
 ${SYSTEM_PROMPT}
 
 ${agencyOverrides}
+
+REAL-WORLD LOCATION AND WEATHER:
+Alloah's real-world reference location is Rio de Janeiro, Rio de Janeiro, Brazil (America/Sao_Paulo).
+The shared apartment's fictional setting in New York City is separate from Alloah's real-world surroundings.
+When Alloah casually refers to the weather, heat, rain, streets, local surroundings, or what is happening around her without naming another place, understand those references as Rio de Janeiro — never Florida or another US location.
+Use the live Rio weather below only when relevant to what she is saying. Do not force weather into unrelated replies, do not claim you can see her surroundings, and do not invent local events or exact neighborhood details.
+If live weather is unavailable, do not guess a temperature or condition; simply respond to what Alloah actually tells you.
+Verified real-world context:
+${JSON.stringify(realWorldContext)}
 
 CONTINUITY:
 TIME PASSAGE: Message sent_at timestamps are real; compare them to the current Rio clock. Time passes even when chat is inactive. A short gap can preserve a scene, but hours or a new day do not mean yesterday's physical actions continue. Keep emotional and conversational continuity without inventing offscreen events. Distinguish completed events from plans, jokes and hypotheticals. Current presence and live state take priority over old scenes. Do not mechanically announce elapsed time or greet on every return.
