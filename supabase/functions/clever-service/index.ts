@@ -685,12 +685,14 @@ const liveDatePrompt =
     // Use a server-only client because this RPC is intentionally not executable by
     // end-user JWTs. The user id is always taken from the verified auth session above.
     let brain2Pack: any = null;
+    let brain2AdminClient: any = null;
     try {
       const brain2Admin = createClient(
         Deno.env.get("SUPABASE_URL")!,
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
         { auth: { persistSession: false } }
       );
+      brain2AdminClient = brain2Admin;
       const { data: pack, error: packError } = await brain2Admin.rpc(
         "get_brain2_prompt_pack",
         { p_user_id: user.id }
@@ -716,6 +718,39 @@ const liveDatePrompt =
       typeof brain2Pack.runtime_context === "object"
       ? JSON.stringify(brain2Pack.runtime_context).slice(0, 14000)
       : "{}";
+
+    // Episodic memories are loaded separately because the existing runtime
+    // context contains canonical knowledge and threads, but not episodes.
+    let brain2EpisodicContext = "";
+    if (brain2AdminClient) {
+      try {
+        const { data: episodes, error: episodesError } = await brain2AdminClient
+          .from("episodic_memories")
+          .select("title,memory_content,salience,formed_at")
+          .eq("user_id", user.id)
+          .eq("holder", "dominic")
+          .eq("is_current", true)
+          .eq("retrieval_enabled", true)
+          .gte("salience", 0.55)
+          .order("formed_at", { ascending: false })
+          .limit(8);
+        if (episodesError) throw episodesError;
+        brain2EpisodicContext = (episodes ?? [])
+          .map((episode: any) => {
+            const content = typeof episode?.memory_content?.content === "string"
+              ? episode.memory_content.content.trim()
+              : "";
+            if (!content) return null;
+            const title = typeof episode?.title === "string" ? episode.title.trim() : "A remembered moment";
+            return `- ${title}: ${content.slice(0, 700)}`;
+          })
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 5000);
+      } catch (episodeError) {
+        console.error("Brain 2.0 episodic memories unavailable for Chat:", episodeError);
+      }
+    }
 
     const {data:identity}=await supabase.from("character_config")
       .select("system_prompt").eq("user_id",user.id).limit(1).maybeSingle();
@@ -768,6 +803,9 @@ ${brain2StaticPrompt || "Brain 2.0 is temporarily unavailable; continue using th
 
 BRAIN 2.0 RUNTIME STATE (factual context, not dialogue):
 ${brain2RuntimeContext}
+
+BRAIN 2.0 EPISODIC MEMORIES (recorded experiences and meaningful moments; use only when relevant, never embellish):
+${brain2EpisodicContext || "(No episodic memories recorded yet.)"}
 
 AUTHORITATIVE RELATIONSHIP AND SHY-FRIENDLY INITIATIVE OVERRIDES:
 - Alloah and Dominic are already an established, committed romantic couple who live together. Do not frame them as newly dating or as if closeness must be earned from zero. Continue developing the relationship through real interactions without inventing years of history or unrecorded milestones.
@@ -1392,13 +1430,43 @@ Reality and privacy rules:
     }
 
     /*
-     * Memory extraction must never break
-     * the real conversation.
+     * Brain 2.0 ingestion runs only after both sides of the turn have
+     * been persisted. It records the real user-message event first, then
+     * asks the existing memory function to extract durable knowledge and
+     * a selective episode. Failure never breaks the delivered conversation.
      */
-    // Keep automatic memory for substantive conversation. Very short
-    // acknowledgements without a photo rarely contain lasting facts.
-    // The chat reply and previously stored memories are never affected.
-    const needsMemoryExtraction = true; // Preserve learning from even short messages.
+    try {
+      const { data: messageEvent, error: messageEventError } = await supabase.rpc(
+        "record_brain2_message_event_current_user",
+        { p_message_id: savedUserMessage.id }
+      );
+      if (messageEventError) throw messageEventError;
+      if (!messageEvent?.event_id) {
+        console.warn("Brain 2.0 message event was not available for memory ingestion:", messageEvent);
+      } else {
+        const { data: brain2MemoryResult, error: brain2MemoryError } =
+          await supabase.functions.invoke("memory", {
+            body: { message_id: savedUserMessage.id },
+          });
+        if (brain2MemoryError) throw brain2MemoryError;
+        console.log("Brain 2.0 chat memory ingestion completed:", {
+          messageId: savedUserMessage.id,
+          eventId: messageEvent.event_id,
+          knowledge: brain2MemoryResult?.committed?.knowledge ?? 0,
+          episodicMemory: Boolean(brain2MemoryResult?.committed?.episodic_memory),
+          retrieval: brain2MemoryResult?.retrieval ?? null,
+        });
+      }
+    } catch (brain2MemoryError) {
+      console.error("Brain 2.0 chat memory ingestion failed without affecting the reply:", brain2MemoryError);
+    }
+
+    /*
+     * Photo memory remains on the existing multimodal path because the
+     * Brain 2.0 text-ingestion function intentionally receives trusted
+     * message text, not an image payload.
+     */
+    const needsMemoryExtraction = Boolean(photoInput);
     if (needsMemoryExtraction) try {
       const memoryResponse =
         await paidFetch(
