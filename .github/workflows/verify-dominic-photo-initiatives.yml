@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+      - maintenance/phase-1-foundation-final-20261207
   workflow_dispatch:
 
 jobs:
