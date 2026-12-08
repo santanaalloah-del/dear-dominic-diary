@@ -79,6 +79,8 @@ jobs:
         run: bun test tests/presence-repair-message-order.test.ts
       - name: Guard Dominic chemistry, agency and emotional context
         run: bun test tests/dominic-conversation-chemistry.test.ts
+      - name: Guard shy-friendly romantic initiative and low-pressure boundaries
+        run: bun test tests/dominic-conversation-chemistry.test.ts
       - name: Verify complete Chat bubble renders without streaming fragmentation
         run: bun test tests/chat-static-response.test.ts
       - name: Verify free Date movement and narrative menu replay
