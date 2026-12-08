@@ -3695,7 +3695,7 @@ async function requestDominicReply(
   // The real-world reference point for Alloah is Rio de Janeiro, Brazil.
   // Only fetch live weather when her message makes it relevant; chat never depends on it.
   const mentionsLocalConditions =
-    /\b(weather|temperature|hot|heat|warm|cold|cool|rain|raining|storm|sunny|wind|outside|tempo|clima|calor|quente|frio|chuva|chovendo|tempestade|sol|vento|lá fora|aqui fora|ao meu redor|na rua)\b/i.test(combinedMessage);
+    /\b(weather|temperature|hot|heat|warm|cold|cool|rain|raining|storm|sunny|wind|outside|tempo|clima|calor|calorzão|quente|frio|friozinho|abafado|abafada|chuva|chovendo|garoa|tempestade|nublado|nublada|ensolarado|ensolarada|umidade|mormaço|sensação térmica|sol|vento|lá fora|aqui fora|ao meu redor|na rua)\b/iu.test(combinedMessage);
   const rioWeatherContext = mentionsLocalConditions
     ? await getRioWeather(AbortSignal.timeout(2500)).catch((error) => {
         console.warn("Rio weather context unavailable for Dominic:", error);
