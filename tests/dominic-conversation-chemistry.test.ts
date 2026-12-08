@@ -9,6 +9,10 @@ const memorySource = readFileSync(
   new URL("../supabase/functions/memory/index.ts", import.meta.url),
   "utf8",
 );
+const relationshipMigration = readFileSync(
+  new URL("../supabase/migrations/20261208170000_phase2_brain2_relationship_canon.sql", import.meta.url),
+  "utf8",
+);
 
 describe("Dominic conversational chemistry and emotional context", () => {
   test("allows natural romantic initiative without requiring Alloah to start", () => {
@@ -88,6 +92,19 @@ describe("Dominic conversational chemistry and emotional context", () => {
   test("keeps legacy multimodal memory extraction only for messages with a photo", () => {
     expect(source).toContain("const needsMemoryExtraction = Boolean(photoInput)");
     expect(source).toContain("Photo memory remains on the existing multimodal path");
+  });
+
+  test("updates canonical Brain 2.0 relationship stage without inventing shared history", () => {
+    expect(relationshipMigration).toContain("Alloah and Dominic are an established, committed romantic couple");
+    expect(relationshipMigration).toContain("Treat recorded conversations, completed shared experiences, and persisted memories as the source");
+    expect(relationshipMigration).toContain("Do not reset the relationship to an early dating stage");
+  });
+
+  test("gives canonical Brain 2.0 initiative shy-friendly, consent-aware autonomy", () => {
+    expect(relationshipMigration).toContain("None of those things alone means rejection");
+    expect(relationshipMigration).toContain("Shyness is not consent either");
+    expect(relationshipMigration).toContain("A clear no, expressed discomfort, or request to stop ends that approach immediately");
+    expect(relationshipMigration).toContain("Record a shared event only after it actually happens");
   });
 
   test("distinguishes jokes and ordinary frustration from credible immediate danger", () => {
