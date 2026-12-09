@@ -23,8 +23,8 @@ function dateState(item: DiarioWorldContextItem, data: Record<string, unknown>):
   const state = text(data.flow_state, 24);
   if (state === "past") return "LIVED DATE";
   if (state === "live") return "DATE IN PROGRESS";
-  if (state === "planned" || Boolean(item.planned_for)) return "UPCOMING DATE";
   if (state === "idea") return "DATE IDEA — NOT YET LIVED";
+  if (state === "planned" || Boolean(item.planned_for)) return "UPCOMING DATE";
   if (item.event_at) return "DATE STARTED — COMPLETION NOT CONFIRMED";
   return "DATE IDEA — NOT YET LIVED";
 }
@@ -73,7 +73,11 @@ function describe(item: DiarioWorldContextItem): string | null {
   if (kind === "place") {
     const status = text(data.placeStatus, 24);
     const neighborhood = text(data.neighborhood, 80);
-    const label = status === "visited" ? "VISITED PLACE" : "SAVED PLACE — NOT YET VISITED";
+    const label = status === "visited"
+      ? "VISITED PLACE"
+      : status === "saved"
+        ? "SAVED PLACE — NOT YET VISITED"
+        : "PLACE — VISIT STATUS UNKNOWN";
     if (neighborhood) details.push("neighborhood: " + neighborhood);
     const note = text(item.body, 180);
     if (note) details.push(note);
