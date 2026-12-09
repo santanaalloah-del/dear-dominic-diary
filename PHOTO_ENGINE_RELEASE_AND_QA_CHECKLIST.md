@@ -1,4 +1,10 @@
-# Dear Dominic Diary — Photo Engine & Little Moments release ledger
+# RETIRED — Dear Dominic Diary Photo Engine & Little Moments release ledger
+
+> **Retired on 2026-12-09 at the user's request.** Photo generation, paid image-provider dispatch, and spontaneous photo suggestions have been removed from the active app. This file is retained only as historical QA context. Do not restore the generator, schedule image jobs, reserve image credits, or interpret the old release checklist as current implementation instructions. Existing Gallery media and visual references remain untouched.
+
+---
+
+# Historical Photo Engine & Little Moments release ledger
 
 **Last consolidated:** 2026-10-09, after Alloah's review of the solo couch result.
 **Primary rule:** This is a GLOBAL quality requirement for *all* photos — couples, solo, kitchen, bedroom, living room, outdoor, selfies, memories and spontaneous moments — not a one-off prompt fix.
