@@ -205,6 +205,30 @@ export async function getConnectedDiaryRelations({
     );
 }
 
+export async function getConnectedDiaryPhotos({
+  userId,
+  dateId,
+}: {
+  userId: string;
+  dateId: string;
+}): Promise<ConnectedDiaryView[]> {
+  const { data, error } = await db
+    .from("diario_links")
+    .select("target_item_id")
+    .eq("user_id", userId)
+    .eq("source_item_id", dateId)
+    .eq("relation", "has_photo");
+
+  if (error) throw error;
+
+  const ids = (data ?? [])
+    .map((row: { target_item_id?: unknown }) => row.target_item_id)
+    .filter((id: unknown): id is string => typeof id === "string");
+
+  const items = await loadItemsByIds({ userId, ids });
+  return hydrateDiaryItems(items.filter((item) => item.kind === "photo"));
+}
+
 export async function getMemoryConnectedItems({
   userId,
   memoryId,
