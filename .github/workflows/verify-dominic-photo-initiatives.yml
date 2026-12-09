@@ -9,6 +9,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-photo-workflow-20261209
+      - feat/phase6-date-photo-continuity-20261209
   pull_request:
     branches:
       - main
@@ -18,6 +19,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-photo-workflow-20261209
+      - feat/phase6-date-photo-continuity-20261209
   workflow_dispatch:
 
 jobs:
@@ -114,5 +116,7 @@ jobs:
         run: bun test tests/photo-engine-contrast.test.ts
       - name: Verify zero-credit ChatGPT Photo Engine handoff
         run: bun test tests/photo-engine-chatgpt-handoff.test.ts
+      - name: Verify Date-to-Photo Engine context and connected records
+        run: bun test tests/photo-engine-date-context.test.ts
       - name: Build
         run: bun run build
