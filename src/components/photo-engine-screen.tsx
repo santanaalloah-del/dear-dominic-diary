@@ -1,4 +1,6 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
+import { linkGeneratedPhotoContext, generatedPhotoContextData } from "@/lib/photo-diary-connections";
+import { clearPhotoEngineDraft, readPhotoEngineDraft } from "@/lib/photo-engine-draft";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { PhotoIdentityFeedback } from "@/components/photo-identity-feedback";
 import { PhotoQualityFeedback } from "@/components/photo-quality-feedback";
@@ -38,7 +40,6 @@ import {
   createPhotoGenerationRequest,
   getAntiRepetitionSnapshot,
   getPhotoReferenceBundle,
-  linkPhotoToItem,
   saveGeneratedPhoto,
   updatePhotoRequest,
   type PhotoCloseness,
@@ -50,20 +51,6 @@ import {
   type PhotoSubject,
 } from "@/lib/photo-engine";
 import "./photo-engine.css";
-
-const PHOTO_DRAFT_KEY = "diario-photo-engine-draft-v1";
-
-type PhotoEngineDraft = {
-  mode?: PhotoGenerationMode;
-  subjectType?: PhotoSubject;
-  scene?: string;
-  mood?: string;
-  photoStyle?: PhotoStyle;
-  spontaneousIdeaId?: string;
-  conversationSummary?: string;
-  sourceContext?: PhotoSourceContext;
-  memoryId?: string;
-};
 
 type ModeOption = {
   id: PhotoGenerationMode;
@@ -193,17 +180,6 @@ const closenessOptions: Array<{ id: PhotoCloseness; label: string }> = [
   { id: "intimate", label: "Intimate-soft" },
 ];
 
-function readDraft(): PhotoEngineDraft | null {
-  if (typeof window === "undefined") return null;
-
-  try {
-    const raw = window.localStorage.getItem(PHOTO_DRAFT_KEY);
-    return raw ? (JSON.parse(raw) as PhotoEngineDraft) : null;
-  } catch {
-    return null;
-  }
-}
-
 function modeSource(mode: PhotoGenerationMode): PhotoSourceContext {
   if (mode === "chat_context" || mode === "chat_photo") return "chat";
   if (mode === "memory") return "memory";
@@ -261,6 +237,10 @@ export function PhotoEngineScreen() {
   const [sourceContextOverride, setSourceContextOverride] =
     useState<PhotoSourceContext | null>(null);
   const [memoryId, setMemoryId] = useState<string | null>(null);
+  const [dateId, setDateId] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [worldPlaceId, setWorldPlaceId] = useState<string | null>(null);
+  const [worldNeighborhood, setWorldNeighborhood] = useState<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -281,7 +261,7 @@ export function PhotoEngineScreen() {
   const chatGPTFileInputRef = useRef<HTMLInputElement | null>(null);
   const currentAuditSignature = JSON.stringify([
     mode, subjectType, scene, mood, photoStyle, framing, closeness, useCurrentLook,
-    conversationSummary, sourceContextOverride, memoryId, time.mood
+    conversationSummary, sourceContextOverride, memoryId, dateId, placeId, worldPlaceId, worldNeighborhood, time.mood
   ]);
   const activeRequestIds = useRef(new Set<string>());
   const savedPhotoUrlCache = useRef(new Map<string, { url: string; validUntil: number }>());
@@ -293,7 +273,7 @@ export function PhotoEngineScreen() {
   }, []);
 
   useEffect(() => {
-    const draft = readDraft();
+    const draft = readPhotoEngineDraft();
     if (!draft) return;
 
     if (draft.mode) setMode(draft.mode);
@@ -308,11 +288,13 @@ export function PhotoEngineScreen() {
     if (draft.sourceContext) {
       setSourceContextOverride(draft.sourceContext);
     }
-    if (draft.memoryId) {
-      setMemoryId(draft.memoryId);
-    }
+    if (draft.memoryId) setMemoryId(draft.memoryId);
+    if (draft.dateId) setDateId(draft.dateId);
+    if (draft.placeId) setPlaceId(draft.placeId);
+    if (draft.worldPlaceId) setWorldPlaceId(draft.worldPlaceId);
+    if (draft.worldNeighborhood) setWorldNeighborhood(draft.worldNeighborhood);
 
-    window.localStorage.removeItem(PHOTO_DRAFT_KEY);
+    clearPhotoEngineDraft();
   }, []);
 
   const selectedMode = useMemo(
@@ -520,6 +502,10 @@ export function PhotoEngineScreen() {
           requestedFrom: spontaneousIdeaId ? "dominic-spontaneous-initiative" : "photo-engine-screen",
           ...(spontaneousIdeaId ? { spontaneousPhotoIdeaId: spontaneousIdeaId, initiatedBy: "dominic" } : {}),
           defaultCameraLanguage: "natural imperfect phone photo",
+          ...(dateId ? { dateId } : {}),
+          ...(placeId ? { placeId } : {}),
+          ...(worldPlaceId ? { worldPlaceId } : {}),
+          ...(worldNeighborhood ? { worldNeighborhood } : {}),
           ...(framing === "automatic" ? {} : { framingOverride: framing }),
           // Carry EXACTLY the camera plan shown in the free preflight.
           // That audit has a different temporary request ID and no persisted
@@ -942,12 +928,21 @@ export function PhotoEngineScreen() {
         title: request.mode === "memory" ? "Memory photo" : "Photo created with ChatGPT",
         feature,
         extraData: {
+          ...generatedPhotoContextData(request),
           provider: "chatgpt_manual",
           external_provider: "chatgpt_manual",
           final_prompt: request.final_prompt,
           reference_roles: custom.chatgpt_reference_roles ?? [],
         },
       });
+      await linkGeneratedPhotoContext({
+        userId: session.user.id,
+        photoId: saved.item.id,
+        request,
+      });
+      if (request.source_context === "chat") {
+        window.dispatchEvent(new Event("diario-generated-chat-photo"));
+      }
       const completedRequest = {
         ...request,
         status: "completed" as const,
@@ -1210,6 +1205,7 @@ export function PhotoEngineScreen() {
                 : "Photo",
         feature: item.preview.feature,
         extraData: {
+          ...generatedPhotoContextData(request),
           provider: item.preview.provider,
           provider_model: item.preview.model,
           kept_from_preview: true,
@@ -1217,18 +1213,11 @@ export function PhotoEngineScreen() {
         },
       });
 
-      const linkedMemoryId = request.context_snapshot?.memoryId;
-      if (typeof linkedMemoryId === "string" && linkedMemoryId) {
-        await linkPhotoToItem({
-          userId: session.user.id,
-          photoId: saved.item.id,
-          targetItemId: linkedMemoryId,
-          relation: "appears_in",
-          data: { source: "photo_engine" },
-        }).catch((linkError) => {
-          console.error("Could not link generated photo to memory:", linkError);
-        });
-      }
+      await linkGeneratedPhotoContext({
+        userId: session.user.id,
+        photoId: saved.item.id,
+        request,
+      });
 
       patchPreview(item.key, {
         status: "saved",
