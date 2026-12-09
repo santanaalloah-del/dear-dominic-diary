@@ -78,6 +78,7 @@ describe("same-completion follow-up integration", () => {
   const chat = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
   const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
   const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
+  const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url), "utf8");
 
   test("persists only a candidate drafted by the primary Chat completion", () => {
     expect(chat).toContain("extractProactiveFollowup(rawReply)");
@@ -98,6 +99,10 @@ describe("same-completion follow-up integration", () => {
     expect(dispatcher).toContain("x-push-dispatch-secret");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(brain).toContain("only_prepared_followups");
+    expect(dispatcher).toContain("only_scheduled_initiatives: true");
+    expect(scheduler).toContain("only_scheduled_initiatives: true");
+    expect(brain).toContain('eq("event_type", "conversation_opportunity")');
+    expect(brain).toContain('contains("context", { generated_by: "proactive-scheduler" })');
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
     expect(brain).toContain('event.context?.generated_by === "proactive-scheduler"');
     expect(brain).toContain("genericInitiativeFallback(String(event.id))");
