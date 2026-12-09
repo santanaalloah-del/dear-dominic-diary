@@ -1,5 +1,10 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, Music2, Sparkles } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import { usePrivateDiario } from "@/components/private-diario";
+import { getPlaces } from "@/lib/diario-world";
+import type { DiarioItem } from "@/lib/diario-world";
+import { getDateFlowState } from "@/lib/date-flow";
+import { getDates } from "@/lib/diario-world";
 import type { TimeMoodState } from "@/lib/time-mood";
 
 type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
@@ -13,7 +18,36 @@ const objects = [
 ];
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
+  const { session } = usePrivateDiario();
+  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, nextDate: null });
+  const [snapshotLoading, setSnapshotLoading] = useState(true);
   const light = time.homeLight;
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getDates(session.user.id), getPlaces(session.user.id)])
+      .then(([dates, places]) => {
+        if (!active) return;
+        const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
+        const nextDate = [...activeDates].sort((a, b) => {
+          const aTime = new Date(a.planned_for ?? a.created_at).getTime();
+          const bTime = new Date(b.planned_for ?? b.created_at).getTime();
+          return aTime - bTime;
+        })[0] ?? null;
+        setWorldSnapshot({
+          activeDates: activeDates.length,
+          savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
+          nextDate,
+        });
+      })
+      .catch((error) => {
+        console.warn("Home snapshot could not be loaded:", error);
+      })
+      .finally(() => {
+        if (active) setSnapshotLoading(false);
+      });
+    return () => { active = false; };
+  }, [session.user.id]);
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": light.naturalLight,
@@ -57,6 +91,22 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
               <span><strong>{title}</strong><small>{note}</small></span><ArrowUpRight size={15} />
             </button>
           ))}
+        </div>
+      </section>
+
+      <section className="home-world-snapshot" aria-label="Our world right now">
+        <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
+        <div className="home-snapshot-grid">
+          <button type="button" onClick={() => onOpen("dates")}>
+            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.activeDates}</span>
+            <span><strong>Dates in the making</strong><small>{worldSnapshot.nextDate?.title ?? "Room for a new plan"}</small></span>
+            <ArrowUpRight size={15} />
+          </button>
+          <button type="button" onClick={() => onOpen("world")}>
+            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.savedPlaces}</span>
+            <span><strong>Places we kept</strong><small>Little corners to return to</small></span>
+            <ArrowUpRight size={15} />
+          </button>
         </div>
       </section>
 
