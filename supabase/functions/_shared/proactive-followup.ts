@@ -8,7 +8,7 @@ export function extractProactiveFollowup(reply: string): {
   cleanReply: string;
   candidate: ProactiveFollowupCandidate | null;
 } {
-  const pattern = /<PROACTIVE_FOLLOWUP>([\\s\\S]*?)<\\/PROACTIVE_FOLLOWUP>/i;
+  const pattern = /<PROACTIVE_FOLLOWUP>([\s\S]*?)<\/PROACTIVE_FOLLOWUP>/i;
   const match = reply.match(pattern);
   if (!match) return { cleanReply: reply.trim(), candidate: null };
 
