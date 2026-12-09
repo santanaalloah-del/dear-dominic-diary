@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Clock3, Sparkles } from "lucide-react";
 import type { DiarioItem } from "@/lib/diario-world";
-import { getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
+import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "@/lib/date-scene";
 import { recordDateSceneMoment } from "@/lib/date-flow";
 import "./date-scene-experience.css";
 
@@ -20,7 +20,8 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
   const worldPlaceId = typeof date.data?.world_place_id === "string" ? date.data.world_place_id : null;
   const options = useMemo(() => getDateSceneOptions(worldPlaceId), [worldPlaceId]);
   const moments = readDateSceneMoments(date.data?.scene_moments);
-  const selectedOption = options.find((option) => option.id === selectedOptionId) ?? null;
+  const progress = getDateSceneProgress(worldPlaceId, moments);
+  const selectedOption = progress.remaining.find((option) => option.id === selectedOptionId) ?? null;
 
   async function makeMoment() {
     if (!selectedOption || saving || readOnly) return;
@@ -31,7 +32,6 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
         userId,
         dateId: date.id,
         optionId: selectedOption.id,
-        title: selectedOption.title,
         note,
       });
       onDateUpdated(updated);
@@ -39,7 +39,9 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
       setNote("");
     } catch (saveError) {
       console.error("Could not save Date scene moment:", saveError);
-      setError("This moment couldn't be saved. Your Date is still here — please try again.");
+      setError(saveError instanceof Error && saveError.message.includes("changed")
+        ? "This Date changed in another window. Refresh it to see the latest moments."
+        : "This moment couldn't be saved. Your Date is still here — please try again.");
     } finally {
       setSaving(false);
     }
@@ -49,9 +51,21 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
     <section className="date-scene-experience" aria-label="Date activities">
       <div className="date-scene-heading">
         <span className="date-scene-eyebrow"><Sparkles size={13} /> A MOMENT TOGETHER</span>
-        <h3>{readOnly ? "The moments you kept" : "What shall we do together?"}</h3>
-        <p>{readOnly ? "The little moments that became part of this Date." : "Choose a small moment. It will be saved to this Date, not just shown on screen."}</p>
+        <h3>{readOnly ? "The moments you kept" : progress.isComplete ? "A Date full of little memories" : "What shall we do together?"}</h3>
+        <p>{readOnly ? "The little moments that became part of this Date." : progress.isComplete ? progress.closingLine : "Choose a small moment. Each activity can become one saved part of your Date."}</p>
       </div>
+
+      {!readOnly && (
+        <div className="date-scene-progress" aria-label={`${progress.completed} of ${progress.total} moments saved`}>
+          <div className="date-scene-progress-copy">
+            <span>{progress.chapterTitle}</span>
+            <strong>{progress.completed}/{progress.total}</strong>
+          </div>
+          <div className="date-scene-progress-track">
+            <span style={{ width: `${progress.total ? (progress.completed / progress.total) * 100 : 0}%` }} />
+          </div>
+        </div>
+      )}
 
       {moments.length > 0 && (
         <div className="date-scene-memory-list">
@@ -68,10 +82,10 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
         </div>
       )}
 
-      {!readOnly && (
+      {!readOnly && !progress.isComplete && (
         <>
           <div className="date-scene-options">
-            {options.map((option) => (
+            {progress.remaining.map((option) => (
               <button
                 type="button"
                 key={option.id}
