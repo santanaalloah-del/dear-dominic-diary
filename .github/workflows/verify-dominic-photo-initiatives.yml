@@ -95,5 +95,7 @@ jobs:
         run: bun test tests/diario-world-context.test.ts
       - name: Verify deterministic world-action cost gate
         run: bun test tests/dominic-action-prefilter.test.ts
+      - name: Verify letter inbox delivery states
+        run: bun test tests/letter-inbox.test.ts
       - name: Build
         run: bun run build
