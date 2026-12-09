@@ -19,6 +19,8 @@ describe("Dominic-only photo generation retirement", () => {
     expect(guard).toBeLessThan(api.indexOf('reserve_ai_budget'));
     expect(api).toContain("Photo generation of Dominic is disabled");
     expect(api).toContain("Alloah-only photos remain available.");
+    expect(api).toContain("explicitlyIncludesDominic");
+    expect(api).toContain("DOMINIC EXCLUSION");
   });
 
   test("Photo Engine remains in the app and only offers Alloah", () => {
