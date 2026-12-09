@@ -40,7 +40,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { DiarioChat } from "@/components/diario-chat";
 import { PrivateDiario, usePrivateDiario } from "@/components/private-diario";
 import { VisualReferencesScreen } from "@/components/visual-references-screen";
-import { PhotoEngineScreen } from "@/components/photo-engine-screen";
 import { WardrobeExperienceScreen } from "@/components/wardrobe-screen";
 import { ConnectedMemoriesScreen } from "@/components/connected-memories-screen";
 import { ConnectedCalendarScreen } from "@/components/connected-calendar-screen";
@@ -170,7 +169,6 @@ type Screen =
   | "places"
   | "keepsakes"
   | "wardrobe"
-  | "photo-engine"
 | "references"
 | "night"
   | "settings";
@@ -606,7 +604,6 @@ function DiarioApp() {
             <WardrobeExperienceScreen />
           )}
 
-          {screen === "photo-engine" && <PhotoEngineScreen />}
 
           {screen ===
             "references" && (
@@ -658,7 +655,6 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const entries: { name: string; note: string; target: Screen; icon: ReactNode; kind: string }[] = [
     { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart />, kind: "note" },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon />, kind: "photo" },
-    { name: "Photo Engine", note: "Alloah-only photos", target: "photo-engine", icon: <ImageIcon />, kind: "film" },
     { name: "References", note: "faces, poses, places & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail />, kind: "envelope" },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon />, kind: "calendar" },
@@ -5825,19 +5821,6 @@ function KeepsakesScreen() {
   const [keepsakeMediaById, setKeepsakeMediaById] =
     useState<Record<string, string>>({});
 
-  const [
-    keepsakeVisualBusy,
-    setKeepsakeVisualBusy,
-  ] = useState<Record<string, boolean>>({});
-
-  const keepsakeVisualInFlight =
-    useRef(new Set<string>());
-
-  const keepsakeVisualFailed =
-    useRef(new Set<string>());
-
-
-
   const [editTitle, setEditTitle] =
     useState("");
 
@@ -6047,146 +6030,6 @@ function KeepsakesScreen() {
       active = false;
     };
   }, [keepsakes]);
-
-  useEffect(() => {
-    const next = keepsakes.find(
-      (item) =>
-        item.title?.trim() &&
-        !(
-          typeof item.data
-            ?.storage_path ===
-          "string"
-        ) &&
-        !keepsakeVisualInFlight.current.has(
-          item.id
-        ) &&
-        !keepsakeVisualFailed.current.has(
-          item.id
-        )
-    );
-
-    if (!next) {
-      return;
-    }
-
-    keepsakeVisualInFlight.current.add(
-      next.id
-    );
-
-    setKeepsakeVisualBusy(
-      (current) => ({
-        ...current,
-        [next.id]:
-          true,
-      })
-    );
-
-    const type =
-      typeof next.data
-        ?.keepsakeType ===
-      "string"
-        ? next.data
-            .keepsakeType
-        : "object";
-
-    const origin =
-      typeof next.data
-        ?.origin ===
-      "string"
-        ? next.data
-            .origin
-        : null;
-
-    void import(
-      "@/lib/object-visual"
-    )
-      .then(
-        ({
-          generateObjectVisual,
-        }) =>
-          generateObjectVisual({
-            userId:
-              session.user.id,
-            name:
-              next.title ??
-              "Keepsake",
-            kind:
-              type,
-            description:
-              next.body,
-            placeName:
-              origin,
-          })
-      )
-      .then(
-        async (
-          generated
-        ) => {
-          const {
-            setKeepsakeGeneratedVisual,
-          } = await import(
-            "@/lib/keepsake-flow"
-          );
-
-          const updated =
-            await setKeepsakeGeneratedVisual({
-              userId:
-                session.user.id,
-              keepsake:
-                next,
-              storageBucket:
-                generated.storageBucket,
-              storagePath:
-                generated.storagePath,
-              provider:
-                generated.provider,
-              model:
-                generated.model,
-            });
-
-          setKeepsakeMediaById(
-            (current) => ({
-              ...current,
-              [next.id]:
-                generated.url,
-            })
-          );
-
-          replaceKeepsake(
-            updated
-          );
-        }
-      )
-      .catch(
-        (visualError) => {
-          console.error(
-            "Could not make automatic Keepsake visual:",
-            visualError
-          );
-
-          keepsakeVisualFailed.current.add(
-            next.id
-          );
-        }
-      )
-      .finally(() => {
-        keepsakeVisualInFlight.current.delete(
-          next.id
-        );
-
-        setKeepsakeVisualBusy(
-          (current) => ({
-            ...current,
-            [next.id]:
-              false,
-          })
-        );
-      });
-  }, [
-    keepsakes,
-    session.user.id,
-  ]);
-
 
   useEffect(() => {
     if (!editKeepsakeImageFile) {
@@ -6779,7 +6622,7 @@ const openConnectionManager =
                         Replace the visual
                       </strong>
                       <small>
-                        optional · keep the generated one or use your real photo
+                        optional · keep the current image or use your real photo
                       </small>
                     </>
                   )}
@@ -7399,7 +7242,7 @@ const openConnectionManager =
                   </strong>
 
                   <small>
-                    optional · otherwise Diário makes the object visual automatically
+                    optional · you can keep this keepsake without a photo
                   </small>
                 </>
               )}
@@ -7783,11 +7626,7 @@ const openConnectionManager =
                           item.id
                         ]
                           ? "keepsake-index-visual has-image"
-                          : keepsakeVisualBusy[
-                                item.id
-                              ]
-                            ? "keepsake-index-visual generating"
-                            : "keepsake-index-visual"
+                          : "keepsake-index-visual"
                       }
                       aria-hidden="true"
                     >
@@ -7808,14 +7647,6 @@ const openConnectionManager =
                             size={21}
                             strokeWidth={1.2}
                           />
-
-                          {keepsakeVisualBusy[
-                            item.id
-                          ] && (
-                            <small>
-                              developing…
-                            </small>
-                          )}
                         </>
                       )}
                     </div>
