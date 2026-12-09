@@ -25,4 +25,17 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
    expect(s).not.toContain('throw livedEventError;');
    expect(s).not.toContain('throw conversationUpdateError;');
  });
+ test("grounds proactive messages in saved music and recorded life events without inventing current activity",()=>{
+   expect(s).toContain('.from("diario_items")');
+   expect(s).toContain('.eq("kind", "song")');
+   expect(s).toContain('.from("lived_events")');
+   expect(s).toContain("DOMINIC'S SAVED MUSIC");
+   expect(s).toContain("RECENT RECORDED LIFE EVENTS");
+   expect(s).toContain("never claim an old event is happening now");
+   expect(s).toContain("Do not invent studio sessions, rehearsals, friends, work shifts, or completed activities");
+ });
+ test("keeps the continuity enrichment read-only and independent of the disabled life loop",()=>{
+   expect(s).toContain("These reads do not invoke an AI model.");
+   expect(s).not.toContain("dominic-life-loop");
+ });
 });
