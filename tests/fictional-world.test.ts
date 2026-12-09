@@ -52,6 +52,9 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(homeSource).toContain("time.homeLight");
     expect(worldSource).toContain("createContextualDate");
     expect(worldSource).toContain("worldPlaceId: place.id");
+    expect(worldSource).toContain('onOpen("dates", linkedDate.id)');
+    expect(datesScreenSource).toContain("initialDateId");
+    expect(datesScreenSource).toContain("handledInitialDateId");
     expect(datesScreenSource).toContain("selectedDate.data?.world_place_id");
     expect(datesScreenSource).toContain("date-world-origin");
   });
