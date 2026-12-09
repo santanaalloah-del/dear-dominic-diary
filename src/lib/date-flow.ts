@@ -8,6 +8,7 @@ import {
 } from "@/lib/diario-world";
 
 import { isPendingDominicInvitation, pendingInvitationHasAgreedDetails } from "@/lib/date-invitation-guard";
+import { getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
 
 const db =
   supabase as any;
@@ -743,6 +744,62 @@ export async function saveDateLiveNote({
   }
 
   return data as DiarioItem;
+}
+
+
+export async function recordDateSceneMoment({
+  userId,
+  dateId,
+  optionId,
+  note,
+}: {
+  userId: string;
+  dateId: string;
+  optionId: string;
+  note?: string;
+}): Promise<DiarioItem> {
+  const current = await getDateItem({ userId, dateId });
+  if (getDateFlowState(current) !== "live" || current.status !== "active") {
+    throw new Error("Only an active Date can receive a new scene moment.");
+  }
+
+  const worldPlaceId = typeof current.data?.world_place_id === "string" ? current.data.world_place_id : null;
+  const option = getDateSceneOptions(worldPlaceId).find((entry) => entry.id === cleanString(optionId));
+  if (!option) throw new Error("That activity is not part of this Date.");
+
+  const existing = readDateSceneMoments(current.data?.scene_moments);
+  if (existing.some((moment) => moment.optionId === option.id)) {
+    throw new Error("That activity has already been saved.");
+  }
+
+  const moment = {
+    id: crypto.randomUUID(),
+    optionId: option.id,
+    title: option.title,
+    note: cleanString(note).slice(0, 500) || null,
+    happenedAt: new Date().toISOString(),
+  };
+
+  const { data, error } = await db
+    .from("diario_items")
+    .update({
+      data: {
+        ...(current.data ?? {}),
+        scene_moments: [...existing, moment],
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", dateId)
+    .eq("kind", "date")
+    .eq("status", "active")
+    .eq("updated_at", current.updated_at)
+    .select("*");
+
+  if (error) throw error;
+  if (!data || data.length !== 1) {
+    throw new Error("This Date changed while saving. Refresh and try again.");
+  }
+  return data[0] as DiarioItem;
 }
 
 export async function finishDate({
