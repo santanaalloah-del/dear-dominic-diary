@@ -585,11 +585,15 @@ function purchaseKindIcon(
 
 export function DatesExperienceScreen({
   onOpen,
+  initialDateId,
+  onInitialDateHandled,
 }: {
   onOpen?: (
     screen:
       DateOpenScreen
   ) => void;
+  initialDateId?: string | null;
+  onInitialDateHandled?: () => void;
 }) {
   const {
     session,
@@ -936,6 +940,26 @@ export function DatesExperienceScreen({
   }, [
     session.user.id,
   ]);
+
+  useEffect(() => {
+    if (!initialDateId || loading || handledInitialDateId.current === initialDateId) {
+      return;
+    }
+
+    const targetDate = dates.find((date) => date.id === initialDateId);
+    handledInitialDateId.current = initialDateId;
+
+    if (!targetDate) {
+      setError("The Date idea was created, but it could not be reopened. You can find it in Ideas.");
+      onInitialDateHandled?.();
+      return;
+    }
+
+    const state = getDateFlowState(targetDate);
+    setView(state === "past" ? "past" : state === "idea" ? "ideas" : "upcoming");
+    setSelectedDateId(targetDate.id);
+    onInitialDateHandled?.();
+  }, [initialDateId, loading, dates, onInitialDateHandled]);
 
   useEffect(() => {
   const returnDateId =
