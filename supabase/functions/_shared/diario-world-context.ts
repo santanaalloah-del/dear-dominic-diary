@@ -32,9 +32,28 @@ function dateState(item: DiarioWorldContextItem, data: Record<string, unknown>):
 function describe(item: DiarioWorldContextItem): string | null {
   const kind = text(item.kind, 32);
   const title = text(item.title, 120);
-  if (!title) return null;
   const data = record(item.data);
   const details: string[] = [];
+
+  if (kind === "diary") {
+    // Alloah's Diary is private; only Dominic's own pages belong in his context.
+    if (text(item.owner, 24) !== "dominic") return null;
+    const body = text(item.body, 420);
+    if (!body) return null;
+    const localDate = text(data.local_date, 24);
+    const entryCount = typeof data.entry_count === "number" && Number.isFinite(data.entry_count)
+      ? Math.max(1, Math.floor(data.entry_count))
+      : 1;
+    const details = [
+      localDate ? "local day: " + localDate : "",
+      "entries on page: " + entryCount,
+    ].filter(Boolean);
+    return "[DOMINIC'S OWN DIARY PAGE — PRIVATE WRITING]" +
+      (details.length ? " (" + details.join("; ") + ")" : "") +
+      " — " + body;
+  }
+
+  if (!title) return null;
 
   if (kind === "date") {
     const place = text(data.place, 100);
