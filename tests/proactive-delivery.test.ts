@@ -78,6 +78,7 @@ describe("proactive AI spend is tied to a deliverable chat initiative", () => {
    expect(brain).toContain("genericInitiativeFallback(String(event.id))");
    expect(brain).toContain("decision: \"send\"");
    expect(brain).toContain("prequalified_generic_initiative");
+   expect(brain).toContain("Your job in this case is to WRITE the message");
  });
  test("retains the three paid generic initiative ceiling",()=>{
    expect(brain).toContain("proactivePaidToday >= 3");
