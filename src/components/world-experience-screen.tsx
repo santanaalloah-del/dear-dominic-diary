@@ -11,7 +11,7 @@ const categoryIcons: Record<string, typeof Coffee> = {
   "Music studio": Music2, "Music venue": Music2, "Garden": Trees, "Waterfront": Waves,
 };
 
-export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination) => void }) {
+export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination, initialDateId?: string) => void }) {
   const { session } = usePrivateDiario();
   const [districtId, setDistrictId] = useState<WorldDistrictId>("residential");
   const [selectedPlaceId, setSelectedPlaceId] = useState(WORLD_PLACES[0].id);
@@ -72,14 +72,12 @@ export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination
     try {
       const dates = await getDates(session.user.id);
       const existingIdea = dates.find((date) => date.data?.world_place_id === place.id && (date.data?.flow_state === "idea" || date.data?.flow_state === "planned"));
-      if (!existingIdea) {
-        await createContextualDate({
-          userId: session.user.id, title: "An idea for " + place.name, place: place.name,
-          note: "A date idea in " + district.name + ".",
-          itinerary: place.activities.join(" · "), worldPlaceId: place.id, worldNeighborhood: district.name,
-        });
-      }
-      onOpen("dates");
+      const linkedDate = existingIdea ?? await createContextualDate({
+        userId: session.user.id, title: "An idea for " + place.name, place: place.name,
+        note: "A date idea in " + district.name + ".",
+        itinerary: place.activities.join(" · "), worldPlaceId: place.id, worldNeighborhood: district.name,
+      });
+      onOpen("dates", linkedDate.id);
     } catch (dateError) {
       console.error("Could not create a Date idea from the world:", dateError);
       setError("The date idea could not be added. Nothing was marked as confirmed or lived.");
