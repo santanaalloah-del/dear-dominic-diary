@@ -20,6 +20,11 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("I miss going out", ["We should go to the cinema on Friday."])).toBe(true);
   });
 
+  test("detects an actual Dominic diary-page action without opening the gate for casual mentions", () => {
+    expect(shouldInterpretDominicActions("what did you write today?", ["I wrote a page in my diary about the song we made."])).toBe(true);
+    expect(shouldInterpretDominicActions("do you keep a diary?", ["Sometimes, but I haven't written in it today."])).toBe(false);
+  });
+
   test("keeps concrete scene-location changes eligible", () => {
     expect(shouldInterpretDominicActions("I'm going to make tea", ["*heads to the kitchen*"])).toBe(true);
     expect(shouldInterpretDominicActions("vou sair", ["Vou pegar minha jaqueta."])).toBe(true);
