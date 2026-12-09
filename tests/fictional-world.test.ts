@@ -48,7 +48,8 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(routeSource).toContain("loaded.filter((place) => !place.data?.world?.catalogId)");
     expect(routeSource).toContain('useState<Screen>("home")');
     expect(routeSource).toContain('<HomeExperienceScreen time={time} onOpen={openScreen} />');
-    expect(routeSource).toContain('<WorldExperienceScreen onOpen={openScreen} />');
+    expect(routeSource).toContain("<WorldExperienceScreen");
+    expect(routeSource).toContain("initialPlaceId={worldPlaceToOpen}");
     expect(homeSource).toContain("time.homeLight");
     expect(homeSource).toContain("getDates(session.user.id)");
     expect(homeSource).toContain("getPlaces(session.user.id)");
