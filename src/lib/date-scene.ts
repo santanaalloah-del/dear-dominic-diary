@@ -15,7 +15,16 @@ export type DateSceneMoment = {
   happenedAt: string;
 };
 
-const GENERIC_ACTIVITIES = [
+export type DateSceneProgress = {
+  total: number;
+  completed: number;
+  remaining: DateSceneOption[];
+  isComplete: boolean;
+  chapterTitle: string;
+  closingLine: string;
+};
+
+const GENERIC_ACTIVITIES: DateSceneOption[] = [
   { id: "arrive-together", title: "Take a moment to arrive", description: "Settle into the place and notice the little details around you.", beat: "You both take a breath, let the day fall away, and find your rhythm together." },
   { id: "share-something", title: "Share something", description: "Choose a drink, a snack, or a small thing to enjoy together.", beat: "A small shared ritual makes the moment feel like yours." },
   { id: "wander-a-little", title: "Wander without a plan", description: "Follow whatever catches your attention.", beat: "The plan can wait. The best part is seeing where the two of you end up." },
@@ -38,11 +47,37 @@ export function getDateSceneOptions(worldPlaceId?: string | null): DateSceneOpti
 
 export function readDateSceneMoments(value: unknown): DateSceneMoment[] {
   if (!Array.isArray(value)) return [];
-  return value.filter((entry): entry is DateSceneMoment =>
-    Boolean(entry) &&
-    typeof entry === "object" &&
-    typeof (entry as DateSceneMoment).id === "string" &&
-    typeof (entry as DateSceneMoment).title === "string" &&
-    typeof (entry as DateSceneMoment).happenedAt === "string"
-  );
+  return value.filter((entry): entry is DateSceneMoment => {
+    if (!entry || typeof entry !== "object") return false;
+    const moment = entry as Partial<DateSceneMoment>;
+    return typeof moment.id === "string" &&
+      typeof moment.optionId === "string" &&
+      typeof moment.title === "string" &&
+      (moment.note === null || typeof moment.note === "string") &&
+      typeof moment.happenedAt === "string" &&
+      !Number.isNaN(new Date(moment.happenedAt).getTime());
+  });
+}
+
+export function getDateSceneProgress(
+  worldPlaceId: string | null | undefined,
+  moments: DateSceneMoment[],
+): DateSceneProgress {
+  const options = getDateSceneOptions(worldPlaceId);
+  const completedIds = new Set(moments.map((moment) => moment.optionId));
+  const remaining = options.filter((option) => !completedIds.has(option.id));
+  const completed = options.length - remaining.length;
+  const chapterTitle = completed === 0
+    ? "The beginning of your time together"
+    : completed === 1
+      ? "Finding your rhythm"
+      : "Little moments becoming memories";
+  return {
+    total: options.length,
+    completed,
+    remaining,
+    isComplete: remaining.length === 0,
+    chapterTitle,
+    closingLine: "You made time for all the little things this Date had to offer. The moments you kept are yours to revisit.",
+  };
 }
