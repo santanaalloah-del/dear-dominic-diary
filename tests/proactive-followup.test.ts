@@ -90,16 +90,17 @@ describe("same-completion follow-up integration", () => {
     expect(chat.slice(start, end)).not.toContain("paidFetch(");
   });
 
-  test("delivers candidates through the prepared-only no-AI brain mode", () => {
+  test("delivers prepared follow-ups and spontaneous initiatives without send/skip gates", () => {
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).toContain("/functions/v1/proactive-brain");
-    expect(brain).toContain("prepared_followup_deferred_during_quiet_hours");
-    expect(brain).toContain("prepared_followup_waiting_for_proactive_cooldown");
+    expect(brain).not.toContain("prepared_followup_deferred_during_quiet_hours");
+    expect(brain).not.toContain("prepared_followup_waiting_for_proactive_cooldown");
     expect(dispatcher).toContain("x-push-dispatch-secret");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(brain).toContain("only_prepared_followups");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
-    expect(dispatcher).not.toContain("openrouter.ai");
+    expect(brain).toContain('event.context?.generated_by === "proactive-scheduler"');
+    expect(brain).toContain("genericInitiativeFallback(String(event.id))");
     expect(dispatcher).not.toContain("openrouter.ai");
   });
 });
