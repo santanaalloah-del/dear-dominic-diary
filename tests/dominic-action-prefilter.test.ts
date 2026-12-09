@@ -29,6 +29,12 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("você é lindo", ["Eu te amo, meu bem."])).toBe(false);
   });
 
+  test("detects genuine relational repair without turning ordinary taste differences into conflicts", () => {
+    expect(shouldInterpretDominicActions("I was upset", ["I owe you an apology. I was wrong about that."])).toBe(true);
+    expect(shouldInterpretDominicActions("a gente conversou", ["Entendi porque isso te magoou e vou respeitar seu limite."])).toBe(true);
+    expect(shouldInterpretDominicActions("I don't like that shirt", ["Fair, I like this one better too."])).toBe(false);
+  });
+
   test("detects concrete actions in Dominic's reply", () => {
     expect(shouldInterpretDominicActions("olha isso", ["I left a note for you on the kitchen table."])).toBe(true);
     expect(shouldInterpretDominicActions("você chegou", ["Te trouxe flores."])).toBe(true);
