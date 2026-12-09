@@ -98,3 +98,9 @@
 .home-snapshot-grid button:nth-child(3){grid-column:1/-1}
 .home-snapshot-grid button.has-unread-letters{border-color:color-mix(in srgb,var(--interactive) 55%,var(--border));background:color-mix(in srgb,var(--accent-soft) 13%,var(--surface-raised))}
 @media(max-width:370px){.home-snapshot-grid button:nth-child(3){grid-column:auto}}
+
+/* A real shared song appears on Home only after Dominic's song record exists. */
+.home-song-note{display:grid;grid-template-columns:54px minmax(0,1fr) 32px;align-items:center;gap:12px;margin:18px 0;padding:13px;border:1px solid var(--border);border-radius:16px;background:var(--surface-raised)}
+.home-song-note-art{width:54px;height:54px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:var(--surface-deep);color:var(--interactive)}
+.home-song-note-art img{width:100%;height:100%;object-fit:cover}
+.home-song-note-copy{min-width:0}.home-song-note-copy strong,.home-song-note-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-song-note-copy strong{margin-top:4px;font:500 17px/1.15 var(--type-display);color:var(--text)}.home-song-note-copy small{margin-top:3px;color:var(--text-soft);font-size:11px}.home-song-note-copy p{margin:6px 0 0;color:var(--text-soft);font-size:11px;line-height:1.4}.home-song-note>button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--surface-deep);color:var(--interactive);cursor:pointer}
