@@ -5,8 +5,8 @@ import {
 } from "../src/lib/diary-entry";
 
 describe("Dominic's daily Diary writing", () => {
-  test("requires actual substantial text, not a promise or one-line reaction", () => {
-    expect(isMeaningfulDiaryEntry("I should write something in my diary later.")).toBe(true);
+  test("requires at least 40 characters of actual page text", () => {
+    expect(isMeaningfulDiaryEntry("Today I stayed late at the studio and finally understood how the chorus should sound.")).toBe(true);
     expect(isMeaningfulDiaryEntry("I miss you.")).toBe(false);
     expect(isMeaningfulDiaryEntry("")).toBe(false);
     expect(isMeaningfulDiaryEntry(null)).toBe(false);
