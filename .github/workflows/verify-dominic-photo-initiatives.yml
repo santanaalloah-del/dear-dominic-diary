@@ -11,6 +11,7 @@ on:
       - feat/phase5-integrated-diary-photo-20261209
       - feat/phase7-integrated-relational-continuity-20261209
       - feat/phase8-timeline-truthful-archive-20261209
+      - feat/phase9-world-place-lifecycle-20261209
   pull_request:
     branches:
       - main
@@ -21,6 +22,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-integrated-diary-photo-20261209
       - feat/phase7-integrated-relational-continuity-20261209
+      - feat/phase8-timeline-truthful-archive-20261209
   workflow_dispatch:
 
 jobs:
