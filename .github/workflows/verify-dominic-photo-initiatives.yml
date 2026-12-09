@@ -107,5 +107,7 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Dominic Diary page continuity
         run: bun test tests/dominic-diary.test.ts
+      - name: Verify open promise follow-through
+        run: bun test tests/pending-threads.test.ts
       - name: Build
         run: bun run build
