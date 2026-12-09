@@ -1,10 +1,10 @@
 const ACTION_VERBS = [
-  "write", "wrote", "written", "leave", "left", "send", "sent", "give", "gave",
+  "write", "wrote", "written", "writing", "leave", "left", "send", "sent", "give", "gave",
   "buy", "bought", "bring", "brought", "pick up", "picked up", "take", "took",
   "plan", "planned", "schedule", "scheduled", "book", "booked", "reserve", "reserved",
   "save", "saved", "keep", "kept", "add", "added", "create", "created",
   "invite", "invited", "order", "ordered", "make", "made",
-  "escrever", "escrevi", "escreve", "deixar", "deixei", "deixa", "mandar", "mandei",
+  "escrever", "escrevi", "escreve", "escrevendo", "deixar", "deixei", "deixa", "mandar", "mandei",
   "manda", "dar", "dei", "compra", "comprar", "comprei", "trazer", "trouxe",
   "buscar", "busquei", "levar", "levei", "planejar", "planejei", "marcar", "marquei",
   "reservar", "reservei", "salvar", "salvei", "guardar", "guardei",
@@ -13,7 +13,7 @@ const ACTION_VERBS = [
 ];
 
 const ACTION_OBJECTS = [
-  "letter", "note", "carta", "cartinha", "bilhete", "diary", "journal", "diario", "gift", "present", "presente",
+  "letter", "note", "carta", "cartinha", "bilhete", "diary page", "diary entry", "journal entry", "page in my diary", "page in my journal", "pagina do diario", "pagina no diario", "gift", "present", "presente",
   "flower", "flowers", "flores", "book", "livro", "ticket", "tickets", "ingresso",
   "date", "encontro", "coffee", "cafe", "dinner", "jantar", "movie", "cinema",
   "concert", "show", "walk", "passeio", "place", "lugar", "restaurant", "restaurante",
