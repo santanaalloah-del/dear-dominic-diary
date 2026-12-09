@@ -2,7 +2,15 @@ import { getCachedSignedUrl } from "@/lib/storage-url-cache";
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { PhotoIdentityFeedback } from "@/components/photo-identity-feedback";
 import { PhotoQualityFeedback } from "@/components/photo-quality-feedback";
-import { auditPhotoProviderReferences, preparePhotoPromptForChatGPT, type PhotoChatGPTPromptPackage, type PhotoReferenceAudit } from "@/lib/photo-provider";
+import {
+  auditPhotoProviderReferences,
+  dataUrlToBlob,
+  enqueuePhotoProviderJob,
+  preparePhotoPromptForChatGPT,
+  type PhotoChatGPTPromptPackage,
+  type PhotoProviderPreview,
+  type PhotoReferenceAudit,
+} from "@/lib/photo-provider";
 import {
   Camera,
   Check,
@@ -41,11 +49,6 @@ import {
   type PhotoStyle,
   type PhotoSubject,
 } from "@/lib/photo-engine";
-import {
-  dataUrlToBlob,
-  enqueuePhotoProviderJob,
-  type PhotoProviderPreview,
-} from "@/lib/photo-provider";
 import "./photo-engine.css";
 
 const PHOTO_DRAFT_KEY = "diario-photo-engine-draft-v1";
@@ -1413,7 +1416,7 @@ export function PhotoEngineScreen() {
                             {reference.url ? (
                               <a href={reference.url} target="_blank" rel="noreferrer">Open image</a>
                             ) : (
-                              <small>Included as context; open from the reference library if needed.</small>
+                              <small>Scene context is included in the prompt; attach an image only if you want one.</small>
                             )}
                           </li>
                         ))}
