@@ -723,6 +723,265 @@ export function PhotoEngineScreen() {
     return false;
   }
 
+  async function loadChatGPTReferenceLinks(request: PhotoGenerationRequest) {
+    const custom = request.context_snapshot?.custom &&
+      typeof request.context_snapshot.custom === "object" &&
+      !Array.isArray(request.context_snapshot.custom)
+      ? request.context_snapshot.custom as Record<string, unknown>
+      : {};
+    const roles = Array.isArray(custom.chatgpt_reference_roles)
+      ? custom.chatgpt_reference_roles as PhotoChatGPTPromptPackage["referenceRoles"]
+      : [];
+    const bundle = await getPhotoReferenceBundle({
+      userId: session.user.id,
+      subjectType: request.subject_type,
+      useCurrentLook: request.use_current_look,
+    });
+    const storedUrls = new Map(bundle.selected.map((item) => [item.reference.id, item.url]));
+    const wardrobeUrls = new Map(
+      wardrobeBoardPreviews.map((board) => [
+        "wardrobe-board-" + board.owner + "-" + board.part,
+        board.imageUrl,
+      ])
+    );
+    const links: ChatGPTReferenceLink[] = roles.map((role) => ({
+      id: role.id,
+      subject: role.subject,
+      title: role.title,
+      purposes: role.purposes,
+      referenceKind: role.referenceKind,
+      url: storedUrls.get(role.id) ?? wardrobeUrls.get(role.id) ?? null,
+    }));
+    setChatGPTReferencesByRequest((current) => ({
+      ...current,
+      [request.id]: links,
+    }));
+    return links;
+  }
+
+  async function prepareWithChatGPT() {
+    if (!session?.user?.id || chatGPTPreparing || creating) return;
+    if (mode === "request") {
+      if (!scene.trim()) {
+        setError("Describe the moment in Scene first. No credits used.");
+        return;
+      }
+      if (!referenceAudit || auditSignature !== currentAuditSignature) {
+        setError("Run Check photo references (free) for this exact scene before preparing the ChatGPT prompt. No credits used.");
+        return;
+      }
+      if (useCurrentLook) {
+        const owners = subjectType === "both" ? ["alloah", "dominic"]
+          : [subjectType === "me" ? "alloah" : "dominic"];
+        const missingOutfit = owners.some((owner) => {
+          const expected = referenceAudit.outfits[owner]?.imageCount ?? 0;
+          const displayed = wardrobeBoardPreviews.filter((board) => board.owner === owner).length;
+          return expected === 0 || displayed !== expected;
+        });
+        if (missingOutfit || wardrobePreviewNote) {
+          setError("Some Currently Wearing images are missing from the free preview. Check the outfit boards before preparing the ChatGPT prompt. No credits used.");
+          return;
+        }
+      }
+    }
+
+    setChatGPTPreparing(true);
+    setError(null);
+    let request: PhotoGenerationRequest | null = null;
+
+    try {
+      const dominicState = await loadDominicState(session.user.id).catch(() => null);
+      request = await buildRequest({ dominicState });
+      activeRequestIds.current.add(request.id);
+
+      const prepared: PhotoChatGPTPromptPackage = await preparePhotoPromptForChatGPT({
+        userId: session.user.id,
+        request,
+      });
+      if (!prepared.noCreditsUsed || !prepared.prompt.trim()) {
+        throw new Error("The prompt package was incomplete. No credits were used.");
+      }
+
+      const previousCustom = request.context_snapshot?.custom &&
+        typeof request.context_snapshot.custom === "object" &&
+        !Array.isArray(request.context_snapshot.custom)
+        ? request.context_snapshot.custom as Record<string, unknown>
+        : {};
+      const savedRequest = await updatePhotoRequest({
+        userId: session.user.id,
+        requestId: request.id,
+        values: {
+          status: "preparing",
+          provider: "chatgpt_manual",
+          provider_model: "ChatGPT · manual handoff",
+          final_prompt: prepared.prompt,
+          error_message: null,
+          context_snapshot: {
+            ...request.context_snapshot,
+            custom: {
+              ...previousCustom,
+              chatgpt_reference_roles: prepared.referenceRoles,
+              chatgpt_scene: prepared.scene,
+              chatgpt_feature: prepared.feature,
+              chatgpt_no_credits_used: true,
+            },
+          },
+        },
+      });
+
+      const item: PreviewState = {
+        key: previewKey(savedRequest),
+        request: savedRequest,
+        status: "external_ready",
+        preview: null,
+        error: null,
+        adjustOpen: false,
+        adjustText: "",
+        savedPhotoId: null,
+      };
+      setPreviews((current) => [
+        item,
+        ...current.filter((existing) => existing.request.id !== savedRequest.id),
+      ]);
+      setShowRecentPreviews(true);
+      await loadChatGPTReferenceLinks(savedRequest).catch((referenceError) => {
+        console.error("Could not load ChatGPT reference links:", referenceError);
+      });
+    } catch (nextError) {
+      if (request) {
+        activeRequestIds.current.delete(request.id);
+        await updatePhotoRequest({
+          userId: session.user.id,
+          requestId: request.id,
+          values: {
+            status: "failed",
+            error_message: messageFromError(nextError, "ChatGPT prompt preparation failed."),
+          },
+        }).catch((updateError) => {
+          console.error("Could not mark failed ChatGPT handoff:", updateError);
+        });
+      }
+      console.error("Could not prepare ChatGPT Photo Engine handoff:", nextError);
+      setError(messageFromError(nextError, "Could not prepare the ChatGPT prompt. No credits used."));
+    } finally {
+      setChatGPTPreparing(false);
+    }
+  }
+
+  async function copyPromptAndOpenChatGPT(request: PhotoGenerationRequest) {
+    const prompt = request.final_prompt?.trim();
+    if (!prompt) {
+      setError("This request has no saved prompt. Prepare it again from the Photo Engine.");
+      return;
+    }
+    window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setError(null);
+    } catch (copyError) {
+      console.error("Could not copy ChatGPT prompt:", copyError);
+      setError("ChatGPT opened. Copy the prompt from the Prompt details section below.");
+    }
+  }
+
+  function openChatGPTUpload(request: PhotoGenerationRequest) {
+    setChatGPTUploadRequest(request);
+    chatGPTFileInputRef.current?.click();
+  }
+
+  async function handleChatGPTUploadChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    const request = chatGPTUploadRequest;
+    if (!file || !request || !session?.user?.id || chatGPTSaving) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setError("Choose a PNG, JPEG or WebP image from ChatGPT.");
+      input.value = "";
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setError("This image is larger than 20 MB. Export a smaller copy and try again.");
+      input.value = "";
+      return;
+    }
+
+    setChatGPTSaving(true);
+    setError(null);
+    try {
+      const custom = request.context_snapshot?.custom &&
+        typeof request.context_snapshot.custom === "object" &&
+        !Array.isArray(request.context_snapshot.custom)
+        ? request.context_snapshot.custom as Record<string, unknown>
+        : {};
+      const feature = custom.chatgpt_feature &&
+        typeof custom.chatgpt_feature === "object"
+        ? custom.chatgpt_feature as PhotoFeatureInput
+        : undefined;
+      const saved = await saveGeneratedPhoto({
+        userId: session.user.id,
+        request,
+        blob: file,
+        mimeType: file.type,
+        title: request.mode === "memory" ? "Memory photo" : "Photo created with ChatGPT",
+        feature,
+        extraData: {
+          provider: "chatgpt_manual",
+          external_provider: "chatgpt_manual",
+          final_prompt: request.final_prompt,
+          reference_roles: custom.chatgpt_reference_roles ?? [],
+        },
+      });
+      const completedRequest = {
+        ...request,
+        status: "completed" as const,
+        photo_item_id: saved.item.id,
+      };
+      const key = previewKey(request);
+      setPreviews((current) => {
+        let found = false;
+        const next = current.map((item) => {
+          if (item.request.id !== request.id) return item;
+          found = true;
+          return {
+            ...item,
+            request: completedRequest,
+            status: "saved" as const,
+            savedPhotoId: saved.item.id,
+            savedImageUrl: saved.url,
+            savedFeatureData: feature?.featureData ?? null,
+            error: null,
+          };
+        });
+        if (!found) {
+          next.unshift({
+            key,
+            request: completedRequest,
+            status: "saved",
+            preview: null,
+            error: null,
+            adjustOpen: false,
+            adjustText: "",
+            savedPhotoId: saved.item.id,
+            savedImageUrl: saved.url,
+            savedFeatureData: feature?.featureData ?? null,
+          });
+        }
+        return next;
+      });
+      activeRequestIds.current.delete(request.id);
+      setChatGPTUploadRequest(null);
+      setShowRecentPreviews(true);
+      setError(null);
+    } catch (uploadError) {
+      console.error("Could not save ChatGPT photo:", uploadError);
+      setError(messageFromError(uploadError, "Could not save this ChatGPT image to Gallery."));
+    } finally {
+      setChatGPTSaving(false);
+      input.value = "";
+    }
+  }
+
   async function createPhotos() {
     if (!session?.user?.id || creating) return;
 
