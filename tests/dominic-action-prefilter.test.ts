@@ -23,6 +23,8 @@ describe("Dominic world-action cost gate", () => {
   test("detects an actual Dominic diary-page action without opening the gate for casual mentions", () => {
     expect(shouldInterpretDominicActions("what did you write today?", ["I wrote a page in my diary about the song we made."])).toBe(true);
     expect(shouldInterpretDominicActions("do you keep a diary?", ["Sometimes, but I haven't written in it today."])).toBe(false);
+    expect(shouldInterpretDominicActions("what did you write?", ["I wrote a page in my diary about the song we made."])).toBe(true);
+    expect(shouldInterpretDominicActions("o que você escreveu hoje?", ["Escrevi uma página no meu diário sobre a música."])).toBe(true);
   });
 
   test("keeps concrete scene-location changes eligible", () => {
