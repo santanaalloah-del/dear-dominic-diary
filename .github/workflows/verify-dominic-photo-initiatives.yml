@@ -10,6 +10,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-integrated-diary-photo-20261209
       - feat/phase7-integrated-relational-continuity-20261209
+      - feat/phase8-timeline-truthful-archive-20261209
   pull_request:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-integrated-diary-photo-20261209
+      - feat/phase7-integrated-relational-continuity-20261209
   workflow_dispatch:
 
 jobs:
@@ -117,5 +119,7 @@ jobs:
         run: bun test tests/pending-threads.test.ts
       - name: Verify balanced relationship threads and repair boundaries
         run: bun test tests/relationship-threads.test.ts
+      - name: Verify factual Timeline classification and kept archive
+        run: bun test tests/timeline-classification.test.ts
       - name: Build
         run: bun run build
