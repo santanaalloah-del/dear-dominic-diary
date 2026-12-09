@@ -8,6 +8,7 @@ on:
       - feat/phase3-lived-continuity-bridge-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-integrated-diary-photo-20261209
   pull_request:
     branches:
       - main
@@ -102,5 +103,13 @@ jobs:
         run: bun test tests/fictional-world.test.ts
       - name: Verify letter inbox delivery states
         run: bun test tests/letter-inbox.test.ts
+      - name: Verify Dominic Diary page continuity
+        run: bun test tests/dominic-diary.test.ts
+      - name: Verify Photo Engine manual generation and preview safety
+        run: bun test tests/photo-engine-manual-generation.test.ts
+      - name: Verify zero-credit ChatGPT prompt handoff and import
+        run: bun test tests/photo-engine-chatgpt-handoff.test.ts
+      - name: Verify Photo Engine contrast across time themes
+        run: bun test tests/photo-engine-contrast.test.ts
       - name: Build
         run: bun run build
