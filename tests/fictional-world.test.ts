@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldPlacesInDistrict } from "../src/lib/fictional-world";
+import { getDateSceneOptions, readDateSceneMoments } from "../src/lib/date-scene";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -63,5 +64,41 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(worldSource).toContain("initialPlaceId");
     expect(datesScreenSource).toContain("selectedDate.data?.world_place_id");
     expect(datesScreenSource).toContain("date-world-origin");
+  });
+});
+
+describe("playable Date scenes", () => {
+  test("uses the activities attached to the linked fictional World place", () => {
+    const place = WORLD_PLACES.find((entry) => entry.id === "windowseat-cafe")!;
+    const options = getDateSceneOptions(place.id);
+    expect(options.map((option) => option.title)).toEqual(place.activities);
+    expect(options.every((option) => option.id.startsWith("windowseat-cafe-activity-"))).toBe(true);
+  });
+
+  test("offers a gentle generic scene when a Date has no fictional World place", () => {
+    expect(getDateSceneOptions().length).toBeGreaterThan(0);
+    expect(getDateSceneOptions()[0].title).toBe("Take a moment to arrive");
+  });
+
+  test("reads only persisted scene moments with the required fields", () => {
+    const moments = readDateSceneMoments([
+      { id: "one", optionId: "activity", title: "Have coffee", note: null, happenedAt: "2026-12-09T12:00:00.000Z" },
+      { title: "Incomplete" },
+      null,
+    ]);
+    expect(moments).toHaveLength(1);
+    expect(moments[0].title).toBe("Have coffee");
+  });
+
+  test("connects the interactive scene component to the existing Date record", () => {
+    const flowSource = read("../src/lib/date-flow.ts");
+    const datesScreenSource = read("../src/components/dates-screen.tsx");
+    const sceneSource = read("../src/components/date-scene-experience.tsx");
+    expect(flowSource).toContain("recordDateSceneMoment");
+    expect(flowSource).toContain("scene_moments: [...existing, moment]");
+    expect(datesScreenSource).toContain("<DateSceneExperience");
+    expect(datesScreenSource).toContain('readOnly={state === "past"}');
+    expect(sceneSource).toContain('onDateUpdated(updated)');
+    expect(sceneSource).toContain('Keep this moment');
   });
 });
