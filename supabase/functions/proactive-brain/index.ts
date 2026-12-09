@@ -645,7 +645,12 @@ Deno.serve(async (req) => {
       .limit(1);
 
     // Safe mode only selects prewritten Chat follow-ups and cannot reach a paid model path.
-    if (onlyPreparedFollowups) dueQuery = dueQuery.eq("event_type", "chat_followup");
+    if (onlyPreparedFollowups) {
+      dueQuery = dueQuery.eq("event_type", "chat_followup");
+    } else {
+      // Prepared Chat follow-ups are never eligible for the legacy paid brain path.
+      dueQuery = dueQuery.neq("event_type", "chat_followup");
+    }
 
     const { data: dueEvents, error: dueError } = await dueQuery;
 
