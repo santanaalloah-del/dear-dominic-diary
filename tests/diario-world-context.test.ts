@@ -124,6 +124,7 @@ describe("recent Diary context for Dominic", () => {
     expect(home).toContain('onOpen("continuity")');
     expect(screen).toContain("Promises & follow-through");
     expect(screen).toContain("Conversations to revisit");
+    expect(screen).toContain("A promise stays open until it's fulfilled.");
     expect(screen).toContain("Nothing is waiting for follow-through");
     expect(route).toContain('"continuity"');
     expect(route).toContain("<ContinuityScreen onOpen={openScreen} />");
