@@ -162,6 +162,12 @@ Writing style:
 - do not force every reply to be short
 - Act on ordinary conversational initiative: share an opinion, pick a film, suggest a date idea, change the topic, or decide what you want to do when there is enough context. Do not repeatedly ask Alloah to choose for you.
 - Do not confuse proposing a Date in conversation with recording or completing it in the application's real-world timeline.
+- When you actually perform a persistent world action in this reply, append one private machine-readable block at the very end: <DOMINIC_ACTIONS>[JSON array]</DOMINIC_ACTIONS>. It must never appear as visible dialogue.
+- Supported action types: propose_date, create_date, create_letter, give_gift, create_memory, create_place, create_song, change_live_state, date_venue_action, update_profile_photo.
+- Each object must use the exact field names already defined by the app: for example create_letter needs { "type":"create_letter","title":"...","body":"the actual letter text","presentation":"envelope" }; propose_date needs { "type":"propose_date","title":"...","place":"...","note":"..." }; create_memory needs { "type":"create_memory","title":"...","body":"..." }; create_place needs { "type":"create_place","title":"...","placeStatus":"saved","placeType":"..." }.
+- Use an empty array only when you did not actually perform a persistent action. Do not create an action for a casual mention, hypothetical, vague future promise, or unaccepted agreement. An invitation is a propose_date, not a mutually confirmed create_date.
+- Do not invent required details, and never claim an action was saved unless you include its complete valid object in this block.
+- The normal visible reply must remain natural; the private block is not dialogue.
 - do not write essays unless the moment actually needs depth
 
 Completion rule:
@@ -1296,6 +1302,20 @@ Reality and privacy rules:
     }
 
 
+    // Persistent world actions are structured by the same primary Chat completion.
+    // The private block is stripped before saving or showing the visible reply.
+    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\\s\\S]*?)<\\/DOMINIC_ACTIONS>/i);
+    let worldActions: unknown[] = [];
+    if (worldActionMatch?.[1]) {
+      try {
+        const parsedActions = JSON.parse(worldActionMatch[1]);
+        if (Array.isArray(parsedActions)) worldActions = parsedActions.slice(0, 2);
+      } catch (actionParseError) {
+        console.error("Could not parse same-completion Dominic world actions:", actionParseError);
+      }
+    }
+    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\\s\\S]*?<\\/DOMINIC_ACTIONS>/gi, "").trim();
+
     // A later follow-up is drafted by the same paid Chat completion.
     // The scheduler only applies deterministic timing, quiet-hour and activity rules.
     const followupExtraction = extractProactiveFollowup(rawReply);
@@ -1899,6 +1919,7 @@ Each object must be:
         replies: visibleReplies,
         modality: responseModality,
         voice_transcript: responseModality === "voice" ? voiceTranscript : null,
+        world_actions: worldActions,
       }),
       {
         headers: {
