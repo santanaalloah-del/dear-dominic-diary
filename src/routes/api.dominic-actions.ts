@@ -16,6 +16,9 @@ type ActionType =
   | "create_diary_entry"
   | "create_pending_thread"
   | "complete_pending_thread"
+  | "create_relationship_thread"
+  | "develop_relationship_thread"
+  | "resolve_relationship_thread"
   | "give_gift"
   | "create_memory"
   | "create_place"
@@ -63,6 +66,30 @@ type DominicWorldAction =
       type: "complete_pending_thread";
       pendingThreadId: string;
       completionNote?: string;
+    }
+  | {
+      type: "create_relationship_thread";
+      title: string;
+      threadType: "conflict" | "disagreement" | "misunderstanding" | "boundary" | "repair" | "trust" | "closeness" | "distance" | "shared_decision" | "ongoing_conversation" | "other";
+      dominicPosition: string;
+      alloahPosition: string;
+      sharedUnderstanding?: string;
+      unresolvedPoints: string[];
+    }
+  | {
+      type: "develop_relationship_thread";
+      relationshipThreadId: string;
+      dominicPosition?: string;
+      alloahPosition?: string;
+      sharedUnderstanding?: string;
+      unresolvedPoints?: string[];
+      threadStatus?: "active" | "paused" | "partially_repaired";
+    }
+  | {
+      type: "resolve_relationship_thread";
+      relationshipThreadId: string;
+      resolutionStatus: "resolved" | "accepted_disagreement" | "lingering_effect";
+      resolutionNote?: string;
     }
   | {
       type: "give_gift";
@@ -172,6 +199,15 @@ const ACTION_ITEM_SCHEMA = {
     "relevantAfter",
     "priority",
     "completionNote",
+    "relationshipThreadId",
+    "relationshipThreadType",
+    "dominicPosition",
+    "alloahPosition",
+    "sharedUnderstanding",
+    "unresolvedPoints",
+    "threadStatus",
+    "resolutionStatus",
+    "resolutionNote",
   ],
 
   properties: {
@@ -185,6 +221,9 @@ const ACTION_ITEM_SCHEMA = {
         "create_diary_entry",
         "create_pending_thread",
         "complete_pending_thread",
+        "create_relationship_thread",
+        "develop_relationship_thread",
+        "resolve_relationship_thread",
         "give_gift",
         "create_memory",
         "create_place",
@@ -302,6 +341,35 @@ body:
       ],
     },
     completionNote: nullableStringSchema,
+    relationshipThreadId: nullableStringSchema,
+    relationshipThreadType: {
+      anyOf: [
+        { type: "string", enum: ["conflict", "disagreement", "misunderstanding", "boundary", "repair", "trust", "closeness", "distance", "shared_decision", "ongoing_conversation", "other"] },
+        { type: "null" },
+      ],
+    },
+    dominicPosition: nullableStringSchema,
+    alloahPosition: nullableStringSchema,
+    sharedUnderstanding: nullableStringSchema,
+    unresolvedPoints: {
+      anyOf: [
+        { type: "array", items: { type: "string" }, maxItems: 4 },
+        { type: "null" },
+      ],
+    },
+    threadStatus: {
+      anyOf: [
+        { type: "string", enum: ["active", "paused", "partially_repaired"] },
+        { type: "null" },
+      ],
+    },
+    resolutionStatus: {
+      anyOf: [
+        { type: "string", enum: ["resolved", "accepted_disagreement", "lingering_effect"] },
+        { type: "null" },
+      ],
+    },
+    resolutionNote: nullableStringSchema,
     activity: {
       anyOf: [
         {
@@ -644,6 +712,40 @@ if (type === "complete_pending_thread") {
   };
 }
 
+if (type === "develop_relationship_thread") {
+  const relationshipThreadId = cleanString(raw.relationshipThreadId);
+  if (!relationshipThreadId) return null;
+  const threadStatus = cleanString(raw.threadStatus);
+  const allowedStatuses = ["active", "paused", "partially_repaired"];
+  const unresolvedPoints = Array.isArray(raw.unresolvedPoints)
+    ? raw.unresolvedPoints.filter((value): value is string => typeof value === "string" && value.trim()).map((value) => value.trim()).slice(0, 4)
+    : undefined;
+  return {
+    type,
+    relationshipThreadId,
+    dominicPosition: cleanString(raw.dominicPosition) ?? undefined,
+    alloahPosition: cleanString(raw.alloahPosition) ?? undefined,
+    sharedUnderstanding: cleanString(raw.sharedUnderstanding) ?? undefined,
+    unresolvedPoints,
+    threadStatus: threadStatus && allowedStatuses.includes(threadStatus)
+      ? threadStatus as "active" | "paused" | "partially_repaired"
+      : undefined,
+  };
+}
+
+if (type === "resolve_relationship_thread") {
+  const relationshipThreadId = cleanString(raw.relationshipThreadId);
+  const resolutionStatus = cleanString(raw.resolutionStatus);
+  const allowedStatuses = ["resolved", "accepted_disagreement", "lingering_effect"];
+  if (!relationshipThreadId || !resolutionStatus || !allowedStatuses.includes(resolutionStatus)) return null;
+  return {
+    type,
+    relationshipThreadId,
+    resolutionStatus: resolutionStatus as "resolved" | "accepted_disagreement" | "lingering_effect",
+    resolutionNote: cleanString(raw.resolutionNote) ?? undefined,
+  };
+}
+
 const title =
   cleanString(
     raw.title
@@ -651,6 +753,26 @@ const title =
 
 if (!title) {
   return null;
+}
+
+if (type === "create_relationship_thread") {
+  const threadType = cleanString(raw.relationshipThreadType);
+  const allowedTypes = ["conflict", "disagreement", "misunderstanding", "boundary", "repair", "trust", "closeness", "distance", "shared_decision", "ongoing_conversation", "other"];
+  const dominicPosition = cleanString(raw.dominicPosition);
+  const alloahPosition = cleanString(raw.alloahPosition);
+  const unresolvedPoints = Array.isArray(raw.unresolvedPoints)
+    ? raw.unresolvedPoints.filter((value): value is string => typeof value === "string" && value.trim()).map((value) => value.trim()).slice(0, 4)
+    : [];
+  if (!threadType || !allowedTypes.includes(threadType) || !dominicPosition || !alloahPosition || unresolvedPoints.length === 0) return null;
+  return {
+    type,
+    title,
+    threadType: threadType as "conflict" | "disagreement" | "misunderstanding" | "boundary" | "repair" | "trust" | "closeness" | "distance" | "shared_decision" | "ongoing_conversation" | "other",
+    dominicPosition,
+    alloahPosition,
+    sharedUnderstanding: cleanString(raw.sharedUnderstanding) ?? undefined,
+    unresolvedPoints,
+  };
 }
 
 if (type === "create_pending_thread") {
@@ -1138,6 +1260,7 @@ async function interpretActions({
   replies,
   nearbyCommitments,
   pendingThreads,
+  relationshipThreads,
   liveDateContext,
   dominicContext,
   profilePhotoCandidates,
@@ -1148,6 +1271,7 @@ async function interpretActions({
   replies: string[];
   nearbyCommitments: unknown[];
   pendingThreads: unknown[];
+  relationshipThreads: unknown[];
   liveDateContext: unknown;
   dominicContext: unknown;
   profilePhotoCandidates: unknown[];
@@ -1296,6 +1420,30 @@ Set deliveryLocation only when the scene explicitly supports a concrete location
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
 
+create_relationship_thread
+
+Use only when a real, meaningful relational issue remains unresolved after this exchange: a genuine disagreement, misunderstanding, boundary, trust issue, shared decision, or an ongoing conversation that both sides have actually engaged in.
+- Do NOT create one for playful teasing, a difference in taste, a passing annoyance, ordinary flirting, or a disagreement that was already resolved in the same exchange.
+- Both dominicPosition and alloahPosition must fairly represent what each person actually said; never invent Alloah's position or put words in her mouth.
+- sharedUnderstanding may be null if they have not reached one. unresolvedPoints must contain only what is genuinely still open.
+- Use the narrowest accurate threadType. Keep the title neutral and non-accusatory.
+- Do not create a thread just because Dominic wants to avoid accountability; record a real issue only when it matters to their relationship.
+
+develop_relationship_thread
+
+Use only when the current exchange genuinely develops an existing relationship thread supplied in relationshipThreads.
+- relationshipThreadId MUST exactly match an existing supplied id.
+- Update both positions only when new words actually clarify them; do not rewrite history.
+- Use partially_repaired only when a real repair has begun but an important point remains open. Use paused only when they mutually pause the topic. Otherwise keep active.
+- Keep unresolvedPoints accurate and concise.
+
+resolve_relationship_thread
+
+Use only when an existing relationship thread supplied in relationshipThreads has genuinely reached a clear outcome.
+- relationshipThreadId MUST exactly match a supplied id.
+- resolutionStatus must be resolved only after a real mutual repair/understanding; accepted_disagreement when they explicitly accept a lasting difference; lingering_effect when the main issue is addressed but an emotional effect remains.
+- resolutionNote must describe what actually changed. Do not erase a boundary, pretend a hurt disappeared, or mark a thread resolved merely because the conversation became affectionate.
+
 create_pending_thread
 
 Use only for a concrete, meaningful commitment or follow-through item that Dominic has actually made in his reply and that remains open.
@@ -1431,6 +1579,7 @@ ${currentTime}`,
 
                       nearbyCommitments,
                       pendingThreads,
+                      relationshipThreads,
 
                       liveDateContext,
 
@@ -1591,6 +1740,18 @@ ${currentTime}`,
             typeof thread === "object" &&
             !Array.isArray(thread) &&
             (thread as Record<string, unknown>).id === action.pendingThreadId
+          );
+        }
+
+        if (
+          action.type === "develop_relationship_thread" ||
+          action.type === "resolve_relationship_thread"
+        ) {
+          return relationshipThreads.some((thread) =>
+            thread &&
+            typeof thread === "object" &&
+            !Array.isArray(thread) &&
+            (thread as Record<string, unknown>).id === action.relationshipThreadId
           );
         }
 
