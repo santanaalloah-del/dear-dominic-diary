@@ -33,5 +33,7 @@ describe("deployed Supabase Edge Function source inventory", () => {
     expect(autonomy).toContain("disabled: true");
     expect(autonomy).toContain("Autonomous Dominic features are disabled by the user.");
     expect(worker).toContain("photo_generation_disabled_by_user");
+    expect(worker).toContain("disabled: true");
+    expect(worker).toContain("status = 410");
   });
 });
