@@ -45,3 +45,16 @@ export function getTimelineDisposition(
 export function getTimelineTimestamp(item: TimelineRecord): string | null {
   return item.event_at ?? item.planned_for ?? item.created_at ?? null;
 }
+
+
+/**
+ * Agent-action chat cards are receipts linking to the real Diary object.
+ * The object belongs on the Timeline; its receipt remains in Chat.
+ */
+export function isTimelineActionReceipt(item: TimelineRecord): boolean {
+  if (item.kind !== "chat_media") return false;
+  const data = safeData(item.data);
+  return data.media_type === "agent_action" &&
+    typeof data.target_item_id === "string" &&
+    data.target_item_id.trim().length > 0;
+}
