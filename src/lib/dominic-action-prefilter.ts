@@ -34,6 +34,11 @@ const LIVE_STATE_SIGNALS = [
 const REPLY_COMMITMENTS = [
   "i wrote you", "i wrote this for you", "i left you", "i left something for you",
   "i kept my promise", "i did what i promised",
+  "i owe you an apology", "i was wrong about that", "we talked it through",
+  "we worked it out", "we made up", "we agreed to disagree",
+  "i understand why that hurt", "i hear your boundary", "i will respect that boundary",
+  "te devo um pedido de desculpas", "eu errei nisso", "a gente conversou e se resolveu",
+  "entendi porque isso te magoou", "vou respeitar seu limite", "a gente combinou de discordar",
   "i'll tell you later", "i will tell you later", "i promise i'll tell you",
   "i'll get back to you", "i will get back to you",
   "vou te contar depois", "te conto depois", "prometo que vou te contar",
