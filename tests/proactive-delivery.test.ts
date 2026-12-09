@@ -48,6 +48,7 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
 describe("Dominic spontaneous opportunity scheduling", () => {
  const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url),"utf8");
  const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),"utf8");
+ const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url),"utf8");
  test("uses a variable weighted daily count capped at three",()=>{
    expect(scheduler).toContain("function chooseOpportunityCount(seed: string)");
    expect(scheduler).toContain("if (draw < 0.12) return 0");
@@ -71,6 +72,11 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(brain).toContain("genericInitiativeFallback(String(event.id))");
    expect(brain).toContain('decision: "send"');
    expect(brain).not.toContain("legacy_paid_generic_proactive_disabled");
+   expect(brain).toContain("only_scheduled_initiatives");
+   expect(brain).toContain('eq("event_type", "conversation_opportunity")');
+   expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
+   expect(dispatcher).toContain("only_scheduled_initiatives: true");
+   expect(dispatcher.indexOf("/functions/v1/proactive-scheduler")).toBeLessThan(dispatcher.indexOf("only_scheduled_initiatives: true"));
  });
 });
 
