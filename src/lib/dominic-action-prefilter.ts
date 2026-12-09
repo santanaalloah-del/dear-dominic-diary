@@ -1,5 +1,6 @@
 const ACTION_VERBS = [
   "write", "wrote", "written", "leave", "left", "send", "sent", "give", "gave",
+  "promise", "promised", "promises", "prometo", "prometi", "cumpri",
   "buy", "bought", "bring", "brought", "pick up", "picked up", "take", "took",
   "plan", "planned", "schedule", "scheduled", "book", "booked", "reserve", "reserved",
   "save", "saved", "keep", "kept", "add", "added", "create", "created",
@@ -19,7 +20,7 @@ const ACTION_OBJECTS = [
   "concert", "show", "walk", "passeio", "place", "lugar", "restaurant", "restaurante",
   "song", "musica", "playlist", "memory", "memoria", "photo", "foto", "profile",
   "reservation", "reserva", "keepsake", "lembranca", "surpresa", "surprise",
-  "diary", "journal", "diario",
+  "diary", "journal", "diario", "promise", "promises", "promessa", "promessas",
 ];
 
 const LIVE_STATE_SIGNALS = [
@@ -32,6 +33,18 @@ const LIVE_STATE_SIGNALS = [
 
 const REPLY_COMMITMENTS = [
   "i wrote you", "i wrote this for you", "i left you", "i left something for you",
+  "i kept my promise", "i did what i promised",
+  "i owe you an apology", "i was wrong about that", "we talked it through",
+  "we worked it out", "we made up", "we agreed to disagree",
+  "i understand why that hurt", "i hear your boundary", "i will respect that boundary",
+  "te devo um pedido de desculpas", "eu errei nisso", "a gente conversou e se resolveu",
+  "entendi porque isso te magoou", "vou respeitar seu limite", "a gente combinou de discordar",
+  "i'll tell you later", "i will tell you later", "i promise i'll tell you",
+  "i'll get back to you", "i will get back to you",
+  "vou te contar depois", "te conto depois", "prometo que vou te contar",
+  "i won't forget", "i will not forget", "i'll make it up to you", "i owe you",
+  "cumpri minha promessa", "cumpri o que prometi", "te prometo", "prometo que vou te contar",
+  "não vou esquecer", "nao vou esquecer", "vou compensar",
   "i got you", "i bought you", "i brought you", "i picked up", "i made you",
   "i saved this", "i saved it for you", "i booked", "i reserved", "i ordered",
   "i'll take you", "i want to take you", "i am taking you", "let's go out",
