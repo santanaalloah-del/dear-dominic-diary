@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const APP_ID = Deno.env.get("ONESIGNAL_APP_ID") || "16858aa1-a487-41b1-9ac6-1a97684f240b";
 const ONESIGNAL_KEY =
@@ -18,209 +17,6 @@ function json(body: Record<string, unknown>, status = 200) {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
-}
-
-async function processDueChatFollowups(admin: any) {
-  const now = new Date();
-  const nowIso = now.toISOString();
-  const staleClaimBefore = new Date(now.getTime() - 15 * 60_000).toISOString();
-
-  // Recover a claim interrupted by a cold start. Processing this path is
-  // deterministic and short; it never calls an AI provider.
-  const { error: recoveryError } = await admin.from("proactive_events")
-    .update({ status: "pending" })
-    .eq("event_type", "chat_followup")
-    .eq("status", "processing")
-    .lt("scheduled_for", staleClaimBefore);
-  if (recoveryError) throw recoveryError;
-
-  const { data: dueEvents, error: dueError } = await admin.from("proactive_events")
-    .select("id,user_id,scheduled_for,context")
-    .eq("event_type", "chat_followup")
-    .eq("status", "pending")
-    .lte("scheduled_for", nowIso)
-    .order("scheduled_for", { ascending: true })
-    .limit(5);
-  if (dueError) throw dueError;
-
-  let delivered = 0;
-  let cancelled = 0;
-  let deferred = 0;
-
-  for (const event of dueEvents ?? []) {
-    const { data: claimed, error: claimError } = await admin.from("proactive_events")
-      .update({ status: "processing" })
-      .eq("id", event.id)
-      .eq("status", "pending")
-      .select("id")
-      .maybeSingle();
-    if (claimError) {
-      console.error("Could not claim Chat follow-up:", event.id, claimError.message);
-      deferred++;
-      continue;
-    }
-    if (!claimed) continue;
-
-    try {
-      const context = event.context && typeof event.context === "object" ? event.context : {};
-      const message = typeof context.message === "string" ? context.message.trim() : "";
-      const conversationId = Number(context.conversation_id);
-      const sourceUserMessageId = Number(context.source_user_message_id);
-
-      if (!message || message.length > 220 || !Number.isSafeInteger(conversationId) ||
-          !Number.isSafeInteger(sourceUserMessageId)) {
-        await admin.from("proactive_events").update({
-          status: "skipped",
-          processed_at: new Date().toISOString(),
-          decision_reason: "invalid_same_completion_followup",
-        }).eq("id", event.id).eq("status", "processing");
-        cancelled++;
-        continue;
-      }
-
-      // If Alloah has spoken again, the follow-up is stale. Dominic should
-      // continue the live conversation instead of sending a delayed duplicate.
-      const { data: newerUserMessage, error: newerMessageError } = await admin.from("messages")
-        .select("id")
-        .eq("conversation_id", conversationId)
-        .eq("user_id", event.user_id)
-        .eq("role", "user")
-        .gt("id", sourceUserMessageId)
-        .limit(1)
-        .maybeSingle();
-      if (newerMessageError) throw newerMessageError;
-      if (newerUserMessage) {
-        await admin.from("proactive_events").update({
-          status: "cancelled",
-          processed_at: new Date().toISOString(),
-          decision_reason: "conversation_continued_before_followup",
-        }).eq("id", event.id).eq("status", "processing");
-        cancelled++;
-        continue;
-      }
-
-      const allowedAt = nextProactiveDeliveryTime(now);
-      if (allowedAt.getTime() > now.getTime() + 1_000) {
-        await admin.from("proactive_events").update({
-          status: "pending",
-          scheduled_for: allowedAt.toISOString(),
-          decision_reason: "quiet_hours_deferred",
-        }).eq("id", event.id).eq("status", "processing");
-        deferred++;
-        continue;
-      }
-
-      const cooldownSince = new Date(now.getTime() - 12 * 60 * 60_000).toISOString();
-      const { data: recentFollowup, error: cooldownError } = await admin.from("proactive_events")
-        .select("processed_at")
-        .eq("user_id", event.user_id)
-        .eq("event_type", "chat_followup")
-        .eq("status", "sent")
-        .gte("processed_at", cooldownSince)
-        .neq("id", event.id)
-        .order("processed_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (cooldownError) throw cooldownError;
-      if (recentFollowup?.processed_at) {
-        const nextAllowed = new Date(new Date(recentFollowup.processed_at).getTime() + 12 * 60 * 60_000);
-        await admin.from("proactive_events").update({
-          status: "pending",
-          scheduled_for: nextAllowed.toISOString(),
-          decision_reason: "proactive_cooldown_deferred",
-        }).eq("id", event.id).eq("status", "processing");
-        deferred++;
-        continue;
-      }
-
-      const { data: conversation, error: conversationError } = await admin.from("conversations")
-        .select("id")
-        .eq("id", conversationId)
-        .eq("user_id", event.user_id)
-        .maybeSingle();
-      if (conversationError) throw conversationError;
-      if (!conversation) {
-        await admin.from("proactive_events").update({
-          status: "cancelled",
-          processed_at: new Date().toISOString(),
-          decision_reason: "conversation_not_found",
-        }).eq("id", event.id).eq("status", "processing");
-        cancelled++;
-        continue;
-      }
-
-      const eventMarker = { source: "chat-followup", proactive_event_id: event.id };
-      const { data: existingMessage, error: existingMessageError } = await admin.from("messages")
-        .select("id")
-        .eq("user_id", event.user_id)
-        .eq("conversation_id", conversationId)
-        .contains("attachment_context", eventMarker)
-        .limit(1)
-        .maybeSingle();
-      if (existingMessageError) throw existingMessageError;
-
-      let messageId = existingMessage?.id ?? null;
-      if (!messageId) {
-        const { data: insertedMessage, error: insertMessageError } = await admin.from("messages").insert({
-          user_id: event.user_id,
-          conversation_id: conversationId,
-          role: "assistant",
-          speaker_name: "Dominic",
-          content: message,
-          attachment_context: {
-            ...eventMarker,
-            generated_by: "chat-same-completion",
-            reason: typeof context.reason === "string" ? context.reason.slice(0, 180) : null,
-          },
-        }).select("id").single();
-        if (insertMessageError) throw insertMessageError;
-        messageId = insertedMessage.id;
-      }
-
-      const { data: existingOutbox, error: existingOutboxError } = await admin.from("push_outbox")
-        .select("id")
-        .eq("message_id", messageId)
-        .eq("notification_type", "message")
-        .limit(1)
-        .maybeSingle();
-      if (existingOutboxError) throw existingOutboxError;
-      if (!existingOutbox) {
-        const { error: outboxError } = await admin.from("push_outbox").insert({
-          user_id: event.user_id,
-          message_id: messageId,
-          notification_type: "message",
-          title: "Dominic",
-          body: message,
-          target_route: "chat",
-          status: "pending",
-          metadata: {
-            source: "chat-same-completion",
-            proactive_event_id: event.id,
-          },
-        });
-        if (outboxError) throw outboxError;
-      }
-
-      const { error: finalizeError } = await admin.from("proactive_events").update({
-        status: "sent",
-        message_id: messageId,
-        processed_at: new Date().toISOString(),
-        decision_reason: typeof context.reason === "string" ? context.reason.slice(0, 180) : "contextual_chat_followup",
-      }).eq("id", event.id).eq("status", "processing");
-      if (finalizeError) throw finalizeError;
-      delivered++;
-    } catch (error) {
-      console.error("Chat follow-up processing failed:", event.id, error);
-      await admin.from("proactive_events").update({
-        status: "pending",
-        scheduled_for: new Date(Date.now() + 10 * 60_000).toISOString(),
-        decision_reason: "deterministic_delivery_retry",
-      }).eq("id", event.id).eq("status", "processing");
-      deferred++;
-    }
-  }
-
-  return { delivered, cancelled, deferred };
 }
 
 async function stableIdempotencyKey(id: number) {
@@ -340,17 +136,32 @@ Deno.serve(async (req: Request) => {
     }, testPayload?.id ? 200 : 502);
   }
 
-  // The active push cron also delivers pre-written Chat follow-ups.
-  // This path only reads/writes Supabase and never invokes an AI provider.
-  let followupResult = { delivered: 0, cancelled: 0, deferred: 0 };
+  // The active push cron asks the existing proactive handler to process
+  // only prewritten Chat follow-ups. That mode cannot reach any paid AI path.
+  let preparedFollowups: unknown = null;
   try {
-    followupResult = await processDueChatFollowups(admin);
+    const followupResponse = await fetch(`${supabaseUrl}/functions/v1/proactive-brain`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        apikey: serviceRoleKey,
+        "x-push-dispatch-secret": dispatchSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ source: "push-dispatcher", only_prepared_followups: true }),
+    });
+    preparedFollowups = {
+      status: followupResponse.status,
+      body: (await followupResponse.text()).slice(0, 800),
+    };
   } catch (followupError) {
-    console.error("Deterministic Chat follow-up processing failed:", followupError);
+    preparedFollowups = {
+      error: followupError instanceof Error ? followupError.message : String(followupError),
+    };
   }
 
   if (!ONESIGNAL_KEY) {
-    return json({ ok: false, error: "onesignal_rest_api_key_missing", followups: followupResult }, 503);
+    return json({ ok: false, error: "onesignal_rest_api_key_missing", prepared_followups: preparedFollowups }, 503);
   }
 
   // A previous interrupted invocation may have left a claimed row behind.
@@ -511,5 +322,5 @@ Deno.serve(async (req: Request) => {
     sent++;
   }
 
-  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred, followups: followupResult });
+  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred, prepared_followups: preparedFollowups });
 });
