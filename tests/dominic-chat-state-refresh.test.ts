@@ -8,7 +8,7 @@ const refreshBlock = chat.slice(refreshStart, refreshEnd);
 
 describe("Dominic Chat continuity", () => {
   test("Chat refresh advances the persisted world state without invoking an AI generator", () => {
-    expect(refreshBlock).toContain("getCurrentDominicState(");
+    expect(refreshBlock).toContain("refreshDominicStateIfDue(");
     expect(refreshBlock).not.toContain('functions.invoke("clever-service"');
     expect(chat).toContain("5 * 60_000");
   });
