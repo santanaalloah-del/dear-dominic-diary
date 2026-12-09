@@ -43,6 +43,11 @@ const REPLY_COMMITMENTS = [
   "reservei pra gente", "vou te levar", "quero te levar", "vamos sair",
   "vamos naquele", "fiz uma playlist", "escolhi um lugar", "deixei um bilhete",
   "escrevi uma carta", "te dei", "pedi pra gente",
+  "vou escrever uma carta", "vou deixar uma carta", "vou te escrever uma carta",
+  "vou preparar uma surpresa", "vou te convidar", "vou planejar nosso encontro",
+  "vou marcar nosso encontro", "preparei uma carta", "a carta esta pronta",
+  "i will write you a letter", "i'll write you a letter", "i will leave you a note",
+  "i want to invite you", "i will plan our date", "i planned a date for us",
 ];
 
 function normalize(value: string): string {
