@@ -20,6 +20,21 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("how was work?", ["Work was fine. I am tired."])).toBe(false);
   });
 
+  test("detects explicit promises and fulfillment without triggering on vague affection", () => {
+    expect(shouldInterpretDominicActions("tell me later", ["I promise I'll bring the book tomorrow."])).toBe(true);
+    expect(shouldInterpretDominicActions("I was waiting", ["I kept my promise and brought it."])).toBe(true);
+    expect(shouldInterpretDominicActions("me conta depois", ["Prometo que vou te contar quando chegar em casa."])).toBe(true);
+    expect(shouldInterpretDominicActions("we can talk later", ["I'll tell you later when I get home."])).toBe(true);
+    expect(shouldInterpretDominicActions("I love you", ["I promise I'll always love you."])).toBe(false);
+    expect(shouldInterpretDominicActions("você é lindo", ["Eu te amo, meu bem."])).toBe(false);
+  });
+
+  test("detects genuine relational repair without turning ordinary taste differences into conflicts", () => {
+    expect(shouldInterpretDominicActions("I was upset", ["I owe you an apology. I was wrong about that."])).toBe(true);
+    expect(shouldInterpretDominicActions("a gente conversou", ["Entendi porque isso te magoou e vou respeitar seu limite."])).toBe(true);
+    expect(shouldInterpretDominicActions("I don't like that shirt", ["Fair, I like this one better too."])).toBe(false);
+  });
+
   test("detects concrete actions in Dominic's reply", () => {
     expect(shouldInterpretDominicActions("olha isso", ["I left a note for you on the kitchen table."])).toBe(true);
     expect(shouldInterpretDominicActions("você chegou", ["Te trouxe flores."])).toBe(true);
