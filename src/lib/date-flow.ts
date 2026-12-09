@@ -289,6 +289,8 @@ export async function createContextualDate({
   note,
   itinerary,
   chatSourceMessageId,
+  worldPlaceId,
+  worldNeighborhood,
 }: {
   userId: string;
   title?: string;
@@ -299,6 +301,8 @@ export async function createContextualDate({
   note?: string;
   itinerary?: string;
   chatSourceMessageId?: string;
+  worldPlaceId?: string;
+  worldNeighborhood?: string;
 }): Promise<DiarioItem> {
   if (
     !hasDateContent({
@@ -410,6 +414,12 @@ export async function createContextualDate({
               timeHint
             ) ||
             null,
+
+          ...(worldPlaceId ? {
+            world_place_id: worldPlaceId,
+            world_neighborhood: worldNeighborhood ?? null,
+            world_catalog_version: 1,
+          } : {}),
         },
       })
       .select("*")
