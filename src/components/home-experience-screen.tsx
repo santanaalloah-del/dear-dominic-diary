@@ -1,5 +1,5 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, Music2, Sparkles } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
@@ -24,7 +24,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const [dominicNow, setDominicNow] = useState<DominicState | null>(null);
-  const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
@@ -78,13 +77,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
     };
   }, [session.user.id]);
 
-  const sceneStyle = {
-    "--home-shadow-position": String(light.shadowPosition * 100) + "%",
-    "--home-natural-light": light.naturalLight,
-    "--home-warmth": light.warmth,
-    "--home-night-depth": light.nightDepth,
-  } as CSSProperties;
-
   return (
     <section className="home-experience-screen visual-polished">
       <header className="home-experience-heading">
@@ -95,34 +87,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </div>
         <p className="home-intro-copy">{time.homeLine}</p>
       </header>
-
-      <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
-        <div className="home-scene-sky" />
-        <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
-        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "sepia(" + String(light.warmth * 0.22) + ")" }} />
-        <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
-        <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
-        <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
-        <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
-        <div className="home-scene-caption"><span className="type-overline">SCENE PREVIEW · {time.timeLabel}</span><p>The light changes. This place stays ours.</p><small className="home-layout-note">Atmosphere study only · the official apartment layout remains untouched.</small></div>
-        <div className="home-scene-hotspots" aria-label="Objects in the home">
-          {objects.map(({ id, title, icon: Icon, className }) => (
-            <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /></button>
-          ))}
-        </div>
-      </div>
-
-      <section className="home-object-index" aria-label="Things around the home">
-        <div className="home-section-heading"><div><span className="type-overline">AROUND THE HOUSE</span><h2>Things to return to</h2></div><Sparkles size={18} /></div>
-        <div className="home-object-grid">
-          {objects.map(({ id, title, note, icon: Icon }) => (
-            <button key={id} type="button" className="home-object-link" onClick={() => onOpen(id)}>
-              <span className="home-object-icon"><Icon size={18} /></span>
-              <span><strong>{title}</strong><small>{note}</small></span><ArrowUpRight size={15} />
-            </button>
-          ))}
-        </div>
-      </section>
 
       {dominicNow && (
         <button type="button" className="home-dominic-now" onClick={() => onOpen("chat")} aria-label="Open chat with Dominic">
@@ -135,6 +99,18 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           <ArrowUpRight size={17} />
         </button>
       )}
+
+      <section className="home-object-index" aria-label="Things around the home">
+        <div className="home-section-heading"><div><span className="type-overline">AROUND THE HOUSE</span><h2>Things to return to</h2></div><Sparkles size={18} /></div>
+        <div className="home-object-grid">
+          {objects.map(({ id, title, note, icon: Icon }) => (
+            <button key={id} type="button" className="home-object-link" onClick={() => onOpen(id)}>
+              <span className="home-object-icon"><Icon size={18} /></span>
+              <span><strong>{title}</strong><small>{note}</small></span><ArrowUpRight size={15} />
+            </button>
+          ))}
+        </div>
+      </section>
 
       <section className="home-world-snapshot" aria-label="Our world right now">
         <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
