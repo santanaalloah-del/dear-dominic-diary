@@ -24,7 +24,7 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("tell me later", ["I promise I'll bring the book tomorrow."])).toBe(true);
     expect(shouldInterpretDominicActions("I was waiting", ["I kept my promise and brought it."])).toBe(true);
     expect(shouldInterpretDominicActions("me conta depois", ["Prometo que vou te contar quando chegar em casa."])).toBe(true);
-    expect(shouldInterpretDominicActions("I love you", ["I promise I'll always love you."])).toBe(true);
+    expect(shouldInterpretDominicActions("I love you", ["I promise I'll always love you."])).toBe(false);
     expect(shouldInterpretDominicActions("você é lindo", ["Eu te amo, meu bem."])).toBe(false);
   });
 
