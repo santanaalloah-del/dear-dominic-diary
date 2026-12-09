@@ -1072,6 +1072,7 @@ const photoInputRef =
 
   const [searchOpen, setSearchOpen] =
     useState(false);
+  const [chatActionsOpen, setChatActionsOpen] = useState(false);
 
   const [searchTerm, setSearchTerm] =
     useState("");
@@ -4995,6 +4996,7 @@ const inviteToListenTogether = () => {
         if (!copied) throw new Error("Clipboard access unavailable");
       }
       setVoiceNotice("Dominic's photo context copied. Paste it into ChatGPT and attach his identity reference photos.");
+      setChatActionsOpen(false);
     } catch (error) {
       console.error("Could not copy Dominic photo context:", error);
       setVoiceNotice("I couldn't access the clipboard. Please allow clipboard access and try again.");
@@ -5828,7 +5830,7 @@ const inviteToListenTogether = () => {
 />
           <PromptInputFooter>
             <PromptInputTools>
-              <Sheet>
+              <Sheet open={chatActionsOpen} onOpenChange={setChatActionsOpen}>
                 <SheetTrigger asChild>
                   <Button type="button" size="icon" variant="ghost" aria-label="Open chat actions" className="composer-plus">
                     <Plus />
