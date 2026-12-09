@@ -102,5 +102,7 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Dominic shared music on Home
         run: bun test tests/home-shared-music.test.ts
+      - name: Verify Dominic natural letter initiative and delivery
+        run: bun test tests/dominic-natural-letter-initiative.test.ts
       - name: Build
         run: bun run build
