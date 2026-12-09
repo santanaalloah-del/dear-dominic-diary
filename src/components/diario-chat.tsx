@@ -1,4 +1,5 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
+import { shouldInterpretDominicActions } from "@/lib/dominic-action-prefilter";
 import { syncDateFromConversation } from "@/lib/date-chat-continuity";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chatCalendarDayKey, chatDayHeading } from "@/lib/chat-day-heading";
@@ -1811,6 +1812,10 @@ async function extractDominicActions({
   
   DominicWorldAction[]
 > {
+  if (!shouldInterpretDominicActions(userMessage, replies)) {
+    return [];
+  }
+
   try {
     const {
       data: profilePhotoRows,
