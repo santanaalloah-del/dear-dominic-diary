@@ -2474,54 +2474,19 @@ if (!state) {
   
   let changes = 0;
 
-  // After long offline gaps, do not manufacture dozens of historical actions.
-  // Resume from the current clock with one plausible state transition instead.
-  if (new Date(state.nextChangeAt).getTime() < now.getTime() - 3 * 60 * 60_000) {
-    state = createNextDominicState(state, now, worldContext, recentActions, commitments);
+  // The app cannot observe Dominic while it is closed. When his saved activity
+  // has expired, resume from the current clock with one plausible transition.
+  // Do not backfill fictional activities at timestamps nobody actually observed.
+  if (new Date(state.nextChangeAt).getTime() <= now.getTime()) {
+    state = createNextDominicState(
+      state,
+      now,
+      worldContext,
+      recentActions,
+      commitments
+    );
     await recordDominicAction(userId, state);
     changes = 1;
-  }
-
-  while (
-    new Date(
-      state.nextChangeAt
-    ).getTime() <= now.getTime() &&
-    changes < 48
-  ) {
-    const transitionTime =
-      new Date(
-        state.nextChangeAt
-      );
-
-   state =
-createNextDominicState(
-  state,
-  transitionTime,
-  worldContext,
-  recentActions,
-  commitments
-);
-await recordDominicAction(
-  userId,
-  state
-);
-
-recentActions.unshift({
-  activity: state.activity,
-  startedAt: state.startedAt,
-  completedAt: null,
-  status: "active",
-  payload: {
-    location: state.location,
-    mood: state.mood ?? null,
-    energy: state.energy ?? null,
-    nextChangeAt: state.nextChangeAt,
-  },
-});
-
-recentActions.splice(40);
-
-changes += 1;
   }
 
  if (changes > 0) {
