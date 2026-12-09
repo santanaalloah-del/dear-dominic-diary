@@ -39,6 +39,7 @@ describe("Dear Dominic fictional world catalog", () => {
     const routeSource = read("../src/routes/index.tsx");
     const homeSource = read("../src/components/home-experience-screen.tsx");
     const worldSource = read("../src/components/world-experience-screen.tsx");
+    const datesScreenSource = read("../src/components/dates-screen.tsx");
     expect(placesSource).toContain("catalogId: worldPlaceId");
     expect(placesSource).toContain('contentState: worldContentState ?? "kept"');
     expect(datesSource).toContain("world_place_id: worldPlaceId");
@@ -51,5 +52,7 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(homeSource).toContain("time.homeLight");
     expect(worldSource).toContain("createContextualDate");
     expect(worldSource).toContain("worldPlaceId: place.id");
+    expect(datesScreenSource).toContain("selectedDate.data?.world_place_id");
+    expect(datesScreenSource).toContain("date-world-origin");
   });
 });
