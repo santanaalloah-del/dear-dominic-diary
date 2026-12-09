@@ -60,7 +60,7 @@ function hasVerbAndObject(value: string): boolean {
 }
 
 function isExplicitUserActionRequest(value: string): boolean {
-  const requestLead = /\\b(?:can you|could you|would you|please|i want you to|i'd like you to|let's|lets|make me|write me|create me|can we|could we|quero que voce|quero que você|pode|poderia|por favor|faz|faca|faça|escreve|escreva|cria|crie|vamos|marca|marque|planeja|planeje|me da|me dá|me escreve|me faz)\\b/i;
+  const requestLead = /\b(?:can you|could you|would you|please|i want you to|i'd like you to|let's|lets|make me|write me|create me|can we|could we|quero que voce|pode|poderia|por favor|faz|faca|escreve|escreva|cria|crie|vamos|marca|marque|planeja|planeje|me da|me escreve|me faz)\b/i;
   return requestLead.test(value) && hasVerbAndObject(value);
 }
 
