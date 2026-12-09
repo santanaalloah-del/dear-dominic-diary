@@ -4936,11 +4936,13 @@ const inviteToListenTogether = () => {
   );
 };
 
-  const copyDominicPhotoContext = async () => {
+  const copyPhotoContextForChatGPT = async () => {
     const recentConversation = messages
-      .slice(-14)
+      .slice(-20)
       .map((message) => {
-        const speaker = message.role === "user" ? preferredName || "Alloah" : "Dominic";
+        const speaker = message.role === "user"
+          ? preferredName || "Alloah"
+          : "Dominic";
         return `${speaker}: ${message.content}`;
       })
       .filter((line) => line.trim().length > 0)
@@ -4957,29 +4959,53 @@ const inviteToListenTogether = () => {
         ].filter(Boolean).join("\\n")
       : "No current in-app state is available. Do not invent a specific activity or location.";
 
+    const sceneCommitments = nearbyCommitments
+      .slice(0, 8)
+      .map((item) => [
+        item.kind,
+        item.title,
+        item.plannedFor ? `planned for ${item.plannedFor}` : null,
+        item.note,
+      ].filter(Boolean).join(" — "))
+      .filter(Boolean);
+
     const prompt = [
-      "Create a photorealistic, natural personal photo of Dominic for the Dear Dominic Diary world.",
+      "Help me create a photo for my Dear Dominic Diary world. I will describe the exact image I want after this context, or ask you to choose a believable image from the current scene.",
       "",
-      "IDENTITY AND REFERENCES",
-      "- I will attach Dominic's saved identity reference photos separately. Treat those images as the primary and authoritative source for his face, hair, skin, body proportions and recognizable identity.",
-      "- Keep him recognizably the same person. Do not beautify, average, redesign or replace his face.",
-      "- Do not include Alloah or any other person unless the latest request explicitly asks for them.",
-      "- If a detail is not present in the references or context below, do not fabricate a specific permanent trait.",
+      "HOW TO USE THIS CONTEXT",
+      "- Treat the app details as fictional story continuity, not real-world location tracking.",
+      "- The latest request I write after this context controls the subject, composition, style and purpose of the image.",
+      "- The image may be of Dominic, Alloah, both of them, an object, a place, a date scene, a keepsake, or another subject I explicitly request.",
+      "- Do not force Dominic or any person into the image if my request is about an object, place or environment.",
+      "- Do not turn a plan or future commitment into an event that has already happened.",
       "",
-      "CURRENT APP CONTEXT (fictional in-app continuity; not real-world location tracking)",
+      "IDENTITY AND VISUAL REFERENCES",
+      "- If people appear, I may attach their saved identity/reference photos separately. Treat those images as authoritative for recognizable identity, face, hair, skin and body proportions.",
+      "- Keep each referenced person recognizable; do not beautify, average, redesign or replace their identity.",
+      "- If no reference is attached for a person, do not invent specific permanent physical traits.",
+      "",
+      "CURRENT APP CONTEXT (fictional in-app continuity)",
       `App time: ${time.timeLabel || "not available"}; time mood: ${time.mood || "not available"}.`,
       currentState,
-      dominicProfile?.bio ? `Saved profile notes: ${dominicProfile.bio}` : "No additional saved profile notes.",
+      dominicProfile?.bio ? `Dominic profile notes: ${dominicProfile.bio}` : null,
+      alloahProfile?.bio ? `Alloah profile notes: ${alloahProfile.bio}` : null,
+      sceneCommitments.length
+        ? `Relevant saved/planned dates and world items:\\n${sceneCommitments.join("\\n")}`
+        : "No relevant saved/planned date details are currently available.",
       "",
-      "RECENT CONVERSATION — use this to understand the intended moment, not as text to render:",
+      "RECENT CONVERSATION — understand what is happening; do not print this text into the image:",
       recentConversation || "No recent conversation context is available.",
       "",
-      "PHOTO DIRECTION",
-      "- Make the result feel like an authentic everyday phone photograph, with believable framing, ordinary lighting, natural skin texture and small imperfections.",
-      "- Respect the current state and conversation. Do not turn an idea or plan into an event that has already happened.",
-      "- Do not add captions, text, watermarks, timestamps, borders or UI overlays.",
-      "- Keep the scene coherent with the supplied reference images. Ask me only if an essential visual choice is genuinely missing.",
-    ].join("\\n");
+      "PHOTO QUALITY",
+      "- Make photographs feel like believable personal-camera images unless I request another visual style.",
+      "- Preserve continuity with the supplied identity references and the current scene.",
+      "- Do not add captions, text, watermarks, timestamps, borders or UI overlays unless I explicitly request them.",
+      "- If I ask for an image to be saved in the Gallery, compose the image itself; do not simulate a Gallery interface or claim it was saved automatically.",
+      "- Ask only if an essential detail is genuinely missing; otherwise use creative judgment and follow my exact request.",
+      "",
+      "MY PHOTO REQUEST:",
+      "[I will write the exact image I want here.]",
+    ].filter((value) => value !== null).join("\\n");
 
     try {
       if (navigator.clipboard?.writeText) {
@@ -4995,10 +5021,10 @@ const inviteToListenTogether = () => {
         field.remove();
         if (!copied) throw new Error("Clipboard access unavailable");
       }
-      setVoiceNotice("Dominic's photo context copied. Paste it into ChatGPT and attach his identity reference photos.");
+      setVoiceNotice("Photo context copied. Paste it into ChatGPT, add your exact photo request, and attach any identity references you want used.");
       setChatActionsOpen(false);
     } catch (error) {
-      console.error("Could not copy Dominic photo context:", error);
+      console.error("Could not copy photo context:", error);
       setVoiceNotice("I couldn't access the clipboard. Please allow clipboard access and try again.");
     }
   };
@@ -5858,7 +5884,7 @@ const inviteToListenTogether = () => {
   onSearch={() =>
     setSearchOpen(true)
   }
-  onPhotoContext={copyDominicPhotoContext}
+  onPhotoContext={copyPhotoContextForChatGPT}
 />
               </Sheet>
 <Button
@@ -7110,8 +7136,8 @@ const actions = [
     action: onDate,
   },
   {
-    label: "Photo context · Dominic",
-    note: "copy a prompt for ChatGPT image generation",
+    label: "Prepare photo for ChatGPT",
+    note: "bring this chat and scene context here",
     icon: <Image />,
     action: onPhotoContext,
   },
