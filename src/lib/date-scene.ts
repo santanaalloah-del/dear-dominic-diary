@@ -59,6 +59,34 @@ export function readDateSceneMoments(value: unknown): DateSceneMoment[] {
   });
 }
 
+
+export function buildDateMemoryBody({
+  summary,
+  place,
+  moments,
+}: {
+  summary?: string | null;
+  place?: string | null;
+  moments?: unknown;
+}): string {
+  const sections: string[] = [];
+  const cleanSummary = typeof summary === "string" ? summary.trim() : "";
+  if (cleanSummary) sections.push(cleanSummary);
+
+  const savedMoments = readDateSceneMoments(moments);
+  if (savedMoments.length > 0) {
+    sections.push([
+      "Moments you kept:",
+      ...savedMoments.map((moment) =>
+        moment.note ? `- ${moment.title}: ${moment.note}` : `- ${moment.title}`
+      ),
+    ].join("\\n"));
+  }
+
+  const fallbackPlace = typeof place === "string" ? place.trim() : "";
+  return (sections.join("\\n\\n") || `A Date at ${fallbackPlace || "somewhere together"}.`).slice(0, 6000);
+}
+
 export function getDateSceneProgress(
   worldPlaceId: string | null | undefined,
   moments: DateSceneMoment[],
