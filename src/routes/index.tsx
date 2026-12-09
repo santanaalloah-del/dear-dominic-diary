@@ -4153,7 +4153,7 @@ function PlacesScreen() {
           );
 
         setPlaces(
-          loaded
+          loaded.filter((place) => !place.data?.world?.catalogId)
         );
       } catch (
         loadError
