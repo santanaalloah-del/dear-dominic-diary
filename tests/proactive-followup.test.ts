@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import {
   extractProactiveFollowup,
   nextProactiveDeliveryTime,
@@ -62,5 +63,32 @@ describe("no-cost proactive follow-ups", () => {
   test("moves early-morning deliveries to 08:00 in São Paulo", () => {
     const now = new Date("2026-12-09T10:30:00.000Z"); // 07:30 in São Paulo
     expect(nextProactiveDeliveryTime(now).toISOString()).toBe("2026-12-09T11:00:00.000Z");
+  });
+});
+
+describe("same-completion follow-up integration", () => {
+  const chat = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
+  const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
+
+  test("persists only a candidate drafted by the primary Chat completion", () => {
+    expect(chat).toContain("extractProactiveFollowup(rawReply)");
+    expect(chat).toContain('event_type: "chat_followup"');
+    expect(chat).toContain('generated_by: "chat-same-completion"');
+    const start = chat.indexOf("// Save an optional follow-up drafted inside the primary Chat completion.");
+    const end = chat.indexOf("Brain 2.0 ingestion runs only after both sides", start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    expect(chat.slice(start, end)).not.toContain("paidFetch(");
+  });
+
+  test("delivers candidates deterministically without calling the proactive AI brain", () => {
+    expect(dispatcher).toContain("processDueChatFollowups(admin)");
+    expect(dispatcher).toContain("conversation_continued_before_followup");
+    expect(dispatcher).toContain("quiet_hours_deferred");
+    expect(dispatcher).toContain("proactive_cooldown_deferred");
+    expect(dispatcher).toContain('.from("messages").insert');
+    expect(dispatcher).toContain('.from("push_outbox").insert');
+    expect(dispatcher).not.toContain("proactive-brain");
+    expect(dispatcher).not.toContain("openrouter.ai");
   });
 });
