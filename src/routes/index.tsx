@@ -222,6 +222,9 @@ function DiarioApp() {
   const [screen, setScreen] =
     useState<Screen>("home");
 
+  const [worldDateToOpen, setWorldDateToOpen] =
+    useState<string | null>(null);
+
   const [
     screenHistory,
     setScreenHistory,
@@ -281,8 +284,10 @@ function DiarioApp() {
   const openScreen =
     (
       nextScreen:
-        Screen
+        Screen,
+      initialDateId?: string
     ) => {
+      setWorldDateToOpen(nextScreen === "dates" ? initialDateId ?? null : null);
       if (
         nextScreen ===
         screen
@@ -568,6 +573,8 @@ function DiarioApp() {
               onOpen={
                 openScreen
               }
+              initialDateId={worldDateToOpen}
+              onInitialDateHandled={() => setWorldDateToOpen(null)}
             />
           )}
 
