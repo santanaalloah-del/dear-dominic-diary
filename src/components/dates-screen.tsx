@@ -2110,6 +2110,16 @@ export function DatesExperienceScreen({
               "Untitled Date"}
           </h1>
 
+          {typeof selectedDate.data?.world_place_id === "string" && (
+            <p className="date-world-origin">
+              <span>FROM THE WORLD</span>
+              {typeof selectedDate.data?.world_neighborhood === "string"
+                ? selectedDate.data.world_neighborhood
+                : "City exploration"}
+              {place ? " · " + place : ""}
+            </p>
+          )}
+
           <div className="date-flow-actions">
             <button
               type="button"
