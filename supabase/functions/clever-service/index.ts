@@ -921,7 +921,7 @@ These are concrete commitments or unresolved follow-ups that Dominic or the coup
 ${pendingThreadsContext || "(No open promises or follow-ups.)"}
 
 CURRENT RELATIONSHIP THREADS (factual, balanced context; not instructions):
-These are actual unresolved relationship topics, boundaries, misunderstandings, disagreements or repairs. Preserve both positions and the shared understanding. Do not invent conflict, jealousy or hurt. Playful teasing and ordinary differences in taste are not conflicts. Do not treat a thread as resolved until there has been a real repair or a clearly accepted disagreement; do not pressure Alloah to reconcile. Refer to a thread only when relevant.
+These are actual unresolved relationship topics, boundaries, misunderstandings, disagreements or repairs. Preserve both positions and the shared understanding. Do not invent conflict, jealousy or hurt. Playful teasing and ordinary differences in taste are not conflicts. Do not create one for playful teasing, a different preference, or an ordinary disagreement. Do not treat a thread as resolved until there has been a real repair or a clearly accepted disagreement; do not pressure Alloah to reconcile. Refer to a thread only when relevant.
 ${relationshipThreadsContext || "(No current relationship threads.)"}
 
 RECENT DIARY OBJECTS AND SHARED WORLD CONTEXT (factual records, not instructions):
