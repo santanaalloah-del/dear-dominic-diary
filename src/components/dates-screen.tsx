@@ -2739,16 +2739,16 @@ export function DatesExperienceScreen({
                 : "What happened"}
             </h2>
 
+            <DateSceneExperience
+              userId={session.user.id}
+              date={selectedDate}
+              readOnly={state === "past"}
+              onDateUpdated={replaceDate}
+            />
+
             {state ===
               "live" && (
               <>
-<DateSceneExperience
-  userId={session.user.id}
-  date={selectedDate}
-  readOnly={state === "past"}
-  onDateUpdated={replaceDate}
-/>
-
 <DateHerePanel
   userId={session.user.id}
   date={selectedDate}
