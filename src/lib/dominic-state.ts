@@ -883,6 +883,18 @@ export type DominicProactiveDecision = {
   rescheduleFor: string | null;
 };
 
+// Dominic's fictional daily rhythm always follows the Diary's Brazil clock,
+// regardless of the browser, server or CI runner timezone.
+export function getBrazilHour(at: Date = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at)
+  );
+}
+
 export function decideDominicStateCheckIn(input: {
   state: DominicState;
   presence: DominicPresence;
@@ -891,7 +903,7 @@ export function decideDominicStateCheckIn(input: {
   now?: Date;
 }): DominicProactiveDecision {
   const now = input.now ?? new Date();
-  const hour = now.getHours();
+  const hour = getBrazilHour(now);
 
   if (input.state.activity === "sleeping") {
     return {
@@ -2246,7 +2258,7 @@ const candidate = weightedPick(
           applyRecentPenalty(
             candidatesAfter(
               previous,
-              at.getHours()
+              getBrazilHour(at)
             ),
             previous
           ),
@@ -2294,7 +2306,7 @@ const candidate = weightedPick(
   evolveInternalState(
     previous,
     candidate.activity,
-    at.getHours()
+    getBrazilHour(at)
   );
 
   return {
