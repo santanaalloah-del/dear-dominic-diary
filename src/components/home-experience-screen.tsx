@@ -1,4 +1,4 @@
-import { ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, Music2, Sparkles } from "lucide-react";
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, MessageCircle, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
@@ -7,9 +7,19 @@ import { getDateFlowState } from "@/lib/date-flow";
 import { getDates, getLetters, getSongs } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
+import { refreshDominicStateIfDue, type DominicState } from "@/lib/dominic-state";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
+
+function formatActivity(activity: string) {
+  return activity.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function formatLocation(location: DominicState["location"]) {
+  if (location === "out") return "Out in the city";
+  return "In the " + (location === "living" ? "living room" : location);
+}
 
 const objects = [
   { id: "letters" as const, title: "Letters", note: "the things worth keeping", icon: Mail, className: "home-object-letter" },
@@ -22,7 +32,38 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [dominicState, setDominicState] = useState<DominicState | null>(null);
   const light = time.homeLight;
+
+  useEffect(() => {
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const state = await refreshDominicStateIfDue(session.user.id);
+        if (active) setDominicState(state);
+      } catch (error) {
+        console.warn("Dominic's current scene could not be refreshed:", error);
+      } finally {
+        refreshing = false;
+      }
+    };
+    void refresh();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    const timer = window.setInterval(() => void refresh(), 5 * 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [session.user.id]);
 
   useEffect(() => {
     let active = true;
@@ -84,6 +125,23 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           ))}
         </div>
       </div>
+
+      {dominicState && (
+        <section className="home-dominic-state" aria-label="Dominic's current scene">
+          <div className="home-dominic-state-top">
+            <span className="type-overline">DOMINIC'S DAY · CURRENT SCENE</span>
+            <span className="home-dominic-state-mood">{dominicState.mood ?? "around"}</span>
+          </div>
+          <div className="home-dominic-state-content">
+            <span className="home-dominic-state-icon"><Activity size={19} /></span>
+            <div className="home-dominic-state-copy">
+              <strong>{formatActivity(dominicState.activity)}</strong>
+              <small>{formatLocation(dominicState.location)}</small>
+            </div>
+            <button type="button" onClick={() => onOpen("chat")}><MessageCircle size={15} /> Talk to him</button>
+          </div>
+        </section>
+      )}
 
       <section className="home-object-index" aria-label="Things around the home">
         <div className="home-section-heading"><div><span className="type-overline">AROUND THE HOUSE</span><h2>Things to return to</h2></div><Sparkles size={18} /></div>
