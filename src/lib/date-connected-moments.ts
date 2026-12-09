@@ -16,6 +16,8 @@ import {
   formatVenuePrice,
 } from "@/lib/venue-world";
 
+import { readDateSceneMoments } from "@/lib/date-scene";
+
 export type DateConnectedMoment = {
   id: string;
   dateId: string;
@@ -276,6 +278,19 @@ export function getDateConnectedMoments(
       }
     );
 
+  const sceneMoments =
+    readDateSceneMoments(date.data?.scene_moments).map(
+      (moment): DateConnectedMoment => ({
+        id: `date-scene:${date.id}:${moment.id}`,
+        dateId: date.id,
+        dateTitle,
+        happenedAt: moment.happenedAt,
+        kind: "experience",
+        title: moment.title,
+        detail: moment.note,
+      })
+    );
+
   const venueMoments =
     venueWorld
       .purchases
@@ -308,6 +323,7 @@ export function getDateConnectedMoments(
 
   return [
     ...experienceMoments,
+    ...sceneMoments,
     ...venueMoments,
   ].sort(
     (
