@@ -22,6 +22,20 @@ describe("photo generation retirement", () => {
     expect(worker).not.toContain("fetch(");
   });
 
+  test("all remaining image-generation and photo-suggestion endpoints are hard-disabled", () => {
+    const objectVisual = readFileSync(new URL("../src/routes/api.object-visual.ts", import.meta.url), "utf8");
+    const photoIdeas = readFileSync(new URL("../src/routes/api.dominic-photo-ideas.ts", import.meta.url), "utf8");
+    const vercel = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
+    expect(objectVisual).toContain("disabled: true");
+    expect(objectVisual).toContain("status: 410");
+    expect(objectVisual).not.toContain("OPENROUTER_API_KEY");
+    expect(objectVisual).not.toContain("reserve_ai_budget");
+    expect(photoIdeas).toContain("disabled: true");
+    expect(photoIdeas).toContain("status: 410");
+    expect(photoIdeas).not.toContain("supabaseAdmin");
+    expect(vercel).not.toContain("/api/dominic-photo-ideas");
+  });
+
   test("Photo Engine is absent from navigation while Gallery and References remain", () => {
     expect(route).not.toContain("PhotoEngineScreen");
     expect(route).not.toContain('target: "photo-engine"');
