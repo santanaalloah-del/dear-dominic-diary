@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
+import { nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -492,8 +493,60 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   let savedMessage = existingMessages?.[0] ?? null;
 
   if (!savedMessage) {
-    // Once Dominic has prepared a message, deliver it. No send/skip
-    // classifier, quiet-hour deferral, or cooldown gate can suppress it.
+    const now = new Date();
+    const { data: latestMessage, error: latestError } = await supabase.from("messages")
+      .select("id,created_at").eq("user_id", userId).eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (latestError) throw latestError;
+
+    const eventCreatedAt = Date.parse(String(event.created_at ?? ""));
+    const latestAt = Date.parse(String(latestMessage?.created_at ?? ""));
+    const isChatFollowup = context.generated_by === "chat-same-completion";
+    if (isChatFollowup && Number.isFinite(eventCreatedAt) &&
+        Number.isFinite(latestAt) && latestAt > eventCreatedAt) {
+      const { error } = await supabase.from("proactive_events").update({
+        status: "skipped", processed_at: now.toISOString(),
+        decision_reason: "chat_continued_after_followup_was_prepared",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: true, decision: "skip", reason: "chat_continued", cost_usd: 0 };
+    }
+
+    if (!isChatFollowup && Number.isFinite(latestAt) &&
+        now.getTime() - latestAt < 90 * 60_000) {
+      const retryAt = new Date(latestAt + 90 * 60_000);
+      const { error } = await supabase.from("proactive_events").update({
+        status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+        decision_reason: "prepared_followup_deferred_after_recent_chat",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: false, decision: "reschedule", reason: "recent_chat", scheduled_for: retryAt.toISOString(), cost_usd: 0 };
+    }
+
+    const allowedAt = nextProactiveDeliveryTime(now);
+    if (allowedAt.getTime() > now.getTime() + 1_000) {
+      const { error } = await supabase.from("proactive_events").update({
+        status: "pending", scheduled_for: allowedAt.toISOString(), processed_at: null,
+        decision_reason: "prepared_followup_deferred_during_quiet_hours",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: false, decision: "reschedule", reason: "quiet_hours", scheduled_for: allowedAt.toISOString(), cost_usd: 0 };
+    }
+
+    const cooldownSince = new Date(now.getTime() - 3 * 60 * 60_000).toISOString();
+    const { data: recentSent, error: cooldownError } = await supabase.from("proactive_events")
+      .select("id").eq("user_id", userId).eq("status", "sent")
+      .gt("processed_at", cooldownSince).neq("id", event.id).limit(1);
+    if (cooldownError) throw cooldownError;
+    if (recentSent?.length) {
+      const retryAt = new Date(now.getTime() + 30 * 60_000);
+      const { error } = await supabase.from("proactive_events").update({
+        status: "pending", scheduled_for: nextProactiveDeliveryTime(retryAt).toISOString(),
+        processed_at: null, decision_reason: "prepared_followup_waiting_for_proactive_cooldown",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: false, decision: "reschedule", reason: "cooldown", scheduled_for: retryAt.toISOString(), cost_usd: 0 };
+    }
 
     const { data: inserted, error: insertError } = await supabase.from("messages").insert({
       user_id: userId, conversation_id: conversationId, role: "assistant",
