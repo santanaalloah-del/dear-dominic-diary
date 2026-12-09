@@ -504,7 +504,7 @@ const liveDatePrompt =
       if (claimError?.code === "23505") {
         const { data: previous, error: previousError } = await receiptDb
           .from("chat_delivery_receipts")
-          .select("status,conversation_id,message_digest,replies,modality")
+          .select("status,conversation_id,message_digest,replies,modality,user_message_id")
           .eq("user_id", user.id)
           .eq("client_send_id", clientSendId)
           .maybeSingle();
