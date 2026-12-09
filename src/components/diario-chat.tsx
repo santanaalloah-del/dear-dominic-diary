@@ -465,6 +465,8 @@ function isDominicActionType(
     value ===
       "create_letter" ||
     value ===
+      "create_diary_entry" ||
+    value ===
       "give_gift" ||
     value ===
       "create_memory" ||
