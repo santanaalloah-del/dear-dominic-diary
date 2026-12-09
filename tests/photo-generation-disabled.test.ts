@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../src/routes/api.photo-engine.ts", import.meta.url), "utf8");
 const photoIdeas = readFileSync(new URL("../src/routes/api.dominic-photo-ideas.ts", import.meta.url), "utf8");
-const engine = readFileSync(new URL("../src/components/photo-engine-screen.tsx", import.meta.url), "utf8");
 const objectVisualApi = readFileSync(new URL("../src/routes/api.object-visual.ts", import.meta.url), "utf8");
 const objectVisualClient = readFileSync(new URL("../src/lib/object-visual.ts", import.meta.url), "utf8");
 const root = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
@@ -11,27 +10,34 @@ const dates = readFileSync(new URL("../src/components/dates-screen.tsx", import.
 const vercel = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 
-describe("Dominic-only photo generation retirement", () => {
-  test("Photo Engine blocks Dominic and couple generation before auth or billing", () => {
-    const guard = api.indexOf('body.request.subject_type !== "me"');
-    expect(guard).toBeGreaterThan(-1);
-    expect(guard).toBeLessThan(api.indexOf("verifyUser(request, body.userId)"));
-    expect(guard).toBeLessThan(api.indexOf('reserve_ai_budget'));
-    expect(api).toContain("Photo generation of Dominic is disabled");
-    expect(api).toContain("Alloah-only photos remain available.");
-    expect(api).toContain("explicitlyIncludesDominic");
-    expect(api).toContain("DOMINIC EXCLUSION");
+describe("ChatGPT-based photo workflow", () => {
+  test("the Photo Engine screen and navigation are removed", () => {
+    expect(root).not.toContain("PhotoEngineScreen");
+    expect(root).not.toContain('target: "photo-engine"');
+    expect(root).not.toContain('"photo-engine"');
+    expect(chat).not.toContain("diario-photo-engine-draft-v1");
+    expect(chat).not.toContain("openAlloahPhotoEngine");
   });
 
-  test("Photo Engine remains in the app and only offers Alloah", () => {
-    expect(root).toContain("PhotoEngineScreen");
-    expect(root).toContain('target: "photo-engine"');
-    expect(engine).toContain('{ id: "me", label: "Me", note: "Alloah"');
-    expect(engine).not.toContain('{ id: "dominic", label: "Dominic"');
-    expect(engine).not.toContain('{ id: "both", label: "Us"');
+  test("Chat offers a Dominic context prompt without calling an image provider", () => {
+    expect(chat).toContain("copyDominicPhotoContext");
+    expect(chat).toContain("Photo context · Dominic");
+    expect(chat).toContain("navigator.clipboard");
+    expect(chat).toContain("recentConversation");
+    expect(chat).toContain("dominicState");
+    expect(chat).toContain("identity reference photos");
+    expect(chat).toContain("onPhotoContext={copyDominicPhotoContext}");
+    expect(chat).not.toContain('onOpen("photo-engine")');
   });
 
-  test("Dominic's spontaneous photo ideas and daily scheduler are disabled", () => {
+  test("the retired Photo Engine API cannot dispatch provider work or reserve budget", () => {
+    expect(api).toContain("status: 410");
+    expect(api).toContain("Photo Engine has been retired");
+    expect(api).not.toContain("reserve_ai_budget");
+    expect(api).not.toContain("providerResponse");
+  });
+
+  test("Dominic's spontaneous photo ideas and daily scheduler remain disabled", () => {
     expect(photoIdeas).toContain("disabled: true");
     expect(photoIdeas).toContain("status: 410");
     expect(photoIdeas).not.toContain("upsert_spontaneous_photo_state");
@@ -47,7 +53,7 @@ describe("Dominic-only photo generation retirement", () => {
     expect(root).toContain("generateObjectVisual");
   });
 
-  test("Gallery, references and real chat photo attachments remain available", () => {
+  test("Gallery, visual references and real chat photo attachments remain available", () => {
     expect(root).toContain('target: "gallery"');
     expect(root).toContain('target: "references"');
     expect(chat).toContain("Choose a photo");
