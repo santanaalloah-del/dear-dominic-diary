@@ -13,6 +13,7 @@ type ActionType =
   | "create_date"
   | "propose_date"
   | "create_letter"
+  | "create_diary_entry"
   | "give_gift"
   | "create_memory"
   | "create_place"
@@ -42,6 +43,11 @@ type DominicWorldAction =
       body: string;
       presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
       deliveryLocation?: string;
+    }
+  | {
+      type: "create_diary_entry";
+      title: string;
+      body: string;
     }
   | {
       type: "give_gift";
@@ -156,6 +162,7 @@ const ACTION_ITEM_SCHEMA = {
         "create_date",
         "propose_date",
         "create_letter",
+        "create_diary_entry",
         "give_gift",
         "create_memory",
         "create_place",
@@ -674,6 +681,16 @@ if (!title) {
     };
   }
 
+  if (type === "create_diary_entry") {
+    const body = cleanString(raw.body);
+    if (!body) return null;
+    return {
+      type,
+      title,
+      body,
+    };
+  }
+
   if (type === "give_gift") {
     const keepsakeType = cleanString(raw.keepsakeType);
     const keepsakeLocation = cleanString(raw.keepsakeLocation);
@@ -1039,6 +1056,15 @@ Choose presentation from the concrete scene: "napkin_note" for a note written on
 Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
+
+create_diary_entry
+
+Use when Dominic chooses to preserve a meaningful moment or reflection in his own Diary.
+- The body is a first-person private journal entry in Dominic's voice, grounded only in events and feelings supported by this conversation and his established context.
+- It may be a natural, personal reflection rather than a verbatim quote from Chat, but never invent off-screen events, private facts, or feelings unsupported by the exchange.
+- Use only for a genuinely meaningful moment he is choosing to write down now, not every ordinary reply, casual affection, or a generic promise to remember.
+- Do not use it for future plans or invitations. Keep the entry concise but substantial enough to feel like a real page.
+- Append to today's existing Dominic Diary page; do not replace earlier writing.
 
 give_gift
 
