@@ -4,7 +4,6 @@ import { syncDateFromConversation } from "@/lib/date-chat-continuity";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chatCalendarDayKey, chatDayHeading } from "@/lib/chat-day-heading";
 import { firstVisibleChatTimestamp } from "@/lib/chat-visible-day";
-import { SpontaneousPhotoOpportunity, SpontaneousPhotoPreferencesPanel } from "@/components/spontaneous-photo-opportunity";
 import { DateModeChatBridge } from "@/components/date-mode-chat-bridge";
 import "@/components/date-mode-chat-context.css";
 import "@/components/diario-chat-world.css";
@@ -55,7 +54,7 @@ import { usePrivateDiario } from "@/components/private-diario";
 import { ConnectedObjectDetailScreen } from "@/components/connected-object-detail-screen";
 import {
   applyDominicWorldStateAction,
-  loadDominicState,
+  refreshDominicStateIfDue,
   resolveDominicPresence,
   type DominicPresence,
   type DominicState,
@@ -786,7 +785,6 @@ onOpen: (
     | "letters"
     | "music"
     | "dates"
-    | "photo-engine"
     | "gallery"
     | "memories"
     | "wardrobe"
@@ -1227,8 +1225,10 @@ useEffect(() => {
   const refreshDominicState =
     async () => {
       try {
+        // Advance Dominic from the persisted state when its planned transition
+        // is due. This is deterministic local state work, not an AI generation call.
         const state =
-          await loadDominicState(
+          await refreshDominicStateIfDue(
             session.user.id
           );
 
@@ -1367,7 +1367,7 @@ useEffect(() => {
   const timer =
     window.setInterval(
       refreshDominicState,
-      60_000
+      5 * 60_000
     );
 
   return () => {
@@ -3470,7 +3470,7 @@ async function generateReadyDominicInitiative() {
   if (!event) return false;
 
   const state =
-    await loadDominicState(
+    await refreshDominicStateIfDue(
       session.user.id
     );
   if (!state) return false;
@@ -4934,57 +4934,6 @@ const inviteToListenTogether = () => {
   );
 };
 
-  const openPhotoEngine = (
-  draft: {
-    mode?: "request" | "surprise" | "chat_context" | "chat_photo" | "memory" | "daily_life" | "spontaneous" | "adjust";
-    subjectType?: "me" | "dominic" | "both";
-    scene?: string;
-    mood?: string;
-    conversationSummary?: string;
-    photoStyle?: "natural_iphone" | "candid" | "mirror" | "selfie";
-    sourceContext?: "chat";
-    spontaneousIdeaId?: string;
-  }
-) => {
-  // Every photo request launched from Chat inherits the current conversation,
-  // not only the dedicated "photo from conversation" action. An explicitly
-  // supplied summary (for example a saved spontaneous idea) remains preferred.
-  const currentConversation = messages
-    .slice(-12)
-    .map((message) =>
-      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
-    )
-    .filter((line) => line.trim().length > 0)
-    .join("\n");
-  const conversationSummary =
-    draft.conversationSummary?.trim() || currentConversation;
-  const photoDraft = conversationSummary
-    ? { ...draft, conversationSummary }
-    : draft;
-
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      "diario-photo-engine-draft-v1",
-      JSON.stringify(photoDraft)
-    );
-  }
-
-  onOpen("photo-engine");
-};
-
-const recentConversationForPhoto = () =>
-  messages
-    .slice(-12)
-    .map((message) =>
-      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
-    )
-    .filter((line) => line.trim().length > 0)
-    .join("\n");
-  
-  const dominicProfile =
-    chatProfiles?.dominic ??
-    null;
-
   const alloahProfile =
     chatProfiles?.alloah ??
     null;
@@ -5214,8 +5163,6 @@ const recentConversationForPhoto = () =>
             <ChatAppearanceSheet
               preferences={preferences}
               onChange={setPreferences}
-              userId={session.user.id}
-              onOpenPhoto={openPhotoEngine}
             />
           </Sheet>
 
@@ -5718,12 +5665,6 @@ const recentConversationForPhoto = () =>
               </Fragment>
             ))
           )}
-          <SpontaneousPhotoOpportunity
-            userId={session.user.id}
-            dominicState={dominicState}
-            conversationSummary={recentConversationForPhoto()}
-            onOpenPhoto={openPhotoEngine}
-          />
           {sending && (
             <Message from="assistant" className="diario-message messenger-message typing-message">
               <MessageContent className="diario-message-content messenger-bubble">
@@ -5844,37 +5785,7 @@ const recentConversationForPhoto = () =>
   onSearch={() =>
     setSearchOpen(true)
   }
-  onPhotoDominic={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "dominic",
-  })
-}
-onPhotoMe={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "me",
-  })
-}
-onPhotoUs={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "both",
-  })
-}
-onPhotoSurprise={() =>
-  openPhotoEngine({
-    mode: "surprise",
-    subjectType: "both",
-  })
-}
-onPhotoFromConversation={() =>
-  openPhotoEngine({
-    mode: "chat_context",
-    subjectType: "both",
-    conversationSummary: recentConversationForPhoto(),
-  })
-}
+
 />
               </Sheet>
 <Button
@@ -6339,7 +6250,6 @@ function ChatProfileSheet({
         | "letters"
         | "music"
         | "dates"
-        | "photo-engine"
         | "gallery"
         | "memories"
         | "wardrobe"
@@ -7021,22 +6931,9 @@ function ChatProfileSheet({
 function ChatAppearanceSheet({
   preferences,
   onChange,
-  userId,
-  onOpenPhoto,
 }: {
   preferences: ChatPreferences;
   onChange: (value: ChatPreferences) => void;
-  userId: string;
-  onOpenPhoto: (draft: {
-    mode?: "request";
-    subjectType?: "dominic" | "both";
-    scene?: string;
-    mood?: string;
-    photoStyle?: "natural_iphone" | "candid" | "mirror" | "selfie";
-    sourceContext?: "chat";
-    spontaneousIdeaId?: string;
-    conversationSummary?: string;
-  }) => void;
 }) {
   function patch(next: Partial<ChatPreferences>) {
     onChange({ ...preferences, ...next });
@@ -7079,10 +6976,6 @@ function ChatAppearanceSheet({
         <label><span><strong>Show timestamps</strong><small>time + read state</small></span><Switch checked={preferences.showTimestamps} onCheckedChange={(checked) => patch({ showTimestamps: checked })} /></label>
         <label><span><strong>Show Dominic's avatar</strong><small>beside his messages</small></span><Switch checked={preferences.showDominicAvatar} onCheckedChange={(checked) => patch({ showDominicAvatar: checked })} /></label>
       </section>
-      <section className="settings-section">
-        <div className="settings-row-title"><strong>Dominic's photo ideas</strong><small>private preferences and saved ideas</small></div>
-        <SpontaneousPhotoPreferencesPanel userId={userId} onOpenPhoto={onOpenPhoto} />
-      </section>
     </SheetContent>
   );
 }
@@ -7095,11 +6988,6 @@ function ChatActionsSheet({
   onLetter,
   onDate,
   onSearch,
-  onPhotoDominic,
-  onPhotoMe,
-  onPhotoUs,
-  onPhotoSurprise,
-  onPhotoFromConversation,
 }: {
   onPhotos: () => void;
   onCamera: () => void;
@@ -7108,11 +6996,6 @@ function ChatActionsSheet({
   onLetter: () => void;
   onDate: () => void;
   onSearch: () => void;
-  onPhotoDominic: () => void;
-onPhotoMe: () => void;
-onPhotoUs: () => void;
-onPhotoSurprise: () => void;
-onPhotoFromConversation: () => void;
 }) {
 const actions = [
   {
@@ -7151,36 +7034,6 @@ const actions = [
     icon: <Heart />,
     action: onDate,
   },
-{
-  label: "Photo · From conversation",
-  note: "uses what you were just talking about",
-  icon: <MessageCircle />,
-  action: onPhotoFromConversation,
-},
-{
-  label: "Photo · Dominic",
-  note: "ask him for a photo",
-  icon: <Camera />,
-  action: onPhotoDominic,
-},
-{
-  label: "Photo · Me",
-  note: "generate Alloah",
-  icon: <Image />,
-  action: onPhotoMe,
-},
-{
-  label: "Photo · Us",
-  note: "a shared moment",
-  icon: <Heart />,
-  action: onPhotoUs,
-},
-{
-  label: "Photo · Surprise",
-  note: "let the moment choose itself",
-  icon: <Sparkles />,
-  action: onPhotoSurprise,
-},
   {
     label: "Search",
     note:

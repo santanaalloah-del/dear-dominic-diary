@@ -545,6 +545,36 @@ Deno.serve(async (req) => {
       });
     }
 
+    // A scheduled initiative is an opportunity in a particular moment, not
+    // a message to deliver days later. Expire overdue events before claiming
+    // them or spending any model budget.
+    const scheduledAt = Date.parse(event.scheduled_for);
+    const opportunityAgeMs = now.getTime() - scheduledAt;
+    const MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000;
+    if (
+      !Number.isFinite(scheduledAt) ||
+      opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS
+    ) {
+      const { error: expiryError } = await supabase
+        .from("proactive_events")
+        .update({
+          status: "skipped",
+          processed_at: now.toISOString(),
+          decision_reason: "opportunity_expired_before_processing",
+        })
+        .eq("id", event.id)
+        .eq("status", "pending");
+      if (expiryError) throw expiryError;
+
+      return jsonResponse({
+        ok: true,
+        processed: true,
+        decision: "expired",
+        reason: "The scheduled moment has passed; no message or model call was made.",
+        event_id: event.id,
+      });
+    }
+
     /*
      * Atomic-ish claim.
      * If another invocation claimed it,

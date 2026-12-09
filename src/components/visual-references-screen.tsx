@@ -31,7 +31,7 @@ import {
   getCurrentLook,
   setCurrentLook,
   updatePhotoReference,
-} from "@/lib/photo-engine";
+} from "@/lib/visual-reference-engine";
 import { createPortal } from "react-dom";
 import "../photo-references.css";
 
@@ -792,7 +792,7 @@ export function VisualReferencesScreen() {
         <small>visual canon</small>
         <h1>References</h1>
         <p>
-          Add the photos that define how you and Dominic look. The Photo Engine
+          Add the photos that define how you and Dominic look. Keep them together as private visual references
           handles the technical tags automatically.
         </p>
       </header>
