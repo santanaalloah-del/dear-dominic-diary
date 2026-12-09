@@ -1941,7 +1941,7 @@ type CreatePlaceInput = {
   placeStatus: "saved" | "visited";
   note?: string;
   worldPlaceId?: string;
-  worldContentState?: "kept";
+  worldContentState?: "kept" | "visited";
 };
 
 export async function getPlaces(
@@ -2046,6 +2046,9 @@ export async function markPlaceAsVisited({
       data: {
         ...(place.data ?? {}),
         placeStatus: "visited",
+        ...(place.data?.world && typeof place.data.world === "object"
+          ? { world: { ...place.data.world, contentState: "visited" } }
+          : {}),
       },
     })
     .eq("user_id", userId)
@@ -2059,6 +2062,43 @@ export async function markPlaceAsVisited({
   }
 
   return data as DiarioItem;
+}
+
+export async function markWorldPlaceVisited({
+  userId,
+  worldPlaceId,
+  title,
+  neighborhood,
+  placeType,
+  note,
+}: {
+  userId: string;
+  worldPlaceId: string;
+  title: string;
+  neighborhood?: string;
+  placeType?: string;
+  note?: string;
+}): Promise<DiarioItem> {
+  const places = await getPlaces(userId);
+  const existing = places.find(
+    (place) => place.data?.world?.catalogId === worldPlaceId
+  );
+
+  if (existing) {
+    if (existing.data?.placeStatus === "visited") return existing;
+    return markPlaceAsVisited({ userId, place: existing });
+  }
+
+  return createPlace({
+    userId,
+    title,
+    neighborhood,
+    placeType,
+    placeStatus: "visited",
+    note,
+    worldPlaceId,
+    worldContentState: "visited",
+  });
 }
 
 export type DiarioSettings = {
