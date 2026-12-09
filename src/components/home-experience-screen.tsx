@@ -4,11 +4,12 @@ import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLetters } from "@/lib/diario-world";
+import { getDates, getLetters, getSongs } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
+import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 const objects = [
@@ -20,14 +21,15 @@ const objects = [
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
-  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, nextDate: null });
+  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [dominicNow, setDominicNow] = useState<DominicState | null>(null);
   const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id)])
-      .then(([dates, places, letters]) => {
+    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id), getSongs(session.user.id)])
+      .then(([dates, places, letters, songs]) => {
         if (!active) return;
         const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
         const nextDate = [...activeDates].sort((a, b) => {
@@ -39,6 +41,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           activeDates: activeDates.length,
           savedPlaces: places.filter((place) => Boolean(place.data?.world?.catalogId)).length,
           unreadLetters: letters.filter(isUnreadDominicLetter).length,
+          latestDominicSong: songs.find((song) => song.owner === "dominic") ?? null,
           nextDate,
         });
       })
@@ -50,6 +53,31 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       });
     return () => { active = false; };
   }, [session.user.id]);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const current = await getCurrentDominicState(session.user.id);
+        if (active) setDominicNow(current);
+      } catch (error) {
+        console.warn("Dominic's current scene could not be refreshed:", error);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5 * 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [session.user.id]);
+
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": light.naturalLight,
@@ -96,6 +124,18 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </div>
       </section>
 
+      {dominicNow && (
+        <button type="button" className="home-dominic-now" onClick={() => onOpen("chat")} aria-label="Open chat with Dominic">
+          <span className="home-dominic-now-icon" aria-hidden="true"><Sparkles size={17} /></span>
+          <span className="home-dominic-now-copy">
+            <small className="type-overline">DOMINIC · RIGHT NOW</small>
+            <strong>{dominicNow.activity.replaceAll("_", " ")}</strong>
+            <span>{dominicNow.location === "out" ? "outside" : "in the " + dominicNow.location.replaceAll("_", " ")}</span>
+          </span>
+          <ArrowUpRight size={17} />
+        </button>
+      )}
+
       <section className="home-world-snapshot" aria-label="Our world right now">
         <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
         <div className="home-snapshot-grid">
@@ -116,6 +156,23 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           </button>
         </div>
       </section>
+
+      {worldSnapshot.latestDominicSong && (
+        <section className="home-song-note" aria-label="A song Dominic shared">
+          <div className="home-song-note-art">
+            {typeof worldSnapshot.latestDominicSong.data?.coverUrl === "string" && worldSnapshot.latestDominicSong.data.coverUrl ? (
+              <img src={worldSnapshot.latestDominicSong.data.coverUrl} alt="" />
+            ) : <Music2 size={24} />}
+          </div>
+          <div className="home-song-note-copy">
+            <span className="type-overline">A SONG FROM DOMINIC</span>
+            <strong>{worldSnapshot.latestDominicSong.title}</strong>
+            <small>{typeof worldSnapshot.latestDominicSong.data?.artist === "string" ? worldSnapshot.latestDominicSong.data.artist : "A song he wanted to share"}</small>
+            {worldSnapshot.latestDominicSong.body && <p>{worldSnapshot.latestDominicSong.body}</p>}
+          </div>
+          <button type="button" onClick={() => onOpen("music")} aria-label="Open shared music"><ArrowUpRight size={17} /></button>
+        </section>
+      )}
 
       <section className="home-next-steps">
         <button type="button" className="home-world-link" onClick={() => onOpen("world")}>
