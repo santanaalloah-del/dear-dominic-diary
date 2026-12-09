@@ -32,28 +32,9 @@ function dateState(item: DiarioWorldContextItem, data: Record<string, unknown>):
 function describe(item: DiarioWorldContextItem): string | null {
   const kind = text(item.kind, 32);
   const title = text(item.title, 120);
+  if (!title && kind !== "diary") return null;
   const data = record(item.data);
   const details: string[] = [];
-
-  if (kind === "diary") {
-    // Alloah's Diary is private; only Dominic's own pages belong in his context.
-    if (text(item.owner, 24) !== "dominic") return null;
-    const body = text(item.body, 420);
-    if (!body) return null;
-    const localDate = text(data.local_date, 24);
-    const entryCount = typeof data.entry_count === "number" && Number.isFinite(data.entry_count)
-      ? Math.max(1, Math.floor(data.entry_count))
-      : 1;
-    const details = [
-      localDate ? "local day: " + localDate : "",
-      "entries on page: " + entryCount,
-    ].filter(Boolean);
-    return "[DOMINIC'S OWN DIARY PAGE — PRIVATE WRITING]" +
-      (details.length ? " (" + details.join("; ") + ")" : "") +
-      " — " + body;
-  }
-
-  if (!title) return null;
 
   if (kind === "date") {
     const place = text(data.place, 100);
@@ -72,6 +53,24 @@ function describe(item: DiarioWorldContextItem): string | null {
     if (summary) details.push("note: " + summary);
     if (eventNotes.length) details.push("recorded moments: " + eventNotes.join("; "));
     return "[" + dateState(item, data) + '] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
+  }
+
+  if (kind === "diary") {
+    // Alloah's Diary is private; only Dominic's own pages belong in his context.
+    if (text(item.owner, 24) !== "dominic") return null;
+    const body = text(item.body, 420);
+    if (!body) return null;
+    const localDate = text(data.local_date, 24);
+    const entryCount = typeof data.entry_count === "number" && Number.isFinite(data.entry_count)
+      ? Math.max(1, Math.floor(data.entry_count))
+      : 1;
+    const details = [
+      localDate ? "local day: " + localDate : "",
+      "entries on page: " + entryCount,
+    ].filter(Boolean);
+    return "[DOMINIC'S OWN DIARY PAGE — PRIVATE WRITING]" +
+      (details.length ? " (" + details.join("; ") + ")" : "") +
+      " — " + body;
   }
 
   if (kind === "story_memory") {
@@ -131,4 +130,95 @@ export function formatDiarioWorldContext(items: unknown[]): string {
     .slice(0, 12)
     .join("\n")
     .slice(0, 4200);
+}
+
+
+export function formatPendingThreadsContext(items: unknown[]): string {
+  if (!Array.isArray(items)) return "";
+  const openStatuses = new Set(["forming", "active", "delayed", "blocked", "revived"]);
+  return items
+    .map((value) => record(value))
+    .filter((item) => {
+      const owner = text(item.owner, 24);
+      const status = text(item.status, 24);
+      return (owner === "dominic" || owner === "shared") && openStatuses.has(status);
+    })
+    .map((item) => {
+      const title = text(item.title, 120);
+      if (!title) return null;
+      const details = record(item.details);
+      const summary = text(details.commitment ?? details.summary ?? details.description, 320);
+      const threadType = text(item.thread_type, 32) || "other";
+      const status = text(item.status, 24) || "forming";
+      const relevantAfter = text(item.relevant_after, 40);
+      const priority = typeof item.priority === "number" && Number.isFinite(item.priority)
+        ? Math.max(0, Math.min(100, Math.round(item.priority)))
+        : null;
+      const metadata = [
+        relevantAfter ? "relevant after: " + relevantAfter : "",
+        priority !== null ? "priority: " + priority : "",
+      ].filter(Boolean);
+      return "[OPEN " + threadType.toUpperCase() + " — " + status.toUpperCase() + '] "' + title + '"' +
+        (summary ? " — " + summary : "") +
+        (metadata.length ? " (" + metadata.join("; ") + ")" : "");
+    })
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 8)
+    .join("\n")
+    .slice(0, 2400);
+}
+
+
+function positionSummary(value: unknown): string {
+  if (typeof value === "string") return text(value, 220);
+  const item = record(value);
+  return text(item.summary ?? item.position ?? item.description ?? item.content, 220);
+}
+
+export function formatRelationshipThreadsContext(items: unknown[]): string {
+  if (!Array.isArray(items)) return "";
+  const visibleStatuses = new Set([
+    "emerging",
+    "active",
+    "paused",
+    "partially_repaired",
+    "accepted_disagreement",
+    "lingering_effect",
+  ]);
+  return items
+    .map((value) => record(value))
+    .filter((item) => {
+      const status = text(item.status, 32);
+      return item.is_current !== false && visibleStatuses.has(status);
+    })
+    .map((item) => {
+      const title = text(item.title, 120);
+      if (!title) return null;
+      const status = text(item.status, 32);
+      const threadType = text(item.thread_type, 32) || "other";
+      const dominicPosition = positionSummary(item.dominic_position);
+      const alloahPosition = positionSummary(item.alloah_position);
+      const shared = positionSummary(item.shared_understanding);
+      const unresolved = Array.isArray(item.unresolved_points)
+        ? item.unresolved_points
+            .map((point) => typeof point === "string" ? text(point, 120) : positionSummary(point))
+            .filter(Boolean)
+            .slice(0, 4)
+        : [];
+      const details = record(item.details);
+      const note = text(details.summary ?? details.note, 180);
+      const parts = [
+        dominicPosition ? "Dominic's position: " + dominicPosition : "",
+        alloahPosition ? "Alloah's position: " + alloahPosition : "",
+        shared ? "shared understanding: " + shared : "",
+        unresolved.length ? "still open: " + unresolved.join("; ") : "",
+        note,
+      ].filter(Boolean);
+      return "[RELATIONSHIP THREAD — " + status.toUpperCase() + "; " + threadType.toUpperCase() + '] "' + title + '"' +
+        (parts.length ? " — " + parts.join("; ") : "");
+    })
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 6)
+    .join("\n")
+    .slice(0, 2400);
 }
