@@ -745,6 +745,54 @@ export async function saveDateLiveNote({
   return data as DiarioItem;
 }
 
+
+export async function recordDateSceneMoment({
+  userId,
+  dateId,
+  optionId,
+  title,
+  note,
+}: {
+  userId: string;
+  dateId: string;
+  optionId: string;
+  title: string;
+  note?: string;
+}): Promise<DiarioItem> {
+  const current = await getDateItem({ userId, dateId });
+  if (getDateFlowState(current) !== "live") {
+    throw new Error("Only an active Date can receive a new scene moment.");
+  }
+
+  const existing = Array.isArray(current.data?.scene_moments)
+    ? current.data.scene_moments.filter((entry: unknown) => Boolean(entry) && typeof entry === "object")
+    : [];
+  const moment = {
+    id: crypto.randomUUID(),
+    optionId: cleanString(optionId),
+    title: cleanString(title).slice(0, 120),
+    note: cleanString(note).slice(0, 500) || null,
+    happenedAt: new Date().toISOString(),
+  };
+
+  const { data, error } = await db
+    .from("diario_items")
+    .update({
+      data: {
+        ...(current.data ?? {}),
+        scene_moments: [...existing, moment],
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", dateId)
+    .eq("kind", "date")
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as DiarioItem;
+}
+
 export async function finishDate({
   userId,
   dateId,
