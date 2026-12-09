@@ -1171,7 +1171,7 @@ export async function getTimelineItems(
     .eq("user_id", userId)
     .eq("status", "active")
     .or(
-      "event_at.not.is.null,planned_for.not.is.null"
+      "event_at.not.is.null,planned_for.not.is.null,kind.eq.place,kind.eq.album"
     );
 
   if (error) {
