@@ -1,6 +1,6 @@
 # Dear Dominic Diary Photo Engine & Little Moments release ledger
 
- > **Scope update, 2026-12-09:** only generated photos whose subject is Dominic (solo or together with Alloah) are disabled. Alloah-only Photo Engine requests and automatic object visuals for Dates/Keepsakes remain separate features. Dominic's spontaneous photo-idea scheduler is disabled. Existing Gallery media and visual references remain untouched. This file remains historical QA context; verify current code and the Dominic-only subject guard before changing photo flows.
+ > **Scope update, 2026-12-09:** the in-app Photo Engine screen and internal photo-generation endpoint are retired. Chat now copies Dominic's current visual/story context so the user can paste it into ChatGPT and generate the image there. No image-generation provider or AI budget is called by this context-copy action. Automatic object visuals for Dates/Keepsakes, Gallery media, uploads, identity references and current-look references remain separate features. Dominic's spontaneous photo-idea scheduler is disabled. The rest of this file is historical Photo Engine QA context and must not be treated as the current product contract.
 
 ---
 
