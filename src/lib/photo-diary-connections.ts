@@ -168,6 +168,7 @@ export function generatedPhotoContextData(
   request: PhotoGenerationRequest
 ) {
   const context = safeObject(request.context_snapshot);
+  const custom = safeObject(context.custom);
 
   return {
     conversation_summary:
@@ -180,6 +181,14 @@ export function generatedPhotoContextData(
       safeString(context.timeOfDay),
     calendar_date:
       safeString(context.calendarDate),
+    source_date_id:
+      safeString(custom.dateId),
+    source_place_id:
+      safeString(custom.placeId),
+    world_place_id:
+      safeString(custom.worldPlaceId),
+    world_neighborhood:
+      safeString(custom.worldNeighborhood),
     connected_context: true,
   };
 }
