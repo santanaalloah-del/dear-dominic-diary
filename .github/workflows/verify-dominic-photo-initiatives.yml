@@ -19,6 +19,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-pages-20261209
+      - feat/phase6-promise-follow-through-20261209
   workflow_dispatch:
 
 jobs:
