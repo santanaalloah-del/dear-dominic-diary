@@ -99,8 +99,9 @@ describe("same-completion follow-up integration", () => {
     expect(dispatcher).toContain("x-push-dispatch-secret");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(brain).toContain("only_prepared_followups");
-    expect(dispatcher).toContain("only_scheduled_initiatives: true");
+    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
     expect(scheduler).toContain("only_scheduled_initiatives: true");
+    expect(scheduler).toContain("/functions/v1/proactive-brain");
     expect(brain).toContain('eq("event_type", "conversation_opportunity")');
     expect(brain).toContain('contains("context", { generated_by: "proactive-scheduler" })');
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
