@@ -624,22 +624,8 @@ export function ConnectedTimelineScreen() {
                   <span className="connected-timeline-dot" />
 
                   <time>
-                    {new Intl.DateTimeFormat(
-                      "en-US",
-                      {
-                        month:
-                          "short",
-                        day:
-                          "numeric",
-                        year:
-                          "numeric",
-                      }
-                    ).format(
-                      new Date(
-                        connectedMoment(
-                          object.item
-                        )
-                      )
+                    {timelineDateLabel(
+                      entry.happenedAt
                     )}
                   </time>
 
