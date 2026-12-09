@@ -1,8 +1,16 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { PhotoIdentityFeedback } from "@/components/photo-identity-feedback";
 import { PhotoQualityFeedback } from "@/components/photo-quality-feedback";
-import { auditPhotoProviderReferences, type PhotoReferenceAudit } from "@/lib/photo-provider";
+import {
+  auditPhotoProviderReferences,
+  dataUrlToBlob,
+  generatePhotoProviderPreview,
+  preparePhotoPromptForChatGPT,
+  type PhotoChatGPTPromptPackage,
+  type PhotoProviderPreview,
+  type PhotoReferenceAudit,
+} from "@/lib/photo-provider";
 import {
   Camera,
   Check,
@@ -29,21 +37,18 @@ import { useTimeMood } from "@/lib/time-mood";
 import {
   createPhotoGenerationRequest,
   getAntiRepetitionSnapshot,
+  getPhotoReferenceBundle,
   linkPhotoToItem,
   saveGeneratedPhoto,
   updatePhotoRequest,
   type PhotoCloseness,
   type PhotoGenerationMode,
   type PhotoGenerationRequest,
+  type PhotoFeatureInput,
   type PhotoSourceContext,
   type PhotoStyle,
   type PhotoSubject,
 } from "@/lib/photo-engine";
-import {
-  dataUrlToBlob,
-  enqueuePhotoProviderJob,
-  type PhotoProviderPreview,
-} from "@/lib/photo-provider";
 import "./photo-engine.css";
 
 const PHOTO_DRAFT_KEY = "diario-photo-engine-draft-v1";
@@ -74,10 +79,19 @@ type WardrobeBoardPreview = {
   garmentNames: string[];
 };
 
+type ChatGPTReferenceLink = {
+  id: string;
+  subject: string;
+  title: string | null;
+  purposes: string[];
+  referenceKind: string;
+  url: string | null;
+};
+
 type PreviewState = {
   key: string;
   request: PhotoGenerationRequest;
-  status: "waiting" | "generating" | "ready" | "saving" | "saved" | "error";
+  status: "waiting" | "generating" | "ready" | "saving" | "saved" | "external_ready" | "error";
   preview: PhotoProviderPreview | null;
   error: string | null;
   adjustOpen: boolean;
@@ -90,6 +104,7 @@ type PreviewState = {
 /** Milestone estimate, not provider-reported completion. Never pretend to know image render progress. */
 function photoProgress(request: PhotoGenerationRequest, status: PreviewState["status"]) {
   if (status === "saved" || request.status === "completed") return 100;
+  if (status === "external_ready") return 20;
   if (status === "error" || request.status === "failed") return 0;
   if (request.status === "generating") return 65;
   if (request.status === "preparing") return 35;
@@ -259,6 +274,11 @@ export function PhotoEngineScreen() {
   const [connectionResult, setConnectionResult] = useState<string | null>(null);
   const [previews, setPreviews] = useState<PreviewState[]>([]);
   const [showRecentPreviews, setShowRecentPreviews] = useState(false);
+  const [chatGPTPreparing, setChatGPTPreparing] = useState(false);
+  const [chatGPTSaving, setChatGPTSaving] = useState(false);
+  const [chatGPTUploadRequest, setChatGPTUploadRequest] = useState<PhotoGenerationRequest | null>(null);
+  const [chatGPTReferencesByRequest, setChatGPTReferencesByRequest] = useState<Record<string, ChatGPTReferenceLink[]>>({});
+  const chatGPTFileInputRef = useRef<HTMLInputElement | null>(null);
   const currentAuditSignature = JSON.stringify([
     mode, subjectType, scene, mood, photoStyle, framing, closeness, useCurrentLook,
     conversationSummary, sourceContextOverride, memoryId, time.mood
@@ -325,6 +345,25 @@ export function PhotoEngineScreen() {
         .order("created_at", { ascending: false })
         .limit(12);
       if (cancelled || !data) return;
+      const staleGenerating = (data as PhotoGenerationRequest[]).filter(request =>
+        request.status === "generating" &&
+        !request.photo_item_id &&
+        !activeRequestIds.current.has(request.id) &&
+        Date.now() - new Date(request.updated_at || request.created_at).getTime() > 10 * 60 * 1000
+      );
+      if (staleGenerating.length) {
+        await (supabase as any)
+          .from("photo_generation_requests")
+          .update({
+            status: "failed",
+            error_message: "This preview expired before it was kept. Create a new photo to try again.",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("user_id", userId)
+          .eq("status", "generating")
+          .in("id", staleGenerating.map(request => request.id));
+        return;
+      }
       const requestIds = (data as PhotoGenerationRequest[]).map(request => request.id);
       const { data: existingPhotos } = requestIds.length
         ? await (supabase as any)
@@ -391,7 +430,20 @@ export function PhotoEngineScreen() {
         for (const request of (data as PhotoGenerationRequest[]).filter(request => request.status !== "failed")) {
           const existing = next.findIndex(item => item.request.id === request.id);
           const recoveredPhotoId = request.photo_item_id ?? photoByRequest.get(request.id)?.id ?? null;
-          const status: PreviewState["status"] = recoveredPhotoId ? "saved" : request.status === "failed" ? "error" : request.status === "completed" ? "error" : "generating";
+          const existingItem = existing >= 0 ? next[existing] : null;
+          const localPreviewStatus = existingItem?.preview &&
+            (existingItem.status === "ready" || existingItem.status === "saving")
+            ? existingItem.status
+            : null;
+          const status: PreviewState["status"] = recoveredPhotoId
+            ? "saved"
+            : localPreviewStatus ?? (
+                request.provider === "chatgpt_manual" && request.status === "preparing"
+                  ? "external_ready"
+                  : request.status === "completed"
+                    ? "error"
+                    : "generating"
+              );
           const item = {
             key: request.id, request, status, preview: null,
             error: request.status === "failed" ? request.error_message : request.status === "completed" && !recoveredPhotoId ? "Photo marked completed but missing from Gallery. Check storage before regenerating." : null,
@@ -401,6 +453,7 @@ export function PhotoEngineScreen() {
           };
           if (existing < 0) next.push(item);
           else next[existing] = { ...next[existing], request, status, savedPhotoId: item.savedPhotoId, error: item.error,
+            preview: localPreviewStatus ? next[existing].preview : null,
             savedImageUrl: item.savedImageUrl ?? next[existing].savedImageUrl,
             savedFeatureData: item.savedFeatureData ?? next[existing].savedFeatureData };
         }
@@ -409,6 +462,11 @@ export function PhotoEngineScreen() {
         );
         return next.filter(item => item.status !== "error" && !failedIds.has(item.request.id)).slice(-8);
       });
+      if ((data as PhotoGenerationRequest[]).some((request) =>
+        request.provider === "chatgpt_manual" && request.status === "preparing"
+      )) {
+        setShowRecentPreviews(true);
+      }
     }
     void refresh();
     const timer = window.setInterval(() => void refresh(), 2000);
@@ -489,24 +547,35 @@ export function PhotoEngineScreen() {
   ) {
     patchPreview(key, { request, status: "generating", preview: null, error: null, savedPhotoId: null });
     try {
-      await enqueuePhotoProviderJob({ userId: session.user.id, request, sourceImageDataUrl });
-      patchPreview(key, { status: "generating" });
+      const generated = await generatePhotoProviderPreview({
+        userId: session.user.id,
+        request,
+        sourceImageDataUrl,
+        background: false,
+      });
+      if (!("dataUrl" in generated) || !generated.dataUrl || !generated.mimeType) {
+        throw new Error("The Photo Engine returned no image preview.");
+      }
+      patchPreview(key, {
+        request: { ...request, status: "generating" },
+        status: "ready",
+        preview: generated as PhotoProviderPreview,
+      });
       return true;
     } catch (nextError) {
-      const reason = messageFromError(nextError, "Could not queue photo.");
-      // The request was persisted before dispatch. Never leave it as a
-      // permanent spinner when dispatch fails; only touch still-queued jobs.
-      // If the worker already claimed the job, this conditional update does nothing.
+      const reason = messageFromError(nextError, "Could not generate photo.");
+      // A provider failure may happen after the server has claimed the request.
+      // Close only this user's queued/generating row; never touch a saved photo.
       await (supabase as any)
         .from("photo_generation_requests")
         .update({
           status: "failed",
-          error_message: `Dispatch did not complete: ${reason.slice(0, 200)}. Check provider usage before a new attempt.`,
+          error_message: `Generation failed: ${reason.slice(0, 200)}. Check provider usage before a new attempt.`,
           updated_at: new Date().toISOString(),
         })
         .eq("id", request.id)
         .eq("user_id", session.user.id)
-        .eq("status", "queued")
+        .in("status", ["queued", "generating"])
         .then(() => null, () => null);
       patchPreview(key, { status: "error", error: reason });
       activeRequestIds.current.delete(request.id);
@@ -670,32 +739,263 @@ export function PhotoEngineScreen() {
     }
   }
 
-  async function waitForBatchPhoto(request: PhotoGenerationRequest): Promise<boolean> {
-    // Daily Life multi-photo batches must not start the next paid image while
-    // an earlier provider job is still generating or has failed.
-    for (let attempt = 0; attempt < 72; attempt += 1) {
-      if (!componentActive.current) return false;
-      await new Promise<void>(resolve => window.setTimeout(resolve, 2500));
-      if (!componentActive.current) return false;
-      const { data, error: pollError } = await (supabase as any)
-        .from("photo_generation_requests")
-        .select("status,error_message")
-        .eq("id", request.id)
-        .eq("user_id", session.user.id)
-        .maybeSingle();
-      if (pollError || !data) {
-        setError("Could not confirm whether the previous photo finished. Remaining photos were not requested.");
-        return false;
+  async function loadChatGPTReferenceLinks(request: PhotoGenerationRequest) {
+    const custom = request.context_snapshot?.custom &&
+      typeof request.context_snapshot.custom === "object" &&
+      !Array.isArray(request.context_snapshot.custom)
+      ? request.context_snapshot.custom as Record<string, unknown>
+      : {};
+    const roles = Array.isArray(custom.chatgpt_reference_roles)
+      ? custom.chatgpt_reference_roles as PhotoChatGPTPromptPackage["referenceRoles"]
+      : [];
+    const bundle = await getPhotoReferenceBundle({
+      userId: session.user.id,
+      subjectType: request.subject_type,
+      useCurrentLook: request.use_current_look,
+    });
+    const storedUrls = new Map<string, string>(bundle.selected.map((item) => [item.reference.id, item.url] as const));
+    const wardrobeUrls = new Map<string, string>(
+      wardrobeBoardPreviews.map((board) => [
+        "wardrobe-board-" + board.owner + "-" + board.part,
+        board.imageUrl,
+      ] as const)
+    );
+    const links: ChatGPTReferenceLink[] = roles.map((role) => ({
+      id: role.id,
+      subject: role.subject,
+      title: role.title,
+      purposes: role.purposes,
+      referenceKind: role.referenceKind,
+      url: storedUrls.get(role.id) ?? wardrobeUrls.get(role.id) ?? null,
+    }));
+    setChatGPTReferencesByRequest((current) => ({
+      ...current,
+      [request.id]: links,
+    }));
+    return links;
+  }
+
+  async function prepareWithChatGPT() {
+    if (!session?.user?.id || chatGPTPreparing || creating) return;
+    if (mode === "request") {
+      if (!scene.trim()) {
+        setError("Describe the moment in Scene first. No credits used.");
+        return;
       }
-      if (data.status === "completed") return true;
-      if (data.status === "failed") {
-        activeRequestIds.current.delete(request.id);
-        setError(data.error_message || "The previous photo failed. Remaining photos were not requested.");
-        return false;
+      if (!referenceAudit || auditSignature !== currentAuditSignature) {
+        setError("Run Check photo references (free) for this exact scene before preparing the ChatGPT prompt. No credits used.");
+        return;
+      }
+      if (useCurrentLook) {
+        const owners = subjectType === "both" ? ["alloah", "dominic"]
+          : [subjectType === "me" ? "alloah" : "dominic"];
+        const missingOutfit = owners.some((owner) => {
+          const expected = referenceAudit.outfits[owner]?.imageCount ?? 0;
+          const displayed = wardrobeBoardPreviews.filter((board) => board.owner === owner).length;
+          return expected === 0 || displayed !== expected;
+        });
+        if (missingOutfit || wardrobePreviewNote) {
+          setError("Some Currently Wearing images are missing from the free preview. Check the outfit boards before preparing the ChatGPT prompt. No credits used.");
+          return;
+        }
       }
     }
-    setError("The previous photo is still processing. Remaining photos were not requested. Check Gallery before trying again.");
-    return false;
+
+    setChatGPTPreparing(true);
+    setError(null);
+    let request: PhotoGenerationRequest | null = null;
+
+    try {
+      const dominicState = await loadDominicState(session.user.id).catch(() => null);
+      request = await buildRequest({ dominicState });
+      activeRequestIds.current.add(request.id);
+
+      const prepared: PhotoChatGPTPromptPackage = await preparePhotoPromptForChatGPT({
+        userId: session.user.id,
+        request,
+      });
+      if (!prepared.noCreditsUsed || !prepared.prompt.trim()) {
+        throw new Error("The prompt package was incomplete. No credits were used.");
+      }
+
+      const previousCustom = request.context_snapshot?.custom &&
+        typeof request.context_snapshot.custom === "object" &&
+        !Array.isArray(request.context_snapshot.custom)
+        ? request.context_snapshot.custom as Record<string, unknown>
+        : {};
+      const savedRequest = await updatePhotoRequest({
+        userId: session.user.id,
+        requestId: request.id,
+        values: {
+          status: "preparing",
+          provider: "chatgpt_manual",
+          provider_model: "ChatGPT · manual handoff",
+          final_prompt: prepared.prompt,
+          error_message: null,
+          context_snapshot: {
+            ...request.context_snapshot,
+            custom: {
+              ...previousCustom,
+              chatgpt_reference_roles: prepared.referenceRoles,
+              chatgpt_scene: prepared.scene,
+              chatgpt_feature: prepared.feature,
+              chatgpt_no_credits_used: true,
+            },
+          },
+        },
+      });
+
+      const item: PreviewState = {
+        key: previewKey(savedRequest),
+        request: savedRequest,
+        status: "external_ready",
+        preview: null,
+        error: null,
+        adjustOpen: false,
+        adjustText: "",
+        savedPhotoId: null,
+      };
+      setPreviews((current) => [
+        item,
+        ...current.filter((existing) => existing.request.id !== savedRequest.id),
+      ]);
+      setShowRecentPreviews(true);
+      await loadChatGPTReferenceLinks(savedRequest).catch((referenceError) => {
+        console.error("Could not load ChatGPT reference links:", referenceError);
+      });
+    } catch (nextError) {
+      if (request) {
+        activeRequestIds.current.delete(request.id);
+        await updatePhotoRequest({
+          userId: session.user.id,
+          requestId: request.id,
+          values: {
+            status: "failed",
+            error_message: messageFromError(nextError, "ChatGPT prompt preparation failed."),
+          },
+        }).catch((updateError) => {
+          console.error("Could not mark failed ChatGPT handoff:", updateError);
+        });
+      }
+      console.error("Could not prepare ChatGPT Photo Engine handoff:", nextError);
+      setError(messageFromError(nextError, "Could not prepare the ChatGPT prompt. No credits used."));
+    } finally {
+      setChatGPTPreparing(false);
+    }
+  }
+
+  async function copyPromptAndOpenChatGPT(request: PhotoGenerationRequest) {
+    const prompt = request.final_prompt?.trim();
+    if (!prompt) {
+      setError("This request has no saved prompt. Prepare it again from the Photo Engine.");
+      return;
+    }
+    window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
+    try {
+      await navigator.clipboard.writeText(prompt);
+      setError(null);
+    } catch (copyError) {
+      console.error("Could not copy ChatGPT prompt:", copyError);
+      setError("ChatGPT opened. Copy the prompt from the Prompt details section below.");
+    }
+  }
+
+  function openChatGPTUpload(request: PhotoGenerationRequest) {
+    setChatGPTUploadRequest(request);
+    chatGPTFileInputRef.current?.click();
+  }
+
+  async function handleChatGPTUploadChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    const request = chatGPTUploadRequest;
+    if (!file || !request || !session?.user?.id || chatGPTSaving) return;
+
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setError("Choose a PNG, JPEG or WebP image from ChatGPT.");
+      input.value = "";
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setError("This image is larger than 20 MB. Export a smaller copy and try again.");
+      input.value = "";
+      return;
+    }
+
+    setChatGPTSaving(true);
+    setError(null);
+    try {
+      const custom = request.context_snapshot?.custom &&
+        typeof request.context_snapshot.custom === "object" &&
+        !Array.isArray(request.context_snapshot.custom)
+        ? request.context_snapshot.custom as Record<string, unknown>
+        : {};
+      const feature = custom.chatgpt_feature &&
+        typeof custom.chatgpt_feature === "object"
+        ? custom.chatgpt_feature as PhotoFeatureInput
+        : undefined;
+      const saved = await saveGeneratedPhoto({
+        userId: session.user.id,
+        request,
+        blob: file,
+        mimeType: file.type,
+        title: request.mode === "memory" ? "Memory photo" : "Photo created with ChatGPT",
+        feature,
+        extraData: {
+          provider: "chatgpt_manual",
+          external_provider: "chatgpt_manual",
+          final_prompt: request.final_prompt,
+          reference_roles: custom.chatgpt_reference_roles ?? [],
+        },
+      });
+      const completedRequest = {
+        ...request,
+        status: "completed" as const,
+        photo_item_id: saved.item.id,
+      };
+      const key = previewKey(request);
+      setPreviews((current) => {
+        let found = false;
+        const next = current.map((item) => {
+          if (item.request.id !== request.id) return item;
+          found = true;
+          return {
+            ...item,
+            request: completedRequest,
+            status: "saved" as const,
+            savedPhotoId: saved.item.id,
+            savedImageUrl: saved.url,
+            savedFeatureData: feature?.featureData ?? null,
+            error: null,
+          };
+        });
+        if (!found) {
+          next.unshift({
+            key,
+            request: completedRequest,
+            status: "saved",
+            preview: null,
+            error: null,
+            adjustOpen: false,
+            adjustText: "",
+            savedPhotoId: saved.item.id,
+            savedImageUrl: saved.url,
+            savedFeatureData: feature?.featureData ?? null,
+          });
+        }
+        return next;
+      });
+      activeRequestIds.current.delete(request.id);
+      setChatGPTUploadRequest(null);
+      setShowRecentPreviews(true);
+      setError(null);
+    } catch (uploadError) {
+      console.error("Could not save ChatGPT photo:", uploadError);
+      setError(messageFromError(uploadError, "Could not save this ChatGPT image to Gallery."));
+    } finally {
+      setChatGPTSaving(false);
+      input.value = "";
+    }
   }
 
   async function createPhotos() {
@@ -741,8 +1041,8 @@ export function PhotoEngineScreen() {
       const batchId = count > 1 ? crypto.randomUUID() : null;
       setShowRecentPreviews(true);
 
-      // Create and dispatch only one request at a time. If dispatch fails,
-      // do not create more queued records or attempt the rest of the batch.
+      // Create and generate one request at a time. Stop the batch on the first
+      // provider failure so no later paid image is requested unnecessarily.
       for (let index = 0; index < count; index += 1) {
         const request = await buildRequest({
           dominicState,
@@ -762,15 +1062,14 @@ export function PhotoEngineScreen() {
         activeRequestIds.current.add(request.id);
         setPreviews(current => [...current, item]);
         if (!componentActive.current) break;
-        const queued = await generateIntoPreview(item.key, item.request);
-        if (!queued) break;
+        const generated = await generateIntoPreview(item.key, item.request);
+        if (!generated) break;
         if (mode === "request") {
           // A second photo of the same scene requires a NEW free preflight,
           // allowing a fresh angle while showing it before using credits.
           setReferenceAudit(null);
           setAuditSignature(null);
         }
-        if (index < count - 1 && !(await waitForBatchPhoto(request))) break;
       }
     } catch (nextError) {
       console.error("Could not create Photo Engine request:", nextError);
@@ -1019,15 +1318,19 @@ export function PhotoEngineScreen() {
                     />
                   ) : (
                     <div className="photo-engine-preview-placeholder">
-                      {item.status === "error" ? <X /> : <RefreshCw />}
+                      {item.status === "error" ? <X /> : item.status === "external_ready" ? <MessageCircle /> : <RefreshCw />}
                       <span>
                         {item.status === "waiting"
                           ? "waiting"
                           : item.status === "error"
                             ? "generation failed"
-                            : item.status === "saved" ? "Saved to Gallery" : "generating"}
+                            : item.status === "saved"
+                              ? "Saved to Gallery"
+                              : item.status === "external_ready"
+                                ? "ChatGPT prompt ready"
+                                : "generating"}
                       </span>
-                      {item.status !== "error" && (
+                      {item.status !== "error" && item.status !== "external_ready" && (
                         <div style={{ width: "85%", maxWidth: 270, marginTop: 12, textAlign: "center" }}>
                           <div role="progressbar" aria-label="Photo processing stage (live server status)" aria-valuenow={photoProgress(item.request, item.status)} aria-valuemin={0} aria-valuemax={100} style={{ height: 7, borderRadius: 99, background: "rgba(105,40,51,.18)", overflow: "hidden" }}>
                             <div style={{ width: `${photoProgress(item.request, item.status)}%`, height: "100%", borderRadius: 99, background: "#762b3c", transition: "width .4s ease" }} />
@@ -1051,7 +1354,9 @@ export function PhotoEngineScreen() {
                         ? "saving"
                         : item.status === "ready"
                           ? "preview"
-                          : item.status}
+                          : item.status === "external_ready"
+                            ? "ChatGPT ready"
+                            : item.status}
                   </span>
                 </div>
 
@@ -1059,7 +1364,9 @@ export function PhotoEngineScreen() {
                   <small>
                     {item.status === "error"
                       ? "FAILED ATTEMPT · NOT A GENERATED PHOTO"
-                      : previews.length > 1
+                      : item.status === "external_ready"
+                        ? "CHATGPT HANDOFF · NO APP IMAGE CREDITS USED"
+                        : previews.length > 1
                         ? `PHOTO ${index + 1} OF ${previews.length}`
                         : selectedMode?.label ?? "PHOTO"}
                   </small>
@@ -1077,6 +1384,53 @@ export function PhotoEngineScreen() {
 
                 {item.error && (
                   <p className="photo-engine-preview-error">{item.error}</p>
+                )}
+
+                {item.status === "external_ready" && (
+                  <section className="photo-engine-chatgpt-handoff">
+                    <p>
+                      Your prompt is saved. Open ChatGPT, attach the references you choose, create the image, then bring it back here.
+                      Nothing is sent to ChatGPT automatically.
+                    </p>
+                    <div className="photo-engine-chatgpt-actions">
+                      <Button type="button" size="sm" onClick={() => void copyPromptAndOpenChatGPT(item.request)}>
+                        <MessageCircle /> Copy prompt &amp; open ChatGPT
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => openChatGPTUpload(item.request)} disabled={chatGPTSaving}>
+                        <ImageIcon /> {chatGPTSaving && chatGPTUploadRequest?.id === item.request.id ? "Saving image…" : "Upload result to Gallery"}
+                      </Button>
+                    </div>
+                    <details className="photo-engine-chatgpt-prompt">
+                      <summary>View or copy the prepared prompt</summary>
+                      <textarea readOnly rows={9} value={item.request.final_prompt ?? ""} />
+                    </details>
+                    <div className="photo-engine-chatgpt-reference-heading">
+                      <strong>Reference images to attach</strong>
+                      {!chatGPTReferencesByRequest[item.request.id] && (
+                        <button type="button" onClick={() => void loadChatGPTReferenceLinks(item.request)}>
+                          Load private reference links
+                        </button>
+                      )}
+                    </div>
+                    {chatGPTReferencesByRequest[item.request.id] && (
+                      <ul className="photo-engine-chatgpt-reference-list">
+                        {chatGPTReferencesByRequest[item.request.id].map((reference) => (
+                          <li key={reference.id}>
+                            <span>
+                              <strong>{reference.title || reference.subject.replaceAll("_", " ")}</strong>
+                              <small>{reference.purposes.join(" · ") || reference.referenceKind.replaceAll("_", " ")}</small>
+                            </span>
+                            {reference.url ? (
+                              <a href={reference.url} target="_blank" rel="noreferrer">Open image</a>
+                            ) : (
+                              <small>{reference.referenceKind === "scene" ? "Scene context is included in the prompt; no separate attachment needed." : "No direct link here; attach this saved reference from your library if you want the image itself."}</small>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <small>Private reference links are temporary. You decide which images to attach in ChatGPT.</small>
+                  </section>
                 )}
 
                 {item.status === "error" && (
@@ -1177,8 +1531,9 @@ export function PhotoEngineScreen() {
 
           <div className="photo-engine-preview-footer">
             <p>
-              A preview only becomes a real Gallery photo after <strong>Keep</strong>.
-              Chat photos reuse that same saved object instead of creating a duplicate.
+              {previews.some((item) => item.status === "external_ready")
+                ? "ChatGPT images are saved to Gallery only after you upload them here. The app never sends private references automatically."
+                : "A preview only becomes a real Gallery photo after Keep. Chat photos reuse that same saved object instead of creating a duplicate."}
             </p>
             <Button type="button" variant="outline" onClick={resetComposer} disabled={creating}>
               <Sparkles /> Create another
@@ -1507,21 +1862,37 @@ export function PhotoEngineScreen() {
             type="button"
             className="photo-engine-create-button"
             onClick={() => void createPhotos()}
-            disabled={creating}
+            disabled={creating || chatGPTPreparing}
           >
             {creating ? <RefreshCw className="photo-engine-spin" /> : <Sparkles />}
-            {creating
-              ? "Generating…"
-              : isDailyLife
-                ? "Create photo"
-                : "Create photo"}
+            {creating ? "Generating…" : "Create photo"}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="photo-engine-chatgpt-create-button"
+            onClick={() => void prepareWithChatGPT()}
+            disabled={creating || chatGPTPreparing}
+          >
+            {chatGPTPreparing ? <RefreshCw className="photo-engine-spin" /> : <MessageCircle />}
+            {chatGPTPreparing ? "Preparing prompt…" : "Create with ChatGPT"}
+          </Button>
+          <p className="photo-engine-footer-note photo-engine-chatgpt-note">
+            The ChatGPT option prepares a prompt and reference list only. No Photo Engine image credits are used.
+          </p>
 
           <p className="photo-engine-footer-note">
             Photos are saved automatically to Gallery after generation.
           </p>
         </>
       )}
+      <input
+        ref={chatGPTFileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+        onChange={handleChatGPTUploadChange}
+      />
     </section>
   );
 }
