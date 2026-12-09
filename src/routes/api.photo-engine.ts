@@ -61,6 +61,7 @@ type BodyShape = {
   background?: boolean;
   checkConnection?: boolean;
   auditOnly?: boolean;
+  prepareChatGPT?: boolean;
 };
 
 function envValue(name: string) {
@@ -413,27 +414,34 @@ export const Route = createFileRoute("/api/photo-engine")({
         // Zero-credit end-to-end check: verified browser session -> Vercel ->
         // authenticated Supabase worker. No photo job, ledger reservation or AI call.
         if (body.checkConnection === true) {
-          const workerUrl = envValue("SUPABASE_URL") || verified.supabaseUrl;
+          const databaseUrl = envValue("SUPABASE_URL") || verified.supabaseUrl;
+          const serviceRoleKey = envValue("SUPABASE_SERVICE_ROLE_KEY");
+          const providerKey = envValue("OPENROUTER_API_KEY");
+          if (!databaseUrl || !serviceRoleKey || !providerKey) {
+            return jsonError("Photo Engine server configuration is incomplete.", 503);
+          }
           try {
-            const check = await fetch(workerUrl + "/functions/v1/photo-background-worker", {
-              method: "POST",
-              headers: {
-                Authorization: request.headers.get("authorization") || "",
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({ checkConnection: true }),
-              signal: AbortSignal.timeout(12000),
-            });
-            const answer = (await check.json().catch(() => null)) as { error?: string; ok?: boolean; databaseReady?: boolean } | null;
-            if (!check.ok || !answer?.ok || answer.databaseReady !== true) {
-              return jsonError(
-                "Photo connection HTTP " + check.status + ": " + (answer?.error || "Worker did not verify database permissions"),
-                503
-              );
+            const check = await fetch(
+              `${databaseUrl}/rest/v1/photo_generation_requests?select=id&user_id=eq.${encodeURIComponent(body.userId)}&limit=1`,
+              {
+                method: "GET",
+                headers: {
+                  apikey: serviceRoleKey,
+                  Authorization: `Bearer ${serviceRoleKey}`,
+                  Accept: "application/json",
+                },
+                signal: AbortSignal.timeout(12000),
+              }
+            );
+            if (!check.ok) {
+              return jsonError("Photo Engine database check failed (HTTP " + check.status + ").", 503);
             }
-            return Response.json({ ok: true, message: "Photo worker and database permissions verified. No credits used." });
+            return Response.json({
+              ok: true,
+              message: "Photo Engine server, database and provider configuration are present. No credits used.",
+            });
           } catch {
-            return jsonError("Photo worker connection timed out or could not be reached. No credits used.", 503);
+            return jsonError("Photo Engine database check timed out or could not be reached. No credits used.", 503);
           }
         }
 
@@ -453,7 +461,7 @@ export const Route = createFileRoute("/api/photo-engine")({
 
         const openRouterKey = envValue("OPENROUTER_API_KEY");
 
-        if (!openRouterKey && body.auditOnly !== true) {
+        if (!openRouterKey && body.auditOnly !== true && body.prepareChatGPT !== true) {
           return jsonError(
             "OPENROUTER_API_KEY is not configured on the server yet.",
             503
@@ -595,7 +603,7 @@ export const Route = createFileRoute("/api/photo-engine")({
               // Per-user boards are assembled locally from EXACT saved cutouts.
               // Admit ONLY bounded JPEG garment boards, never arbitrary URLs.
               dataUrl = validateDataUrl(reference.url);
-            } else if (body.background === true || body.auditOnly === true) {
+            } else if (body.background === true || body.auditOnly === true || body.prepareChatGPT === true) {
               // The free audit must inspect the SAME signed reference URLs as
               // the real background worker. Avoid downloading/re-encoding
               // 14 full-resolution private photos on every free check.
@@ -740,7 +748,9 @@ const prompt = buildPrompt(
 
         if (!inputReferences.length) {
           return jsonError(
-            "No usable identity reference images reached OpenRouter.",
+            body.prepareChatGPT === true
+              ? "No usable identity reference images are ready for this ChatGPT prompt. No credits used."
+              : "No usable identity reference images reached OpenRouter.",
             400
           );
         }
@@ -894,6 +904,53 @@ const prompt = buildPrompt(
               purposes: reference.purposes ?? [],
             })),
             requestedCount,
+          });
+        }
+
+        // ChatGPT handoff: reuse the exact same identity canon, scene analysis,
+        // reference selection and prompt as the paid provider, but return BEFORE
+        // claiming a job, reserving budget, dispatching a worker or calling OpenRouter.
+        if (body.prepareChatGPT === true) {
+          return Response.json({
+            preparedForChatGPT: true,
+            noCreditsUsed: true,
+            prompt,
+            referenceCount: inputReferences.length,
+            referenceRoles: attachedReferences.map(({ reference }) => ({
+              id: reference.id ?? reference.url,
+              subject: reference.subject,
+              title: reference.title,
+              purposes: reference.purposes ?? [],
+              referenceKind: reference.referenceKind,
+            })),
+            scene: {
+              pose: variationPlan.poseType,
+              cameraAngle: variationPlan.cameraAngle,
+              composition: variationPlan.compositionType,
+              framing: variationPlan.framing,
+              lighting: variationPlan.lightingType,
+              expression: variationPlan.expression,
+              room: roomName,
+              outdoors: sceneIntent.outdoors,
+              timeKey,
+              actionNotes: sceneIntent.actionNotes,
+            },
+            feature: {
+              poseType: variationPlan.poseType,
+              cameraAngle: variationPlan.cameraAngle,
+              framing: variationPlan.framing,
+              expression: variationPlan.expression,
+              lightingType: variationPlan.lightingType,
+              locationCategory: typeof body.request.context_snapshot?.location === "string"
+                ? body.request.context_snapshot.location
+                : null,
+              compositionType: variationPlan.compositionType,
+              featureData: {
+                ...photoEvidenceSummary,
+                handoffProvider: "chatgpt_manual",
+                noCreditsUsed: true,
+              },
+            },
           });
         }
 
