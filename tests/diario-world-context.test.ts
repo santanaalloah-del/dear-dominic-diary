@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { formatDiarioWorldContext } from "../supabase/functions/_shared/diario-world-context";
+import { formatDiarioWorldContext, formatRelationshipThreadsContext } from "../supabase/functions/_shared/diario-world-context";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -70,6 +70,42 @@ describe("recent Diary context for Dominic", () => {
       Array.from({ length: 12 }, (_, index) => ({ kind: "story_memory", title: "Long " + index, body: "x".repeat(500) })),
     );
     expect(longResult.length).toBeLessThanOrEqual(4200);
+  });
+
+  test("preserves balanced relationship positions and only current outcomes", () => {
+    const result = formatRelationshipThreadsContext([
+      {
+        thread_type: "misunderstanding",
+        title: "The conversation after rehearsal",
+        status: "partially_repaired",
+        is_current: true,
+        dominic_position: { summary: "He thought she wanted space." },
+        alloah_position: { summary: "She wanted him to stay engaged." },
+        shared_understanding: { summary: "Ask instead of guessing." },
+        unresolved_points: ["How to signal space clearly."],
+      },
+      { thread_type: "repair", title: "Old resolved issue", status: "resolved", is_current: false },
+    ]);
+    expect(result).toContain("Dominic's position: He thought she wanted space.");
+    expect(result).toContain("Alloah's position: She wanted him to stay engaged.");
+    expect(result).toContain("shared understanding: Ask instead of guessing.");
+    expect(result).toContain("still open: How to signal space clearly.");
+    expect(result).not.toContain("Old resolved issue");
+  });
+
+  test("Chat loads only current relationship threads and does not invent conflict", () => {
+    const source = read("../supabase/functions/clever-service/index.ts");
+    const actions = read("../src/routes/api.dominic-actions.ts");
+    expect(source).toContain('.from("relationship_threads")');
+    expect(source).toContain('.eq("user_id", user.id)');
+    expect(source).toContain('.eq("is_current", true)');
+    expect(source).toContain("formatRelationshipThreadsContext(relationshipThreads ?? [])");
+    expect(source).toContain("Playful teasing and ordinary differences in taste are not conflicts.");
+    expect(actions).toContain('"create_relationship_thread"');
+    expect(actions).toContain('"develop_relationship_thread"');
+    expect(actions).toContain('"resolve_relationship_thread"');
+    expect(actions).toContain("relationshipThreads.some");
+    expect(actions).toContain("patch.resolved_at = null");
   });
 
   test("Chat loads only this user's active Diary records and labels them as data, not instructions", () => {
