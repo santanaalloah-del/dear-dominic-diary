@@ -52,7 +52,7 @@ function describe(item: DiarioWorldContextItem): string | null {
     if (neighborhood) details.push("neighborhood: " + neighborhood);
     if (summary) details.push("note: " + summary);
     if (eventNotes.length) details.push("recorded moments: " + eventNotes.join("; "));
-    return "[ " + dateState(item, data) + ' ] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
+    return "[" + dateState(item, data) + '] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
   }
 
   if (kind === "story_memory") {
