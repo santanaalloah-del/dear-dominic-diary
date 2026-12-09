@@ -8,7 +8,7 @@ const ACTION_VERBS = [
   "manda", "dar", "dei", "compra", "comprar", "comprei", "trazer", "trouxe",
   "buscar", "busquei", "levar", "levei", "planejar", "planejei", "marcar", "marquei",
   "reservar", "reservei", "salvar", "salvei", "guardar", "guardei",
-  "adicionar", "adicionei", "criar", "criei", "convidar", "convidei", "pedir", "pedi",
+  "adicionar", "adicionei", "criar", "criei", "crie", "convidar", "convidei", "pedir", "pedi",
   "fazer", "fiz",
 ];
 
