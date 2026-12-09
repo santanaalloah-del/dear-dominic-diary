@@ -17,12 +17,17 @@ describe("same-completion Dominic world actions", () => {
     expect(edge).toContain("rawReply.match(/<DOMINIC_ACTIONS>([\\s\\S]*?)<\\/DOMINIC_ACTIONS>/i)");
     expect(edge).toContain('rawReply.replace(/<DOMINIC_ACTIONS>[\\s\\S]*?<\\/DOMINIC_ACTIONS>/gi, "").trim()');
     expect(edge).toContain("world_actions: worldActions");
+    expect(edge).toContain("world_actions: worldActions,");
+    expect(edge).toContain("source: \"chat-world-actions\"");
+    expect(edge).toContain("attachment_context: {");
   });
 
   test("the Chat client forwards prepared actions and does not reinterpret an empty action list", () => {
     expect(chat).toContain("preparedActions: Array.isArray(data?.world_actions) ? data.world_actions : undefined");
     expect(chat).toContain("if (Array.isArray(preparedActions) && preparedActions.length === 0) return [];");
     expect(chat).toContain("...(Array.isArray(preparedActions) ? { preparedActions } : {})");
+    expect(chat).toContain("const replayedActions = await extractDominicActions");
+    expect(chat).toContain("if (replayedActions.length > 0) await runDominicActions(replayedActions);");
   });
 
   test("prepared actions are validated and persisted without reserving a second AI budget", () => {
