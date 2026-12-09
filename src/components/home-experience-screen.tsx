@@ -7,8 +7,9 @@ import { getDateFlowState } from "@/lib/date-flow";
 import { getDates, getLetters, getSongs } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
+import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 const objects = [
@@ -22,6 +23,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [dominicNow, setDominicNow] = useState<DominicState | null>(null);
   const light = time.homeLight;
 
   useEffect(() => {
@@ -51,6 +53,31 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       });
     return () => { active = false; };
   }, [session.user.id]);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const current = await getCurrentDominicState(session.user.id);
+        if (active) setDominicNow(current);
+      } catch (error) {
+        console.warn("Dominic's current scene could not be refreshed:", error);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 5 * 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [session.user.id]);
+
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": light.naturalLight,
@@ -96,6 +123,18 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           ))}
         </div>
       </section>
+
+      {dominicNow && (
+        <button type="button" className="home-dominic-now" onClick={() => onOpen("chat")} aria-label="Open chat with Dominic">
+          <span className="home-dominic-now-icon" aria-hidden="true"><Sparkles size={17} /></span>
+          <span className="home-dominic-now-copy">
+            <small className="type-overline">DOMINIC · RIGHT NOW</small>
+            <strong>{dominicNow.activity.replaceAll("_", " ")}</strong>
+            <span>{dominicNow.location === "out" ? "outside" : "in the " + dominicNow.location.replaceAll("_", " ")}</span>
+          </span>
+          <ArrowUpRight size={17} />
+        </button>
+      )}
 
       <section className="home-world-snapshot" aria-label="Our world right now">
         <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
