@@ -1816,6 +1816,12 @@ export const Route =
               };
               const budgetId = await rpc("reserve_ai_budget", { p_source: "dominic-actions", p_estimated_usd: 0.04 });
               if (!budgetId) return Response.json({ actions: [], budgetExhausted: true });
+              let pendingThreads: PendingThreadRecord[] = [];
+              try {
+                pendingThreads = await loadPendingThreads(supabaseUrl, serviceRoleKey, verified.id);
+              } catch (pendingThreadError) {
+                console.warn("Pending commitments unavailable for action interpretation:", pendingThreadError);
+              }
               let actions: DominicWorldAction[];
               try {
                 actions = await interpretActions({
@@ -1830,6 +1836,8 @@ export const Route =
                     )
                       ? body.nearbyCommitments
                       : [],
+
+                  pendingThreads,
 
                   liveDateContext:
   body.liveDateContext ?? null,
@@ -1856,6 +1864,26 @@ export const Route =
               // never send an unrecognized "propose_date" down to it.
               const remainingActions: DominicWorldAction[] = [];
               for (const action of actions) {
+                if (action.type === "create_pending_thread") {
+                  await persistPendingThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    userMessage,
+                    replies,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "complete_pending_thread") {
+                  await completePendingThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    action,
+                  });
+                  continue;
+                }
                 if (action.type === "propose_date") {
                   await persistDominicDateProposal({
                     userId: verified.id,
