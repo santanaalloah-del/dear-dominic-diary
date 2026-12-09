@@ -13,7 +13,7 @@ const ACTION_VERBS = [
 ];
 
 const ACTION_OBJECTS = [
-  "letter", "note", "carta", "cartinha", "bilhete", "gift", "present", "presente",
+  "letter", "note", "carta", "cartinha", "bilhete", "diary", "journal", "diario", "gift", "present", "presente",
   "flower", "flowers", "flores", "book", "livro", "ticket", "tickets", "ingresso",
   "date", "encontro", "coffee", "cafe", "dinner", "jantar", "movie", "cinema",
   "concert", "show", "walk", "passeio", "place", "lugar", "restaurant", "restaurante",
