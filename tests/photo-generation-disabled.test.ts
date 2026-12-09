@@ -25,7 +25,7 @@ describe("ChatGPT-based photo workflow", () => {
     expect(chat).toContain("navigator.clipboard");
     expect(chat).toContain("recentConversation");
     expect(chat).toContain("dominicState");
-    expect(chat).toContain("identity/reference photos");
+    expect(chat).toContain("IDENTITY AND VISUAL REFERENCES — IMPORTANT");
     expect(chat).toContain("actual reference image files here");
     expect(chat).toContain("attach both people separately");
     expect(chat).toContain("Current-look references are secondary and temporary");
