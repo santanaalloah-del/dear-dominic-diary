@@ -593,6 +593,7 @@ Deno.serve(async (req) => {
     let requestBody: Record<string, unknown> = {};
     try { requestBody = await req.json(); } catch { /* empty scheduled request */ }
     const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
+    const onlyScheduledInitiatives = requestBody.only_scheduled_initiatives === true;
 
     const now = new Date();
 
@@ -615,6 +616,11 @@ Deno.serve(async (req) => {
     // Safe mode only selects prewritten Chat follow-ups and cannot reach a paid model path.
     if (onlyPreparedFollowups) {
       dueQuery = dueQuery.eq("event_type", "chat_followup");
+    } else if (onlyScheduledInitiatives) {
+      // Only scheduler-created generic opportunities use the no-AI initiative path.
+      dueQuery = dueQuery
+        .eq("event_type", "conversation_opportunity")
+        .contains("context", { generated_by: "proactive-scheduler" });
     } else {
       // Prepared Chat follow-ups are never eligible for the legacy paid brain path.
       dueQuery = dueQuery.neq("event_type", "chat_followup");
