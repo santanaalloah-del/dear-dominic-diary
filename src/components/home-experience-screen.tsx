@@ -4,7 +4,8 @@ import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates } from "@/lib/diario-world";
+import { getDates, getLetters } from "@/lib/diario-world";
+import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
 
 type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
@@ -19,14 +20,14 @@ const objects = [
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
-  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, nextDate: null });
+  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDates(session.user.id), getPlaces(session.user.id)])
-      .then(([dates, places]) => {
+    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id)])
+      .then(([dates, places, letters]) => {
         if (!active) return;
         const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
         const nextDate = [...activeDates].sort((a, b) => {
@@ -37,6 +38,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         setWorldSnapshot({
           activeDates: activeDates.length,
           savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
+          unreadLetters: letters.filter(isUnreadDominicLetter).length,
           nextDate,
         });
       })
@@ -105,6 +107,11 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           <button type="button" onClick={() => onOpen("world")}>
             <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.savedPlaces}</span>
             <span><strong>Places we kept</strong><small>Little corners to return to</small></span>
+            <ArrowUpRight size={15} />
+          </button>
+          <button type="button" className={worldSnapshot.unreadLetters > 0 ? "has-unread-letters" : ""} onClick={() => onOpen("letters")}>
+            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.unreadLetters}</span>
+            <span><strong>Unopened letters</strong><small>{worldSnapshot.unreadLetters > 0 ? "Something is waiting in the drawer" : "The letter drawer is quiet"}</small></span>
             <ArrowUpRight size={15} />
           </button>
         </div>
