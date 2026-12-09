@@ -1465,7 +1465,7 @@ const handleOpenLetter = async (
             </small>
 
             <h2>
-              No letters here yet.
+              {letterView === "unread" ? "Nothing waiting to be opened." : "No letters here yet."}
             </h2>
 
             <p>
