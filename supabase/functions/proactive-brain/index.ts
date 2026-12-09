@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
+import { nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -453,6 +454,119 @@ async function maybeSendProactiveVoiceNote(
   return true;
 }
 
+async function deliverPreparedChatFollowup(supabase: any, event: any, userId: string) {
+  const context = event.context && typeof event.context === "object" ? event.context : {};
+  const conversationId = Number(context.conversation_id);
+  const message = typeof context.message === "string" ? context.message.trim() : "";
+  if (!message || message.length > 220 || !Number.isSafeInteger(conversationId)) {
+    const { error } = await supabase.from("proactive_events").update({
+      status: "skipped", processed_at: new Date().toISOString(),
+      decision_reason: "invalid_prepared_chat_followup",
+    }).eq("id", event.id).eq("status", "processing");
+    if (error) throw error;
+    return { processed: true, decision: "skip", cost_usd: 0 };
+  }
+
+  const { data: conversation, error: conversationError } = await supabase.from("conversations")
+    .select("id").eq("id", conversationId).eq("user_id", userId).maybeSingle();
+  if (conversationError) throw conversationError;
+  if (!conversation) {
+    const { error } = await supabase.from("proactive_events").update({
+      status: "cancelled", processed_at: new Date().toISOString(),
+      decision_reason: "prepared_followup_conversation_missing",
+    }).eq("id", event.id).eq("status", "processing");
+    if (error) throw error;
+    return { processed: true, decision: "cancel", cost_usd: 0 };
+  }
+
+  const marker = { source: "chat-followup", proactive_event_id: event.id };
+  const { data: existingMessages, error: existingError } = await supabase.from("messages")
+    .select("id,created_at").eq("user_id", userId).eq("conversation_id", conversationId)
+    .contains("attachment_context", marker).limit(1);
+  if (existingError) throw existingError;
+  let savedMessage = existingMessages?.[0] ?? null;
+
+  if (!savedMessage) {
+    const { data: latestMessage, error: latestError } = await supabase.from("messages")
+      .select("id,created_at").eq("user_id", userId).eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (latestError) throw latestError;
+    const candidateCreatedAt = Date.parse(String(event.created_at ?? ""));
+    const latestCreatedAt = Date.parse(String(latestMessage?.created_at ?? ""));
+    if (Number.isFinite(candidateCreatedAt) && Number.isFinite(latestCreatedAt) && latestCreatedAt > candidateCreatedAt) {
+      const { error } = await supabase.from("proactive_events").update({
+        status: "skipped", processed_at: new Date().toISOString(),
+        decision_reason: "chat_continued_after_followup_was_prepared",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: true, decision: "skip", reason: "chat_continued", cost_usd: 0 };
+    }
+
+    const allowedAt = nextProactiveDeliveryTime(new Date());
+    if (allowedAt.getTime() > Date.now() + 1_000) {
+      const { error } = await supabase.from("proactive_events").update({
+        status: "pending", scheduled_for: allowedAt.toISOString(), processed_at: null,
+        decision_reason: "prepared_followup_deferred_during_quiet_hours",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: false, decision: "reschedule", reason: "quiet_hours", scheduled_for: allowedAt.toISOString(), cost_usd: 0 };
+    }
+
+    const cooldownSince = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
+    const { data: recentSent, error: cooldownError } = await supabase.from("proactive_events")
+      .select("id").eq("user_id", userId).eq("status", "sent")
+      .gte("processed_at", cooldownSince).neq("id", event.id).limit(1);
+    if (cooldownError) throw cooldownError;
+    if (recentSent?.length) {
+      const retryAt = new Date(Date.now() + 30 * 60_000).toISOString();
+      const { error } = await supabase.from("proactive_events").update({
+        status: "pending", scheduled_for: retryAt, processed_at: null,
+        decision_reason: "prepared_followup_waiting_for_proactive_cooldown",
+      }).eq("id", event.id).eq("status", "processing");
+      if (error) throw error;
+      return { processed: false, decision: "reschedule", scheduled_for: retryAt, cost_usd: 0 };
+    }
+
+    const { data: inserted, error: insertError } = await supabase.from("messages").insert({
+      user_id: userId, conversation_id: conversationId, role: "assistant",
+      speaker_name: "Dominic", content: message,
+      attachment_context: {
+        ...marker, generated_by: "chat-same-completion",
+        reason: typeof context.reason === "string" ? context.reason.slice(0, 180) : null,
+        source_user_message_id: context.source_user_message_id ?? null,
+      },
+    }).select("id,created_at").single();
+    if (insertError) throw insertError;
+    savedMessage = inserted;
+  }
+
+  const { error: finalizeError } = await supabase.from("proactive_events").update({
+    status: "sent", message_id: savedMessage.id, processed_at: new Date().toISOString(),
+    decision_reason: "same_completion_contextual_followup_sent_without_ai_call",
+  }).eq("id", event.id).eq("status", "processing");
+  if (finalizeError) throw finalizeError;
+
+  const { error: conversationUpdateError } = await supabase.from("conversations")
+    .update({ updated_at: savedMessage.created_at ?? new Date().toISOString() })
+    .eq("id", conversationId).eq("user_id", userId);
+  if (conversationUpdateError) console.error("Follow-up conversation timestamp update failed:", conversationUpdateError);
+
+  const { data: existingPush, error: pushLookupError } = await supabase.from("push_outbox")
+    .select("id").eq("message_id", savedMessage.id).eq("notification_type", "message")
+    .limit(1).maybeSingle();
+  if (pushLookupError) throw pushLookupError;
+  if (!existingPush) {
+    const { error: pushError } = await supabase.from("push_outbox").insert({
+      user_id: userId, message_id: savedMessage.id, notification_type: "message",
+      title: "Dominic", body: message, target_route: "chat", status: "pending",
+      metadata: { source: "chat-same-completion", proactive_event_id: event.id },
+    });
+    if (pushError) console.error("Prepared follow-up push enqueue failed:", pushError);
+  }
+
+  return { processed: true, decision: "send", message_id: savedMessage.id, cost_usd: 0 };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST" && req.method !== "OPTIONS") {
     return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
@@ -508,6 +622,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: false, error: "unauthorized" }, 401);
     }
 
+    let requestBody: Record<string, unknown> = {};
+    try { requestBody = await req.json(); } catch { /* empty scheduled request */ }
+    const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
+
     const now = new Date();
 
     /*
@@ -517,28 +635,19 @@ Deno.serve(async (req) => {
      * the event itself determines
      * which private universe is processed.
      */
-    const {
-      data: dueEvents,
-      error: dueError,
-    } = await supabase
+    let dueQuery = supabase
       .from("proactive_events")
       .select("*")
       .eq("status", "pending")
-      .neq("event_type", "chat_followup")
-      .not(
-        "event_type",
-        "in",
-        '("life_photo_opportunity","life_profile_photo_opportunity")',
-      )
-      .lte(
-        "scheduled_for",
-        now.toISOString(),
-      )
-      .order(
-        "scheduled_for",
-        { ascending: true },
-      )
+      .not("event_type", "in", '("life_photo_opportunity","life_profile_photo_opportunity")')
+      .lte("scheduled_for", now.toISOString())
+      .order("scheduled_for", { ascending: true })
       .limit(1);
+
+    // Safe mode only selects prewritten Chat follow-ups and cannot reach a paid model path.
+    if (onlyPreparedFollowups) dueQuery = dueQuery.eq("event_type", "chat_followup");
+
+    const { data: dueEvents, error: dueError } = await dueQuery;
 
     if (dueError) {
       throw dueError;
@@ -638,6 +747,11 @@ Deno.serve(async (req) => {
         }).eq("id", event.id).eq("status", "processing");
         if (legacyError) throw legacyError;
         return jsonResponse({ ok: true, processed: true, decision: "skip", cost_usd: 0 });
+      }
+
+      if (event.event_type === "chat_followup") {
+        const result = await deliverPreparedChatFollowup(supabase, event, userId);
+        return jsonResponse({ ok: true, event_id: event.id, ...result });
       }
 
       if (!geminiApiKey) throw new Error("OPENROUTER_API_KEY is missing for this event-driven action.");
