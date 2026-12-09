@@ -33,7 +33,7 @@ const LIVE_STATE_SIGNALS = [
 
 const REPLY_COMMITMENTS = [
   "i wrote you", "i wrote this for you", "i wrote a diary entry", "i wrote in my diary", "i wrote in the diary", "i made a diary entry", "i left you", "i left something for you",
-  "i kept my promise", "i did what i promised", "i promise i will bring", "i promise i will get", "i promise ill bring", "i promise ill get", "ill bring", "i will bring", "i brought the book",
+  "i kept my promise", "i did what i promised", "i promise i will bring", "i promise i will get", "i promise ill bring", "i promise ill get", "i promise i'll bring", "i promise i'll get", "ill bring", "i'll bring", "i will bring", "i brought the book",
   "i owe you an apology", "i was wrong about that", "we talked it through",
   "we worked it out", "we made up", "we agreed to disagree",
   "i understand why that hurt", "i hear your boundary", "i will respect that boundary",
