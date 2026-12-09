@@ -4,11 +4,13 @@ import {
 
 import {
   createMemory,
+  markWorldPlaceVisited,
   type DiarioItem,
 } from "@/lib/diario-world";
 
 import { isPendingDominicInvitation, pendingInvitationHasAgreedDetails } from "@/lib/date-invitation-guard";
 import { getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
+import { getWorldDistrict, WORLD_PLACES } from "@/lib/fictional-world";
 
 const db =
   supabase as any;
@@ -799,7 +801,29 @@ export async function recordDateSceneMoment({
   if (!data || data.length !== 1) {
     throw new Error("This Date changed while saving. Refresh and try again.");
   }
-  return data[0] as DiarioItem;
+
+  const savedDate = data[0] as DiarioItem;
+  if (worldPlaceId) {
+    const worldPlace = WORLD_PLACES.find((place) => place.id === worldPlaceId);
+    try {
+      await markWorldPlaceVisited({
+        userId,
+        worldPlaceId,
+        title: worldPlace?.name ?? (cleanString(current.data?.place) || current.title || "A place in our city"),
+        neighborhood:
+          cleanString(current.data?.world_neighborhood) ||
+          (worldPlace ? getWorldDistrict(worldPlace.districtId).name : undefined),
+        placeType: worldPlace?.category ?? "place",
+        note: worldPlace?.description ?? current.body ?? undefined,
+      });
+    } catch (placeError) {
+      // The Date moment is already safely persisted; a failed archive update
+      // must not make the user lose the moment or encourage a duplicate save.
+      console.error("Date moment saved, but its World place status could not be updated:", placeError);
+    }
+  }
+
+  return savedDate;
 }
 
 export async function finishDate({

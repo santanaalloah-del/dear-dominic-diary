@@ -37,7 +37,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         })[0] ?? null;
         setWorldSnapshot({
           activeDates: activeDates.length,
-          savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
+          savedPlaces: places.filter((place) => Boolean(place.data?.world?.catalogId)).length,
           unreadLetters: letters.filter(isUnreadDominicLetter).length,
           nextDate,
         });

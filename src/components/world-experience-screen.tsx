@@ -128,7 +128,11 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
             return <button key={place.id} type="button" className={"world-place-row" + (selectedPlaceId === place.id ? " is-selected" : "")} onClick={() => { setSelectedPlaceId(place.id); setNotice(null); }} aria-pressed={selectedPlaceId === place.id}>
               <span className={"world-place-thumb world-scene-" + place.scene}><Icon size={22} /></span>
               <span className="world-place-copy"><small>{place.category.toUpperCase()}</small><strong>{place.name}</strong><em>{place.signature}</em></span>
-              {isSaved ? <Heart size={16} fill="currentColor" /> : <ChevronRight size={16} />}
+              {isSaved
+                ? savedPlaces.find((item) => item.data?.world?.catalogId === place.id)?.data?.placeStatus === "visited"
+                  ? <Check size={16} />
+                  : <Heart size={16} fill="currentColor" />
+                : <ChevronRight size={16} />}
             </button>;
           })}
         </div>
@@ -138,13 +142,17 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         <div className="world-place-detail-copy">
           <p>{selectedPlace.description}</p><span className="type-overline">THINGS TO DO HERE</span>
           <ul>{selectedPlace.activities.map((activity) => <li key={activity}>{activity}</li>)}</ul>
-          {selectedSavedRecord && <p className="world-kept-note"><Check size={14} /> Kept in your Places collection</p>}
+          {selectedSavedRecord?.data?.placeStatus === "visited"
+            ? <p className="world-kept-note"><Check size={14} /> Visited during a Date. This place is now part of your lived history.</p>
+            : selectedSavedRecord
+              ? <p className="world-kept-note"><Heart size={14} /> Kept in your Places collection · not yet visited</p>
+              : null}
           {notice && <p className="world-feedback">{notice}</p>}
           {error && <p className="world-error" role="alert">{error}</p>}
           <div className="world-place-actions">
             <button type="button" className="world-save-button" onClick={() => void savePlace(selectedPlace)} disabled={loading || busyAction !== null || Boolean(selectedSavedRecord)}>
-              {busyAction === "save" ? <LoaderCircle size={16} className="world-spinning" /> : selectedSavedRecord ? <Check size={16} /> : <Heart size={16} />}
-              {selectedSavedRecord ? "Saved" : "Keep this place"}
+              {busyAction === "save" ? <LoaderCircle size={16} className="world-spinning" /> : selectedSavedRecord?.data?.placeStatus === "visited" ? <Check size={16} /> : selectedSavedRecord ? <Heart size={16} /> : <Heart size={16} />}
+              {selectedSavedRecord?.data?.placeStatus === "visited" ? "Visited" : selectedSavedRecord ? "Saved" : "Keep this place"}
             </button>
             <button type="button" className="world-date-button" onClick={() => void planDate(selectedPlace)} disabled={busyAction !== null}>
               {busyAction === "date" ? <LoaderCircle size={16} className="world-spinning" /> : <CalendarDays size={16} />}

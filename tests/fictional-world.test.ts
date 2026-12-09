@@ -104,6 +104,22 @@ describe("playable Date scenes", () => {
     expect(connectedMomentsSource).toContain("readDateSceneMoments(date.data?.scene_moments)");
     expect(connectedMomentsSource).toContain("date-scene:${date.id}:${moment.id}");
   });
+  test("a fictional place becomes visited only after a Date scene moment is saved", () => {
+    const placesSource = read("../src/lib/diario-world.ts");
+    const flowSource = read("../src/lib/date-flow.ts");
+    const worldSource = read("../src/components/world-experience-screen.tsx");
+    const homeSource = read("../src/components/home-experience-screen.tsx");
+
+    expect(placesSource).toContain('worldContentState?: "kept" | "visited"');
+    expect(placesSource).toContain("export async function markWorldPlaceVisited");
+    expect(placesSource).toContain('contentState: "visited"');
+    expect(flowSource).toContain("await markWorldPlaceVisited({");
+    expect(flowSource).toContain("scene_moments: [...existing, moment]");
+    expect(flowSource).toContain("Date moment saved, but its World place status could not be updated");
+    expect(worldSource).toContain("Visited during a Date");
+    expect(homeSource).toContain("Boolean(place.data?.world?.catalogId)");
+  });
+
   test("turns saved activities into a one-time, ordered Date progression", () => {
     const options = getDateSceneOptions("windowseat-cafe");
     const firstMoment = {
