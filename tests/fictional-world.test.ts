@@ -29,10 +29,12 @@ describe("Dear Dominic fictional world catalog", () => {
   test("keeps saved places and date ideas in the existing diary item model", () => {
     const placesSource = read("../src/lib/diario-world.ts");
     const datesSource = read("../src/lib/date-flow.ts");
+    const routeSource = read("../src/routes/index.tsx");
     expect(placesSource).toContain("catalogId: worldPlaceId");
     expect(placesSource).toContain('contentState: worldContentState ?? "kept"');
     expect(datesSource).toContain("world_place_id: worldPlaceId");
     expect(datesSource).toContain("world_neighborhood: worldNeighborhood ?? null");
     expect(datesSource).toContain("event_at:\n          null");
+    expect(routeSource).toContain("loaded.filter((place) => !place.data?.world?.catalogId)");
   });
 });
