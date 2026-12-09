@@ -84,3 +84,5 @@
 @media(prefers-reduced-motion:reduce){.home-scene-sunbeam,.home-scene-night,.home-scene-sky{transition:none}.world-spinning{animation:none}}
 
 .home-layout-note{display:block;margin-top:6px;color:rgb(255 243 229 / 82%);font:9px/1.25 var(--type-body);letter-spacing:.02em}
+
+.date-world-origin{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 0;color:var(--text-soft);font-size:10px}.date-world-origin span{padding:4px 6px;border:1px solid var(--border);color:var(--interactive);font-size:7px;font-weight:700;letter-spacing:.13em}
