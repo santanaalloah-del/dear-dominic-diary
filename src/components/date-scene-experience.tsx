@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Clock3, Sparkles } from "lucide-react";
+import { Camera, Check, Clock3, Sparkles } from "lucide-react";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "@/lib/date-scene";
 import { recordDateSceneMoment } from "@/lib/date-flow";
@@ -10,9 +10,10 @@ type Props = {
   date: DiarioItem;
   readOnly?: boolean;
   onDateUpdated: (date: DiarioItem) => void;
+  onCreatePhoto?: (scene: string) => void;
 };
 
-export function DateSceneExperience({ userId, date, readOnly = false, onDateUpdated }: Props) {
+export function DateSceneExperience({ userId, date, readOnly = false, onDateUpdated, onCreatePhoto }: Props) {
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -54,6 +55,28 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
         <h3>{readOnly ? "The moments you kept" : progress.isComplete ? "A Date full of little memories" : "What shall we do together?"}</h3>
         <p>{readOnly ? "The little moments that became part of this Date." : progress.isComplete ? progress.closingLine : "Choose a small moment. Each activity can become one saved part of your Date."}</p>
       </div>
+
+      {onCreatePhoto && (
+        <button
+          type="button"
+          className="date-scene-photo-cta"
+          onClick={() => {
+            const place = typeof date.data?.place === "string" ? date.data.place.trim() : "";
+            const latestMoment = moments[moments.length - 1];
+            const scene = [
+              `A natural candid phone photo during our Date "${date.title || "time together"}"`,
+              place ? `at ${place}` : "",
+              latestMoment
+                ? `after ${latestMoment.title}${latestMoment.note ? `: ${latestMoment.note}` : ""}`
+                : "",
+            ].filter(Boolean).join(", ");
+            onCreatePhoto(scene);
+          }}
+        >
+          <Camera size={15} />
+          Create a photo of this Date
+        </button>
+      )}
 
       {!readOnly && (
         <div className="date-scene-progress" aria-label={`${progress.completed} of ${progress.total} moments saved`}>
