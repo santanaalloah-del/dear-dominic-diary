@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldPlacesInDistrict } from "../src/lib/fictional-world";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 describe("Dear Dominic fictional world catalog", () => {
   test("keeps the city catalog in preview until canon is approved", () => {
@@ -22,5 +25,14 @@ describe("Dear Dominic fictional world catalog", () => {
     for (const district of WORLD_DISTRICTS) {
       expect(getWorldPlacesInDistrict(district.id).length).toBeGreaterThan(0);
     }
+  });
+  test("keeps saved places and date ideas in the existing diary item model", () => {
+    const placesSource = read("../src/lib/diario-world.ts");
+    const datesSource = read("../src/lib/date-flow.ts");
+    expect(placesSource).toContain("catalogId: worldPlaceId");
+    expect(placesSource).toContain('contentState: worldContentState ?? "kept"');
+    expect(datesSource).toContain("world_place_id: worldPlaceId");
+    expect(datesSource).toContain("world_neighborhood: worldNeighborhood ?? null");
+    expect(datesSource).toContain("event_at:\n          null");
   });
 });
