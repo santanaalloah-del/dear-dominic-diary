@@ -159,6 +159,7 @@ describe("playable Date scenes", () => {
     expect(body).toContain("A quiet evening together.");
     expect(body).toContain("Moments you kept:");
     expect(body).toContain("Share a warm drink: He remembered my usual order.");
+    expect(body).toContain("Moments you kept:\\n- Share a warm drink: He remembered my usual order.");
     expect(body).toContain("Sit by the window");
   });
 
