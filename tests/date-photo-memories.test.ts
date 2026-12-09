@@ -31,7 +31,7 @@ describe("Date photo memories", () => {
 
   test("loading Date photos is read-only and never creates a generation request", () => {
     const scene = read("../src/components/date-scene-experience.tsx");
-    const start = scene.indexOf("getConnectedDiaryRelations({ userId, itemId: date.id })");
+    const start = scene.indexOf("getConnectedDiaryPhotos({ userId, dateId: date.id })");
     const end = scene.indexOf("async function makeMoment()", start);
     const block = scene.slice(start, end);
     expect(block).not.toContain("createPhotoGenerationRequest");
