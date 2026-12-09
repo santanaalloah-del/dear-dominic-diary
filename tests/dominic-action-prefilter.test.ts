@@ -49,4 +49,21 @@ describe("Dominic world-action cost gate", () => {
   test("does not trigger for a photo mention without an action", () => {
     expect(shouldInterpretDominicActions("what do you think of this photo?", ["I like the lighting."])).toBe(false);
   });
+
+  test("does not spend an action-interpreter call on casual verb-object conversation", () => {
+    expect(shouldInterpretDominicActions("I saved that song because I like it", ["That is sweet."])).toBe(false);
+    expect(shouldInterpretDominicActions("I made dinner and bought a book", ["Sounds like a full day."])).toBe(false);
+    expect(shouldInterpretDominicActions("I want to write a letter someday", ["Maybe you will."])).toBe(false);
+  });
+
+  test("keeps explicit requests and concrete Dominic commitments eligible", () => {
+    expect(shouldInterpretDominicActions("Could you write me a letter?", ["Of course."])).toBe(true);
+    expect(shouldInterpretDominicActions("quero que você crie uma lembrança", ["Vou pensar nisso."])).toBe(true);
+    expect(shouldInterpretDominicActions("olha na mesa", ["I left a note for you on the kitchen table."])).toBe(true);
+    expect(shouldInterpretDominicActions("a gente devia sair", ["I want to take you to dinner Friday."])).toBe(true);
+    expect(shouldInterpretDominicActions("como foi seu dia?", ["Vou escrever uma carta pra você hoje."])).toBe(true);
+    expect(shouldInterpretDominicActions("olha o que eu pensei", ["Vou te convidar pra um encontro que estou planejando."])).toBe(true);
+    expect(shouldInterpretDominicActions("estou com saudade", ["I will write you a letter tonight."])).toBe(true);
+  });
+
 });
