@@ -453,102 +453,6 @@ async function maybeSendProactiveVoiceNote(
   return true;
 }
 
-async function deliverPreparedChatFollowup(supabase: any, event: any, userId: string) {
-  const context = event.context ?? {};
-  const conversationId = context.conversation_id;
-  const message = typeof context.message === "string" ? context.message.trim() : "";
-  if (!message || message.length > 220 ||
-      !(typeof conversationId === "number" || typeof conversationId === "string")) {
-    throw new Error("Prepared chat follow-up is missing valid message context.");
-  }
-
-  const { data: conversation, error: conversationError } = await supabase
-    .from("conversations").select("id").eq("id", conversationId)
-    .eq("user_id", userId).maybeSingle();
-  if (conversationError) throw conversationError;
-  if (!conversation) throw new Error("Prepared follow-up conversation was not found.");
-
-  const { data: existingMessages, error: existingError } = await supabase
-    .from("messages").select("id,created_at").eq("user_id", userId)
-    .contains("attachment_context", { source: "chat-followup", proactive_event_id: event.id })
-    .limit(1);
-  if (existingError) throw existingError;
-
-  let savedMessage = existingMessages?.[0] ?? null;
-  if (!savedMessage) {
-    // Any new chat message after the candidate was prepared means the thread
-    // has continued; do not interrupt with an obsolete follow-up.
-    const { data: latestMessage, error: latestError } = await supabase
-      .from("messages").select("id,created_at").eq("user_id", userId)
-      .eq("conversation_id", conversation.id)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (latestError) throw latestError;
-    const eventCreatedAt = Date.parse(String(event.created_at ?? ""));
-    const latestAt = Date.parse(String(latestMessage?.created_at ?? ""));
-    if (Number.isFinite(eventCreatedAt) && Number.isFinite(latestAt) && latestAt > eventCreatedAt) {
-      const { error } = await supabase.from("proactive_events").update({
-        status: "skipped", processed_at: new Date().toISOString(),
-        decision_reason: "chat_continued_after_followup_was_prepared",
-      }).eq("id", event.id).eq("status", "processing");
-      if (error) throw error;
-      return { processed: true, decision: "skip", reason: "chat_continued" };
-    }
-
-    // Keep contextual messages naturally spaced without another model call.
-    const cooldownSince = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
-    const { data: recentSent, error: recentError } = await supabase
-      .from("proactive_events").select("id").eq("user_id", userId)
-      .eq("status", "sent").gt("processed_at", cooldownSince).neq("id", event.id).limit(1);
-    if (recentError) throw recentError;
-    if (recentSent?.length) {
-      const retryAt = new Date(Date.now() + 30 * 60_000);
-      const { error } = await supabase.from("proactive_events").update({
-        status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
-        decision_reason: "prepared_followup_waiting_for_proactive_cooldown",
-      }).eq("id", event.id).eq("status", "processing");
-      if (error) throw error;
-      return { processed: false, decision: "reschedule", scheduled_for: retryAt.toISOString() };
-    }
-
-    const { data: inserted, error: insertError } = await supabase.from("messages").insert({
-      conversation_id: conversation.id, user_id: userId, role: "assistant",
-      content: message, speaker_name: "Dominic",
-      attachment_context: {
-        source: "chat-followup", proactive_event_id: event.id,
-        reason: typeof context.reason === "string" ? context.reason : null,
-        source_user_message_id: context.source_user_message_id ?? null,
-      },
-    }).select("id,created_at").single();
-    if (insertError) throw insertError;
-    savedMessage = inserted;
-  }
-
-  const { error: finalizeError } = await supabase.from("proactive_events").update({
-    status: "sent", message_id: savedMessage.id, processed_at: new Date().toISOString(),
-    decision_reason: "same_completion_contextual_followup_sent_without_ai_call",
-  }).eq("id", event.id).eq("status", "processing");
-  if (finalizeError) throw finalizeError;
-
-  const { error: conversationUpdateError } = await supabase.from("conversations")
-    .update({ updated_at: savedMessage.created_at ?? new Date().toISOString() })
-    .eq("id", conversation.id).eq("user_id", userId);
-  if (conversationUpdateError) console.error("Follow-up conversation timestamp update failed:", conversationUpdateError);
-
-  const { data: existingPush, error: pushLookupError } = await supabase
-    .from("push_outbox").select("id").eq("message_id", savedMessage.id).limit(1).maybeSingle();
-  if (pushLookupError) throw pushLookupError;
-  if (!existingPush) {
-    const { error: pushError } = await supabase.from("push_outbox").insert({
-      user_id: userId, message_id: savedMessage.id, notification_type: "message",
-      title: "Dominic", body: message, target_route: "chat", status: "pending",
-      metadata: { source: "chat-followup", proactive_event_id: event.id },
-    });
-    if (pushError) console.error("Prepared follow-up push enqueue failed:", pushError);
-  }
-
-  return { processed: true, decision: "send", message_id: savedMessage.id, cost_usd: 0 };
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST" && req.method !== "OPTIONS") {
     return jsonResponse({ ok: false, error: "method_not_allowed" }, 405);
@@ -620,6 +524,7 @@ Deno.serve(async (req) => {
       .from("proactive_events")
       .select("*")
       .eq("status", "pending")
+      .neq("event_type", "chat_followup")
       .not(
         "event_type",
         "in",
@@ -723,11 +628,6 @@ Deno.serve(async (req) => {
     let persistedMessageId: number | null = null;
 
     try {
-      if (event.event_type === "chat_followup") {
-        const result = await deliverPreparedChatFollowup(supabase, event, userId);
-        return jsonResponse({ ok: true, event_id: event.id, ...result });
-      }
-
       // Generic scheduler opportunities are no longer sent through a second
       // paid "should I text?" model call. Contextual candidates are drafted
       // inside the normal Chat completion and delivered above without AI.
