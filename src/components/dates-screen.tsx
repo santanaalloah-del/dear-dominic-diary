@@ -1,4 +1,5 @@
 import { DateChatMenuHistory } from './date-chat-menu-panel';
+import { writePhotoEngineDraft } from "@/lib/photo-engine-draft";
 import {
   useEffect,
   useRef,
@@ -105,6 +106,7 @@ type DateOpenScreen =
   | "world"
   | "wardrobe"
   | "gallery"
+  | "photo-engine"
   | "music"
   | "keepsakes"
   | "places";
@@ -2744,6 +2746,30 @@ export function DatesExperienceScreen({
               date={selectedDate}
               readOnly={state === "past"}
               onDateUpdated={replaceDate}
+              onCreatePhoto={onOpen ? (scene) => {
+                const worldPlaceId = typeof selectedDate.data?.world_place_id === "string"
+                  ? selectedDate.data.world_place_id
+                  : undefined;
+                const worldNeighborhood = typeof selectedDate.data?.world_neighborhood === "string"
+                  ? selectedDate.data.world_neighborhood
+                  : undefined;
+                const stored = writePhotoEngineDraft({
+                  mode: "request",
+                  subjectType: "both",
+                  scene,
+                  mood: "everyday",
+                  photoStyle: "natural_iphone",
+                  sourceContext: "calendar",
+                  dateId: selectedDate.id,
+                  worldPlaceId,
+                  worldNeighborhood,
+                });
+                if (!stored) {
+                  setError("The photo context could not be prepared on this device. Please try again.");
+                  return;
+                }
+                onOpen("photo-engine");
+              } : undefined}
             />
 
             {state ===
