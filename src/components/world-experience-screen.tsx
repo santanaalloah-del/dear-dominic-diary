@@ -11,7 +11,7 @@ const categoryIcons: Record<string, typeof Coffee> = {
   "Music studio": Music2, "Music venue": Music2, "Garden": Trees, "Waterfront": Waves,
 };
 
-export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination, initialDateId?: string) => void }) {
+export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHandled }: { onOpen: (screen: Destination, initialDateId?: string) => void; initialPlaceId?: string | null; onInitialPlaceHandled?: () => void }) {
   const { session } = usePrivateDiario();
   const [districtId, setDistrictId] = useState<WorldDistrictId>("residential");
   const [selectedPlaceId, setSelectedPlaceId] = useState(WORLD_PLACES[0].id);
@@ -20,6 +20,16 @@ export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination
   const [busyAction, setBusyAction] = useState<"save" | "date" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!initialPlaceId) return;
+    const initialPlace = WORLD_PLACES.find((place) => place.id === initialPlaceId);
+    if (initialPlace) {
+      setDistrictId(initialPlace.districtId);
+      setSelectedPlaceId(initialPlace.id);
+    }
+    onInitialPlaceHandled?.();
+  }, [initialPlaceId, onInitialPlaceHandled]);
 
   useEffect(() => {
     let active = true;
