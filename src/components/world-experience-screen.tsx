@@ -91,7 +91,7 @@ export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination
         <h1>The city, still unfolding.</h1>
         <p className="intro-copy">A fictional place of our own. Choose a neighborhood, find somewhere to go, and keep the places you want to return to.</p>
       </header>
-      <div className="world-preview-note"><span>{WORLD_CATALOG_STATE.toUpperCase()} CATALOG</span><p>The district and venue names are working names, not established canon yet.</p></div>
+      <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>Little corners to discover, places to return to, and more of the city waiting beyond them.</p></div>
       <section className="world-city-panorama" aria-label="Illustrated city overview">
         <div className="world-panorama-sky" /><div className="world-panorama-sun" />
         <div className="world-panorama-buildings"><i /><i /><i /><i /><i /></div><div className="world-panorama-water" />
