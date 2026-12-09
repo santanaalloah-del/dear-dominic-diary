@@ -765,7 +765,7 @@ Deno.serve(async (req) => {
           context: {
             ...event.context,
             conversation_id: conversation.id,
-            message: `I wanted to send you this one: ${title} by ${artist}. Tell me what you think.\\n\\n${url}`,
+            message: \`I wanted to send you this one: \${title} by \${artist}. Tell me what you think.\n\n\${url}\`,
             reason: typeof event.context.reason === "string"
               ? event.context.reason
               : "Dominic chose to share a song.",
