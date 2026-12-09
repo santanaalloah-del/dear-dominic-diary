@@ -5,6 +5,7 @@ describe("Dominic world-action cost gate", () => {
   test("skips ordinary conversation and ordinary flirting", () => {
     expect(shouldInterpretDominicActions("bom dia, como foi seu dia?", ["Foi bom. Senti sua falta."])).toBe(false);
     expect(shouldInterpretDominicActions("você é impossível kkk", ["E você gosta de me provocar."])).toBe(false);
+    expect(shouldInterpretDominicActions("do you remember our date?", ["Of course I do."])).toBe(false);
   });
 
   test("detects explicit user requests in English and Portuguese", () => {
