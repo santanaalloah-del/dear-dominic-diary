@@ -601,6 +601,10 @@ if (
 const title =
   cleanString(
     raw.title
+  ) ?? (
+    type === "create_diary_entry"
+      ? "Dominic's diary page"
+      : null
   );
 
 if (!title) {
