@@ -1253,6 +1253,216 @@ async function completePendingThread({
   }
 }
 
+type RelationshipThreadRecord = {
+  id: string;
+  thread_type: string;
+  title: string;
+  details: Record<string, unknown>;
+  status: string;
+  dominic_position: unknown;
+  alloah_position: unknown;
+  shared_understanding: unknown;
+  unresolved_points: unknown;
+  is_current: boolean;
+};
+
+async function loadRelationshipThreads(
+  supabaseUrl: string,
+  serviceKey: string,
+  userId: string,
+): Promise<RelationshipThreadRecord[]> {
+  const url = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  url.searchParams.set("select", "id,thread_type,title,details,status,dominic_position,alloah_position,shared_understanding,unresolved_points,is_current");
+  url.searchParams.set("user_id", "eq." + userId);
+  url.searchParams.set("is_current", "eq.true");
+  url.searchParams.set("status", "in.(emerging,active,paused,partially_repaired,accepted_disagreement,lingering_effect)");
+  url.searchParams.set("order", "updated_at.desc");
+  url.searchParams.set("limit", "8");
+  const response = await fetch(url, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not load current relationship threads.");
+  const data = await response.json();
+  return Array.isArray(data) ? data as RelationshipThreadRecord[] : [];
+}
+
+async function persistRelationshipThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  userMessage,
+  replies,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  userMessage: string;
+  replies: string[];
+  action: Extract<DominicWorldAction, { type: "create_relationship_thread" }>;
+}): Promise<void> {
+  const sourceId = await stableSourceId(JSON.stringify({
+    userId,
+    userMessage,
+    replies,
+    threadType: action.threadType,
+    title: action.title,
+    dominicPosition: action.dominicPosition,
+    alloahPosition: action.alloahPosition,
+    unresolvedPoints: action.unresolvedPoints,
+  }));
+  const lookup = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id");
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("source_type", "eq.chat_action");
+  lookup.searchParams.set("source_id", "eq." + sourceId);
+  lookup.searchParams.set("limit", "1");
+  const existingResponse = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!existingResponse.ok) throw new Error("Could not check for an existing relationship thread.");
+  const existing = await existingResponse.json();
+  if (Array.isArray(existing) && existing.length > 0) return;
+
+  const response = await fetch(new URL("/rest/v1/relationship_threads", supabaseUrl), {
+    method: "POST",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      user_id: userId,
+      thread_type: action.threadType,
+      title: action.title,
+      details: {
+        summary: "A real relationship topic recorded from Chat.",
+        recorded_from: "chat_action",
+      },
+      status: "emerging",
+      dominic_position: { summary: action.dominicPosition },
+      alloah_position: { summary: action.alloahPosition },
+      shared_understanding: action.sharedUnderstanding
+        ? { summary: action.sharedUnderstanding }
+        : {},
+      unresolved_points: action.unresolvedPoints,
+      source_type: "chat_action",
+      source_id: sourceId,
+      is_current: true,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("Could not save the relationship thread: " + detail.slice(0, 300));
+  }
+}
+
+async function updateRelationshipThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  action: Extract<DominicWorldAction, { type: "develop_relationship_thread" }>;
+}): Promise<void> {
+  const lookup = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id");
+  lookup.searchParams.set("id", "eq." + action.relationshipThreadId);
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("is_current", "eq.true");
+  const response = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not verify the relationship thread to update.");
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.length === 0) return;
+
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (action.dominicPosition) patch.dominic_position = { summary: action.dominicPosition };
+  if (action.alloahPosition) patch.alloah_position = { summary: action.alloahPosition };
+  if (action.sharedUnderstanding) patch.shared_understanding = { summary: action.sharedUnderstanding };
+  if (action.unresolvedPoints) patch.unresolved_points = action.unresolvedPoints;
+  if (action.threadStatus) patch.status = action.threadStatus;
+
+  const update = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  update.searchParams.set("id", "eq." + action.relationshipThreadId);
+  update.searchParams.set("user_id", "eq." + userId);
+  update.searchParams.set("is_current", "eq.true");
+  const updateResponse = await fetch(update, {
+    method: "PATCH",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify(patch),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!updateResponse.ok) {
+    const detail = await updateResponse.text().catch(() => "");
+    throw new Error("Could not update the relationship thread: " + detail.slice(0, 300));
+  }
+}
+
+async function resolveRelationshipThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  action: Extract<DominicWorldAction, { type: "resolve_relationship_thread" }>;
+}): Promise<void> {
+  const lookup = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id,details,shared_understanding");
+  lookup.searchParams.set("id", "eq." + action.relationshipThreadId);
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("is_current", "eq.true");
+  const response = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not verify the relationship thread to resolve.");
+  const rows = await response.json();
+  const row = Array.isArray(rows) ? rows[0] as { id?: string; details?: unknown; shared_understanding?: unknown } | undefined : undefined;
+  if (!row?.id || row.id !== action.relationshipThreadId) return;
+
+  const details = row.details && typeof row.details === "object" && !Array.isArray(row.details)
+    ? row.details as Record<string, unknown>
+    : {};
+  const now = new Date().toISOString();
+  const shared = action.resolutionNote
+    ? { summary: action.resolutionNote }
+    : row.shared_understanding ?? {};
+  const update = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  update.searchParams.set("id", "eq." + action.relationshipThreadId);
+  update.searchParams.set("user_id", "eq." + userId);
+  update.searchParams.set("is_current", "eq.true");
+  const updateResponse = await fetch(update, {
+    method: "PATCH",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      status: action.resolutionStatus,
+      resolved_at: now,
+      is_current: action.resolutionStatus !== "resolved",
+      updated_at: now,
+      shared_understanding: shared,
+      unresolved_points: [],
+      details: {
+        ...details,
+        resolution_note: action.resolutionNote ?? "The conversation reached a recorded outcome.",
+        resolved_in_chat_at: now,
+      },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!updateResponse.ok) {
+    const detail = await updateResponse.text().catch(() => "");
+    throw new Error("Could not resolve the relationship thread: " + detail.slice(0, 300));
+  }
+}
+
 async function interpretActions({
   apiKey,
   model,
