@@ -1304,7 +1304,7 @@ Reality and privacy rules:
 
     // Persistent world actions are structured by the same primary Chat completion.
     // The private block is stripped before saving or showing the visible reply.
-    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\\s\\S]*?)<\\/DOMINIC_ACTIONS>/i);
+    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\s\S]*?)<\/DOMINIC_ACTIONS>/i);
     let worldActions: unknown[] = [];
     if (worldActionMatch?.[1]) {
       try {
