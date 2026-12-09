@@ -73,7 +73,9 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(brain).toContain('decision: "send"');
    expect(brain).not.toContain("legacy_paid_generic_proactive_disabled");
    expect(brain).toContain("only_scheduled_initiatives");
-   expect(brain).toContain('eq("event_type", "conversation_opportunity")');
+   expect(brain).toContain("context->>source.eq.dominic_music_autonomy");
+   expect(brain).toContain('event.context?.source === "dominic_music_autonomy"');
+   expect(brain).toContain('message: "I wanted to send you this one: "');
    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
    expect(dispatcher).toContain("only_scheduled_initiatives: true");
    expect(dispatcher.indexOf("/functions/v1/proactive-scheduler")).toBeLessThan(dispatcher.indexOf("only_scheduled_initiatives: true"));
