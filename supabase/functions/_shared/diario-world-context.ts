@@ -32,7 +32,7 @@ function dateState(item: DiarioWorldContextItem, data: Record<string, unknown>):
 function describe(item: DiarioWorldContextItem): string | null {
   const kind = text(item.kind, 32);
   const title = text(item.title, 120);
-  if (!title) return null;
+  if (!title && kind !== "diary") return null;
   const data = record(item.data);
   const details: string[] = [];
 
