@@ -38,14 +38,10 @@ jobs:
         run: |
           deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-brain/index.ts
           deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-scheduler/index.ts
-      - name: Check photo scene interpretations without image charges
-        run: bun test tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
       - name: Check independent Date, daily outfits and wardrobe selection without API costs
         run: bun test tests/dominic-date-invitations.test.ts tests/dominic-daily-outfits.test.ts tests/wardrobe-selection.test.ts
-      - name: Check photo worker acknowledgements without image charges
-        run: bun test tests/photo-worker-response.test.ts
-      - name: Verify deployed Edge Function source inventory
-        run: bun test tests/deployed-edge-function-inventory.test.ts
+      - name: Verify deployed Edge Function source inventory and retired photo generation
+        run: bun test tests/deployed-edge-function-inventory.test.ts tests/photo-generation-disabled.test.ts
       - name: Type-check mirrored Edge Functions
         run: |
           deno check --no-lock --node-modules-dir=auto supabase/functions/memory/index.ts
