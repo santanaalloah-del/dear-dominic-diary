@@ -54,6 +54,9 @@ import {
 import "@/components/world-objects-interaction.css";
 import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
+import { HomeExperienceScreen } from "@/components/home-experience-screen";
+import { WorldExperienceScreen } from "@/components/world-experience-screen";
+import "@/components/world-experience.css";
 import {
   PLACE_LIST_OPEN_EVENT,
   PlacesExperienceScreen,
@@ -152,6 +155,8 @@ import {
 
 type Screen =
   | "chat"
+  | "home"
+  | "world"
   | "diary"
   | "more"
   | "letters"
@@ -192,12 +197,15 @@ export const Route = createFileRoute("/")({
 
 const navItems: { id: Screen; label: string; icon: typeof Send }[] = [
   { id: "chat", label: "Chat", icon: Send },
+  { id: "home", label: "Home", icon: Home },
+  { id: "world", label: "World", icon: MapPin },
   { id: "diary", label: "Diary", icon: BookOpen },
-  { id: "more", label: "More", icon: Menu },
 ];
 
 const primaryScreens: Screen[] = [
   "chat",
+  "home",
+  "world",
   "diary",
   "more",
 ];
@@ -212,7 +220,12 @@ function Index() {
 
 function DiarioApp() {
   const [screen, setScreen] =
-    useState<Screen>("chat");
+    useState<Screen>("home");
+
+  const [worldDateToOpen, setWorldDateToOpen] =
+    useState<string | null>(null);
+  const [worldPlaceToOpen, setWorldPlaceToOpen] =
+    useState<string | null>(null);
 
   const [
     screenHistory,
@@ -273,8 +286,11 @@ function DiarioApp() {
   const openScreen =
     (
       nextScreen:
-        Screen
+        Screen,
+      targetId?: string
     ) => {
+      setWorldDateToOpen(nextScreen === "dates" ? targetId ?? null : null);
+      setWorldPlaceToOpen(nextScreen === "world" ? targetId ?? null : null);
       if (
         nextScreen ===
         screen
@@ -494,6 +510,18 @@ function DiarioApp() {
             />
           )}
 
+          {screen === "home" && (
+            <HomeExperienceScreen time={time} onOpen={openScreen} />
+          )}
+
+          {screen === "world" && (
+            <WorldExperienceScreen
+              onOpen={openScreen}
+              initialPlaceId={worldPlaceToOpen}
+              onInitialPlaceHandled={() => setWorldPlaceToOpen(null)}
+            />
+          )}
+
           {screen ===
             "diary" && (
             <DiaryScreen />
@@ -552,6 +580,8 @@ function DiarioApp() {
               onOpen={
                 openScreen
               }
+              initialDateId={worldDateToOpen}
+              onInitialDateHandled={() => setWorldDateToOpen(null)}
             />
           )}
 
@@ -4137,7 +4167,7 @@ function PlacesScreen() {
           );
 
         setPlaces(
-          loaded
+          loaded.filter((place) => !place.data?.world?.catalogId)
         );
       } catch (
         loadError

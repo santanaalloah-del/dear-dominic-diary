@@ -101,6 +101,7 @@ type DateView =
   | "ideas";
 
 type DateOpenScreen =
+  | "world"
   | "wardrobe"
   | "gallery"
   | "music"
@@ -585,11 +586,16 @@ function purchaseKindIcon(
 
 export function DatesExperienceScreen({
   onOpen,
+  initialDateId,
+  onInitialDateHandled,
 }: {
   onOpen?: (
     screen:
-      DateOpenScreen
+      DateOpenScreen,
+    targetId?: string
   ) => void;
+  initialDateId?: string | null;
+  onInitialDateHandled?: () => void;
 }) {
   const {
     session,
@@ -936,6 +942,26 @@ export function DatesExperienceScreen({
   }, [
     session.user.id,
   ]);
+
+  useEffect(() => {
+    if (!initialDateId || loading || handledInitialDateId.current === initialDateId) {
+      return;
+    }
+
+    const targetDate = dates.find((date) => date.id === initialDateId);
+    handledInitialDateId.current = initialDateId;
+
+    if (!targetDate) {
+      setError("The Date idea was created, but it could not be reopened. You can find it in Ideas.");
+      onInitialDateHandled?.();
+      return;
+    }
+
+    const state = getDateFlowState(targetDate);
+    setView(state === "past" ? "past" : state === "idea" ? "ideas" : "upcoming");
+    setSelectedDateId(targetDate.id);
+    onInitialDateHandled?.();
+  }, [initialDateId, loading, dates, onInitialDateHandled]);
 
   useEffect(() => {
   const returnDateId =
@@ -2109,6 +2135,18 @@ export function DatesExperienceScreen({
             {selectedDate.title ??
               "Untitled Date"}
           </h1>
+
+          {typeof selectedDate.data?.world_place_id === "string" && (
+            <div className="date-world-origin">
+              <span>FROM THE WORLD</span>
+              <p>{typeof selectedDate.data?.world_neighborhood === "string"
+                ? selectedDate.data.world_neighborhood
+                : "City exploration"}{place ? " · " + place : ""}</p>
+              <button type="button" onClick={() => onOpen?.("world", selectedDate.data?.world_place_id as string)}>
+                Return to this place
+              </button>
+            </div>
+          )}
 
           <div className="date-flow-actions">
             <button

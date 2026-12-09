@@ -1938,6 +1938,8 @@ type CreatePlaceInput = {
   placeType?: string;
   placeStatus: "saved" | "visited";
   note?: string;
+  worldPlaceId?: string;
+  worldContentState?: "kept";
 };
 
 export async function getPlaces(
@@ -1970,6 +1972,8 @@ export async function createPlace({
   placeType,
   placeStatus,
   note,
+  worldPlaceId,
+  worldContentState,
 }: CreatePlaceInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -2003,6 +2007,13 @@ export async function createPlace({
         placeType:
           placeType?.trim() || "place",
         placeStatus,
+        ...(worldPlaceId ? {
+          world: {
+            catalogId: worldPlaceId,
+            contentState: worldContentState ?? "kept",
+            catalogVersion: 1,
+          },
+        } : {}),
       },
     })
     .select("*")
