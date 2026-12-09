@@ -8,6 +8,7 @@ on:
       - feat/phase3-lived-continuity-bridge-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-timeline-kept-vs-lived-20261209
   pull_request:
     branches:
       - main
@@ -16,6 +17,7 @@ on:
       - feat/phase2-world-home-foundation-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-timeline-kept-vs-lived-20261209
   workflow_dispatch:
 
 jobs:
@@ -102,5 +104,7 @@ jobs:
         run: bun test tests/fictional-world.test.ts
       - name: Verify letter inbox delivery states
         run: bun test tests/letter-inbox.test.ts
+      - name: Verify Timeline keeps saved objects distinct from lived events
+        run: bun test tests/timeline-classification.test.ts
       - name: Build
         run: bun run build
