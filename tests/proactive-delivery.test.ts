@@ -10,8 +10,11 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
  test("commits message delivery before optional notification and memory steps",()=>{
    expect(s.indexOf('.from("messages")')).toBeLessThan(s.indexOf('persistedMessageId = insertedMessage.id;'));
    expect(s.indexOf('persistedMessageId = insertedMessage.id;')).toBeLessThan(s.indexOf('record_brain2_message_event'));
-   expect(s.indexOf('status: "sent"')).toBeLessThan(s.indexOf('.from("push_outbox")'));
-   expect(s.indexOf('message_id: insertedMessage.id,')).toBeLessThan(s.indexOf('.from("push_outbox")'));
+   const committedMessage = s.indexOf('persistedMessageId = insertedMessage.id;');
+   const pushAfterCommit = s.indexOf('.from("push_outbox")', committedMessage);
+   expect(committedMessage).toBeGreaterThan(-1);
+   expect(s.indexOf('status: "sent"', committedMessage)).toBeLessThan(pushAfterCommit);
+   expect(s.indexOf('message_id: insertedMessage.id,', committedMessage)).toBeLessThan(pushAfterCommit);
  });
  test("expires stale opportunities before claiming or spending AI budget",()=>{
    expect(s).toContain("MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000");
@@ -62,9 +65,11 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(scheduler).toContain('.slice(0, remainingOpportunities)');
    expect(scheduler).toContain('daily_target_count:');
  });
- test("keeps zero-opportunity days genuinely quiet and hands eligible opportunities to Brain 2.0",()=>{
-   expect(scheduler).toContain("remainingOpportunities === 0");
-   expect(scheduler).toContain('purpose:\n                      "natural_proactive_contact"');
+ test("disables generic scheduled opportunities in favor of contextual same-completion follow-ups",()=>{
+   expect(scheduler).toContain("const PROACTIVE_ENABLED = false");
+   expect(scheduler).toContain("Generic paid opportunities are replaced by same-completion contextual follow-ups");
+   expect(brain).toContain('.neq("event_type", "chat_followup")');
+   expect(brain).toContain("legacy_paid_generic_proactive_disabled");
  });
 });
 
@@ -75,15 +80,9 @@ describe("proactive AI spend is tied to a deliverable chat initiative", () => {
    expect(brain).toContain("deferred_after_recent_proactive_message");
    expect(brain.indexOf("recent_proactive_message")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
  });
- test("does not pay for a generic opportunity and then silently skip it",()=>{
-   expect(brain).toContain("genericInitiativeFallback(String(event.id))");
-   expect(brain).toContain("decision: \"send\"");
-   expect(brain).toContain("prequalified_generic_initiative");
-   expect(brain).toContain("Your job in this case is to WRITE the message");
-   expect(brain).toContain("A generic scheduler opportunity is already a low-stakes impulse to reach out");
-   expect(brain).not.toContain("Do not send merely because the scheduler created an opportunity");
- });
- test("retains the three paid generic initiative ceiling",()=>{
-   expect(brain).toContain("proactivePaidToday >= 3");
+ test("does not run paid model decisions for generic scheduled opportunities",()=>{
+   expect(brain).toContain("legacy_paid_generic_proactive_disabled");
+   expect(brain).toContain("cost_usd: 0");
+   expect(scheduler).toContain("const PROACTIVE_ENABLED = false");
  });
 });
