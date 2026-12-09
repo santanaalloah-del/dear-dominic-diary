@@ -21,6 +21,14 @@ const ACTION_OBJECTS = [
   "reservation", "reserva", "keepsake", "lembranca", "surpresa", "surprise",
 ];
 
+const LIVE_STATE_SIGNALS = [
+  "i'm going to the kitchen", "i'm heading to the kitchen", "i'm in the kitchen",
+  "i'm going to bed", "i'm taking a shower", "i'm making coffee", "i'm heading out",
+  "i just got home", "i'm in the bedroom", "i'm in the living room",
+  "vou pra cozinha", "estou na cozinha", "to na cozinha", "vou pro quarto",
+  "vou tomar banho", "vou dormir", "vou sair", "cheguei em casa", "vou fazer cafe",
+];
+
 const REPLY_COMMITMENTS = [
   "i wrote you", "i wrote this for you", "i left you", "i left something for you",
   "i got you", "i bought you", "i brought you", "i picked up", "i made you",
@@ -61,6 +69,9 @@ export function shouldInterpretDominicActions(userMessage: string, replies: stri
   if (!user.trim() && !assistant.trim()) return false;
 
   if (REPLY_COMMITMENTS.some((phrase) => assistant.includes(phrase))) return true;
+  if (LIVE_STATE_SIGNALS.some((phrase) => user.includes(phrase) || assistant.includes(phrase))) return true;
+  const movement = /\\b(?:walks?|heads?|moves?|goes?|leaves?|enters?|returns?|sits?|stands?|caminha|entra|sai|volta|senta|levanta)\\b[\\s\\S]{0,45}\\b(?:kitchen|bedroom|bathroom|living room|hall|outside|home|cozinha|quarto|banheiro|sala|corredor|rua|casa)\\b/i;
+  if (movement.test(user) || movement.test(assistant)) return true;
   if (hasVerbAndObject(user)) return true;
   if (hasVerbAndObject(assistant)) return true;
 
