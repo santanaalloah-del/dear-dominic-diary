@@ -58,6 +58,8 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(worldSource).toContain('onOpen("dates", linkedDate.id)');
     expect(datesScreenSource).toContain("initialDateId");
     expect(datesScreenSource).toContain("handledInitialDateId");
+    expect(datesScreenSource).toContain("Return to this place");
+    expect(worldSource).toContain("initialPlaceId");
     expect(datesScreenSource).toContain("selectedDate.data?.world_place_id");
     expect(datesScreenSource).toContain("date-world-origin");
   });
