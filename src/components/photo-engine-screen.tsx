@@ -1,5 +1,5 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { PhotoIdentityFeedback } from "@/components/photo-identity-feedback";
 import { PhotoQualityFeedback } from "@/components/photo-quality-feedback";
 import { auditPhotoProviderReferences, preparePhotoPromptForChatGPT, type PhotoChatGPTPromptPackage, type PhotoReferenceAudit } from "@/lib/photo-provider";
@@ -889,7 +889,7 @@ export function PhotoEngineScreen() {
     chatGPTFileInputRef.current?.click();
   }
 
-  async function handleChatGPTUploadChange(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handleChatGPTUploadChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
     const request = chatGPTUploadRequest;
