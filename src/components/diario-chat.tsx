@@ -54,6 +54,7 @@ import { usePrivateDiario } from "@/components/private-diario";
 import { ConnectedObjectDetailScreen } from "@/components/connected-object-detail-screen";
 import {
   applyDominicWorldStateAction,
+  getCurrentDominicState,
   loadDominicState,
   resolveDominicPresence,
   type DominicPresence,
@@ -1225,8 +1226,10 @@ useEffect(() => {
   const refreshDominicState =
     async () => {
       try {
+        // Advance Dominic from the persisted state when its planned transition
+        // is due. This is deterministic local state work, not an AI generation call.
         const state =
-          await loadDominicState(
+          await getCurrentDominicState(
             session.user.id
           );
 
@@ -1365,7 +1368,7 @@ useEffect(() => {
   const timer =
     window.setInterval(
       refreshDominicState,
-      60_000
+      5 * 60_000
     );
 
   return () => {
