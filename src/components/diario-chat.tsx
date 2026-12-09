@@ -2108,8 +2108,9 @@ async function createDominicActionChatItem({
           ),
 
         body:
-          item.title ??
-          null,
+          item.kind === "diary"
+            ? "A page was added to Dominic's Diary."
+            : item.title ?? null,
 
         event_at:
           now,
@@ -2137,7 +2138,9 @@ async function createDominicActionChatItem({
             item.kind,
 
           target_title:
-            item.title,
+            item.kind === "diary"
+              ? "Today's Diary page"
+              : item.title,
         },
       })
       .select(
