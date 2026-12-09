@@ -72,12 +72,23 @@ export type PhotoReferenceAudit = {
   referenceRoles: Array<{ subject: string; title: string | null; purposes: string[] }>;
 };
 
+export type PhotoChatGPTPromptPackage = {
+  preparedForChatGPT: true;
+  noCreditsUsed: true;
+  prompt: string;
+  referenceCount: number;
+  referenceRoles: Array<{ id: string; subject: string; title: string | null; purposes: string[]; referenceKind: string }>;
+  scene: { pose: string; cameraAngle: string; composition: string; framing: string; lighting: string; expression: string; room: string | null; outdoors: boolean; timeKey: string | null; actionNotes?: string[] };
+  feature: PhotoFeatureInput;
+};
+
 type GeneratePreviewInput = {
   userId: string;
   request: PhotoGenerationRequest;
   sourceImageDataUrl?: string | null;
   background?: boolean;
   auditOnly?: boolean;
+  prepareChatGPT?: boolean;
 };
 
 type ProviderReferencePayload = {
@@ -1046,6 +1057,9 @@ function currentOverrideInstruction(
 }
 
 export function generatePhotoProviderPreview(
+  input: GeneratePreviewInput & { prepareChatGPT: true }
+): Promise<PhotoChatGPTPromptPackage>;
+export function generatePhotoProviderPreview(
   input: GeneratePreviewInput & { auditOnly: true }
 ): Promise<PhotoReferenceAudit>;
 export function generatePhotoProviderPreview(
@@ -1057,7 +1071,8 @@ export async function generatePhotoProviderPreview({
   sourceImageDataUrl,
   background = false,
   auditOnly = false,
-}: GeneratePreviewInput): Promise<PhotoProviderPreview | PhotoReferenceAudit> {
+  prepareChatGPT = false,
+}: GeneratePreviewInput): Promise<PhotoProviderPreview | PhotoReferenceAudit | PhotoChatGPTPromptPackage> {
   const [{ data: sessionData }, bundle, canons, wardrobeContexts, homeCanon, qualityIssues] =
     await Promise.all([
       supabase.auth.getSession(),
@@ -1281,11 +1296,12 @@ export async function generatePhotoProviderPreview({
       sourceImageDataUrl: sourceImageDataUrl ?? null,
       background,
       auditOnly,
+      prepareChatGPT,
     }),
   });
 
   const body = (await response.json().catch(() => null)) as
-    | ((PhotoProviderPreview | PhotoReferenceAudit) & { error?: string })
+    | ((PhotoProviderPreview | PhotoReferenceAudit | PhotoChatGPTPromptPackage) & { error?: string })
     | null;
 
   if (!response.ok) {
@@ -1298,6 +1314,14 @@ export async function generatePhotoProviderPreview({
     const audited = body as PhotoReferenceAudit | null;
     if (audited?.auditOnly === true && audited.noCreditsUsed === true) return audited;
     throw new Error("Reference audit did not finish; no image was generated.");
+  }
+
+  if (prepareChatGPT) {
+    const prepared = body as PhotoChatGPTPromptPackage | null;
+    if (prepared?.preparedForChatGPT === true && prepared.noCreditsUsed === true && prepared.prompt) {
+      return prepared;
+    }
+    throw new Error("ChatGPT prompt could not be prepared. No credits used.");
   }
 
   if (background && response.status === 202 && (body as any)?.requestId === request.id) {
@@ -1319,6 +1343,23 @@ export async function generatePhotoProviderPreview({
       },
     },
   };
+}
+
+
+export async function preparePhotoPromptForChatGPT(input: {
+  userId: string;
+  request: PhotoGenerationRequest;
+}): Promise<PhotoChatGPTPromptPackage> {
+  const prepared = await generatePhotoProviderPreview({
+    ...input,
+    background: false,
+    auditOnly: false,
+    prepareChatGPT: true,
+  });
+  if (!("preparedForChatGPT" in prepared) || prepared.preparedForChatGPT !== true) {
+    throw new Error("The Photo Engine did not return a ChatGPT prompt package.");
+  }
+  return prepared;
 }
 
 export async function auditPhotoProviderReferences(input: {
@@ -1349,7 +1390,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /** Enqueues one paid photo; the Supabase worker saves it directly to Gallery. */
-export async function enqueuePhotoProviderJob(input: Omit<GeneratePreviewInput, "background" | "auditOnly">): Promise<{ status: "queued"; requestId: string }> {
+export async function enqueuePhotoProviderJob(input: Omit<GeneratePreviewInput, "background" | "auditOnly" | "prepareChatGPT">): Promise<{ status: "queued"; requestId: string }> {
   const result = await generatePhotoProviderPreview({ ...input, background: true });
   if ((result as any).status !== "queued") throw new Error("Photo job was not accepted.");
   return result as unknown as { status: "queued"; requestId: string };
