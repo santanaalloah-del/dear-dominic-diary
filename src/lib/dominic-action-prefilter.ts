@@ -19,6 +19,7 @@ const ACTION_OBJECTS = [
   "concert", "show", "walk", "passeio", "place", "lugar", "restaurant", "restaurante",
   "song", "musica", "playlist", "memory", "memoria", "photo", "foto", "profile",
   "reservation", "reserva", "keepsake", "lembranca", "surpresa", "surprise",
+  "diary", "journal", "diario",
 ];
 
 const LIVE_STATE_SIGNALS = [
