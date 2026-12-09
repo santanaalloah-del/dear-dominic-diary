@@ -75,6 +75,10 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(brain).toContain("only_scheduled_initiatives");
    expect(brain).toContain("context->>source.eq.dominic_music_autonomy");
    expect(brain).toContain('event.context?.source === "dominic_music_autonomy"');
+   const musicBranch = brain.indexOf('event.context?.source === "dominic_music_autonomy"');
+   const paidReservation = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
+   expect(musicBranch).toBeGreaterThan(-1);
+   expect(musicBranch).toBeLessThan(paidReservation);
    expect(brain).toContain('message: "I wanted to send you this one: "');
    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
    expect(scheduler).toContain("only_scheduled_initiatives: true");
