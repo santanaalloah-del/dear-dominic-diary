@@ -81,7 +81,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
     setBusyAction("date"); setError(null); setNotice(null);
     try {
       const dates = await getDates(session.user.id);
-      const existingIdea = dates.find((date) => date.data?.world_place_id === place.id && (date.data?.flow_state === "idea" || date.data?.flow_state === "planned"));
+      const existingIdea = dates.find((date) => date.data?.world_place_id === place.id && (date.data?.flow_state === "idea" || date.data?.flow_state === "planned" || date.data?.flow_state === "live"));
       const linkedDate = existingIdea ?? await createContextualDate({
         userId: session.user.id, title: "An idea for " + place.name, place: place.name,
         note: "A date idea in " + district.name + ".",
