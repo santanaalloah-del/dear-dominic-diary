@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldPlacesInDistrict } from "../src/lib/fictional-world";
-import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "../src/lib/date-scene";
+import { buildDateMemoryBody, getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "../src/lib/date-scene";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -144,6 +144,26 @@ describe("playable Date scenes", () => {
     ]);
     expect(moments).toHaveLength(1);
     expect(moments[0].id).toBe("good");
+  });
+
+
+  test("carries saved scene moments and personal details into a Date memory", () => {
+    const body = buildDateMemoryBody({
+      summary: "A quiet evening together.",
+      place: "Windowseat Cafe",
+      moments: [
+        { id: "one", optionId: "coffee", title: "Share a warm drink", note: "He remembered my usual order.", happenedAt: "2026-12-09T12:00:00.000Z" },
+        { id: "two", optionId: "window", title: "Sit by the window", note: null, happenedAt: "2026-12-09T12:05:00.000Z" },
+      ],
+    });
+    expect(body).toContain("A quiet evening together.");
+    expect(body).toContain("Moments you kept:");
+    expect(body).toContain("Share a warm drink: He remembered my usual order.");
+    expect(body).toContain("Sit by the window");
+  });
+
+  test("uses a place fallback when a Date has no summary or saved moments", () => {
+    expect(buildDateMemoryBody({ place: "Windowseat Cafe" })).toBe("A Date at Windowseat Cafe.");
   });
 
   test("validates scene activity and uses an updated_at guard when persisting", () => {
