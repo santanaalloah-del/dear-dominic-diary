@@ -55,6 +55,24 @@ function describe(item: DiarioWorldContextItem): string | null {
     return "[" + dateState(item, data) + '] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
   }
 
+  if (kind === "diary") {
+    // Alloah's Diary is private; only Dominic's own pages belong in his context.
+    if (text(item.owner, 24) !== "dominic") return null;
+    const body = text(item.body, 420);
+    if (!body) return null;
+    const localDate = text(data.local_date, 24);
+    const entryCount = typeof data.entry_count === "number" && Number.isFinite(data.entry_count)
+      ? Math.max(1, Math.floor(data.entry_count))
+      : 1;
+    const details = [
+      localDate ? "local day: " + localDate : "",
+      "entries on page: " + entryCount,
+    ].filter(Boolean);
+    return "[DOMINIC'S OWN DIARY PAGE — PRIVATE WRITING]" +
+      (details.length ? " (" + details.join("; ") + ")" : "") +
+      " — " + body;
+  }
+
   if (kind === "story_memory") {
     const body = text(item.body, 420);
     return '[SAVED MEMORY] "' + title + '"' + (body ? " — " + body : "");
