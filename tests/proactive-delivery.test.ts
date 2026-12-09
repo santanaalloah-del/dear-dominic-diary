@@ -88,6 +88,6 @@ describe("proactive AI spend is tied to a deliverable chat initiative", () => {
    expect(genericBranch).toBeGreaterThan(-1);
    expect(genericBranch).toBeLessThan(paidReservation);
    expect(brain).toContain("Deliver a varied opener directly");
-   expect(brain).toContain("No send/skip");
+   expect(brain).toContain("deliverPreparedChatFollowup(supabase, directEvent, userId)");
  });
 });
