@@ -1,6 +1,6 @@
-# RETIRED — Dear Dominic Diary Photo Engine & Little Moments release ledger
+# Dear Dominic Diary Photo Engine & Little Moments release ledger
 
-> **Retired on 2026-12-09 at the user's request.** Photo generation, paid image-provider dispatch, and spontaneous photo suggestions have been removed from the active app. This file is retained only as historical QA context. Do not restore the generator, schedule image jobs, reserve image credits, or interpret the old release checklist as current implementation instructions. Existing Gallery media and visual references remain untouched.
+ > **Scope update, 2026-12-09:** only generated photos whose subject is Dominic (solo or together with Alloah) are disabled. Alloah-only Photo Engine requests and automatic object visuals for Dates/Keepsakes remain separate features. Dominic's spontaneous photo-idea scheduler is disabled. Existing Gallery media and visual references remain untouched. This file remains historical QA context; verify current code and the Dominic-only subject guard before changing photo flows.
 
 ---
 
