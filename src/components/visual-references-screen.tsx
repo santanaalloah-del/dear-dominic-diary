@@ -792,7 +792,7 @@ export function VisualReferencesScreen() {
         <small>visual canon</small>
         <h1>References</h1>
         <p>
-          Add the photos that define how you and Dominic look. The Photo Engine
+          Add the photos that define how you and Dominic look. Keep them together as private visual references
           handles the technical tags automatically.
         </p>
       </header>
