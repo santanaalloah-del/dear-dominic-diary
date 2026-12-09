@@ -2475,11 +2475,6 @@ export function WardrobeExperienceScreen() {
                 )}
               </div>
 
-              <p className="wardrobe-photo-engine-note">
-                This active outfit is now
-                available to the Photo Engine
-                whenever Current Look is enabled.
-              </p>
             </>
           )}
         </section>

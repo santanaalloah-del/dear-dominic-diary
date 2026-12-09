@@ -9,6 +9,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/disable-photo-generation-20261209
+      - feat/letter-initiative-after-photo-retirement-20261209
   pull_request:
     branches:
       - main
@@ -18,6 +19,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-shared-music-experience-20261209
+      - feat/disable-photo-generation-20261209
   workflow_dispatch:
 
 jobs:
@@ -102,5 +104,7 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Dominic shared music on Home
         run: bun test tests/home-shared-music.test.ts
+      - name: Verify Dominic natural letter initiative and delivery
+        run: bun test tests/dominic-natural-letter-initiative.test.ts
       - name: Build
         run: bun run build
