@@ -3923,9 +3923,16 @@ const liveDateContext =
     throw error;
   }
   if (data?.replayed === true) {
-    // The original attempt already saved the user text and reply. A lost
-    // network acknowledgement is not a new conversation turn: reload what
-    // actually exists, and do not re-run local voice or world actions.
+    // The original attempt already saved the user text and reply. Replay the
+    // original structured actions idempotently so a lost acknowledgement
+    // cannot leave a promised Letter, Date or memory unrecorded.
+    const replayedActions = await extractDominicActions({
+      userMessage: combinedMessage,
+      replies,
+      liveDateContext,
+      preparedActions: Array.isArray(data?.world_actions) ? data.world_actions : undefined,
+    });
+    if (replayedActions.length > 0) await runDominicActions(replayedActions);
     await loadHistory(false);
     return;
   }
