@@ -1376,7 +1376,7 @@ Reality and privacy rules:
 
     // Persistent world actions are structured by the same primary Chat completion.
     // Strip the private block before saving or showing the visible reply.
-    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\\s\\S]*?)<\\/DOMINIC_ACTIONS>/i);
+    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\s\S]*?)<\/DOMINIC_ACTIONS>/i);
     let worldActions: unknown[] = [];
     if (worldActionMatch?.[1]) {
       try {
@@ -1386,7 +1386,7 @@ Reality and privacy rules:
         console.error("Could not parse same-completion Dominic world actions:", actionParseError);
       }
     }
-    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\\s\\S]*?<\\/DOMINIC_ACTIONS>/gi, "").trim();
+    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\s\S]*?<\/DOMINIC_ACTIONS>/gi, "").trim();
 
     // Extract a contextual follow-up candidate from this SAME completion.
     // It is delivered later by deterministic rules; no second AI request is made.
