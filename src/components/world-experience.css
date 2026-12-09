@@ -98,3 +98,7 @@
 .home-snapshot-grid button:nth-child(3){grid-column:1/-1}
 .home-snapshot-grid button.has-unread-letters{border-color:color-mix(in srgb,var(--interactive) 55%,var(--border));background:color-mix(in srgb,var(--accent-soft) 13%,var(--surface-raised))}
 @media(max-width:370px){.home-snapshot-grid button:nth-child(3){grid-column:auto}}
+
+.home-snapshot-grid button.has-continuity-items{border-color:color-mix(in srgb,var(--interactive) 45%,var(--border));background:color-mix(in srgb,var(--accent-soft) 10%,var(--surface-raised))}
+.home-snapshot-grid button:nth-child(4){grid-column:1/-1}
+@media(max-width:370px){.home-snapshot-grid button:nth-child(4){grid-column:auto}}
