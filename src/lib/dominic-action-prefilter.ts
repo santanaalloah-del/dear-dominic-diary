@@ -34,6 +34,9 @@ const LIVE_STATE_SIGNALS = [
 const REPLY_COMMITMENTS = [
   "i wrote you", "i wrote this for you", "i left you", "i left something for you",
   "i kept my promise", "i did what i promised",
+  "i'll tell you later", "i will tell you later", "i promise i'll tell you",
+  "i'll get back to you", "i will get back to you",
+  "vou te contar depois", "te conto depois", "prometo que vou te contar",
   "i won't forget", "i will not forget", "i'll make it up to you", "i owe you",
   "cumpri minha promessa", "cumpri o que prometi", "te prometo", "prometo que vou te contar",
   "não vou esquecer", "nao vou esquecer", "vou compensar",
