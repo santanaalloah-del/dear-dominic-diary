@@ -934,59 +934,120 @@
   }
 }
 
-/* Photo Engine: readable ink on ivory in every time-of-day theme. */
-.photo-engine-screen .photo-engine-block,
-.photo-engine-screen .photo-engine-preview-card,
-.photo-engine-screen .photo-engine-ready-card {
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
+/* Photo Engine readability lock.
+   The global shell fades disabled controls with opacity:.45. Child text cannot
+   undo parent opacity, so this screen styles the disabled control itself. */
+.photo-engine-screen {
+  --photo-engine-surface: #f8ede5;
+  --photo-engine-surface-raised: #fff8f1;
+  --photo-engine-ink: #51212b;
+  --photo-engine-muted: #77545b;
+  --photo-engine-disabled-surface: #eadfda;
+  --photo-engine-disabled-ink: #6d5058;
 }
-.photo-engine-screen .photo-engine-block-heading :is(strong,small),
-.photo-engine-screen .photo-engine-block :is(h2,h3,strong,label,p,small),
-.photo-engine-screen .photo-engine-preview-card :is(strong,span,small,p) {
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
+
+.photo-engine-screen :is(
+  .photo-engine-block,
+  .photo-engine-ready-card,
+  .photo-engine-preview-card,
+  .photo-engine-adjust-box,
+  .photo-engine-footer-note
+) {
+  background: var(--photo-engine-surface) !important;
+  color: var(--photo-engine-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-ink) !important;
+}
+
+.photo-engine-screen :is(
+  .photo-engine-preview-stage,
+  .photo-engine-preview-media,
+  .photo-engine-preview-placeholder,
+  .photo-engine-context-chip,
+  .photo-engine-count-row button,
+  .photo-engine-advanced-toggle
+) {
+  background: var(--photo-engine-surface-raised) !important;
+  color: var(--photo-engine-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-ink) !important;
+}
+
+.photo-engine-screen :is(
+  .photo-engine-block,
+  .photo-engine-ready-card,
+  .photo-engine-preview-card,
+  .photo-engine-preview-stage,
+  .photo-engine-preview-placeholder,
+  .photo-engine-adjust-box,
+  .photo-engine-footer-note
+) :is(h1,h2,h3,strong,label,p,span,small) {
+  color: var(--photo-engine-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-ink) !important;
   opacity: 1 !important;
 }
+
+.photo-engine-screen .photo-engine-preview-heading {
+  color: var(--photo-engine-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-ink) !important;
+  opacity: 1 !important;
+}
+
 .photo-engine-screen .photo-engine-subject-grid button,
 .photo-engine-screen .photo-engine-mode-grid button {
-  background: #f8ede5 !important;
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
+  background: var(--photo-engine-surface) !important;
+  color: var(--photo-engine-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-ink) !important;
 }
+
 .photo-engine-screen .photo-engine-subject-grid button :is(strong,small,svg),
 .photo-engine-screen .photo-engine-mode-grid button :is(strong,small,span,svg) {
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
   opacity: 1 !important;
   stroke: currentColor;
 }
+
 .photo-engine-screen .photo-engine-subject-grid button.active,
 .photo-engine-screen .photo-engine-mode-grid button.active {
   background: #ead4d1 !important;
   border: 2px solid #642635 !important;
 }
+
 .photo-engine-screen .photo-engine-scene-block :is(input,textarea),
-.photo-engine-screen .photo-engine-advanced select {
-  background: #fff8f1 !important;
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
+.photo-engine-screen .photo-engine-advanced select,
+.photo-engine-screen .photo-engine-adjust-box textarea {
+  background: var(--photo-engine-surface-raised) !important;
+  color: var(--photo-engine-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-ink) !important;
   border-color: #ad7a7f !important;
 }
-.photo-engine-screen .photo-engine-scene-block :is(input,textarea)::placeholder {
-  color: #77545b !important;
-  -webkit-text-fill-color: #77545b !important;
+
+.photo-engine-screen .photo-engine-scene-block :is(input,textarea)::placeholder,
+.photo-engine-screen .photo-engine-adjust-box textarea::placeholder {
+  color: var(--photo-engine-muted) !important;
+  -webkit-text-fill-color: var(--photo-engine-muted) !important;
   opacity: 1 !important;
 }
-.photo-engine-screen .photo-engine-preview-placeholder {
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
-}
-.photo-engine-screen .photo-engine-preview-placeholder :is(span,small,svg) {
-  color: #51212b !important;
-  -webkit-text-fill-color: #51212b !important;
+
+/* Override opacity on the disabled control itself, not only its descendants. */
+.photo-engine-screen button:disabled,
+.photo-engine-screen input:disabled,
+.photo-engine-screen textarea:disabled,
+.photo-engine-screen select:disabled {
   opacity: 1 !important;
+  background: var(--photo-engine-disabled-surface) !important;
+  color: var(--photo-engine-disabled-ink) !important;
+  -webkit-text-fill-color: var(--photo-engine-disabled-ink) !important;
+  border-color: #c6a4a5 !important;
+  cursor: not-allowed;
 }
+
+.photo-engine-screen button:disabled :is(span,small,strong,svg) {
+  opacity: 1 !important;
+  color: inherit !important;
+  -webkit-text-fill-color: inherit !important;
+  stroke: currentColor;
+}
+
 .photo-engine-screen .photo-engine-preview-status.error {
   color: #fff8f1 !important;
   -webkit-text-fill-color: #fff8f1 !important;
