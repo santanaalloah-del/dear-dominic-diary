@@ -37,6 +37,15 @@ describe("Dominic letter and gift world actions", () => {
     expect(actions).toContain("Never invent a purchase, cost, item, delivery, or acceptance");
   });
 
+  test("lets Dominic write an actual private diary page from his reply", () => {
+    expect(actions).toContain('"create_diary_entry"');
+    expect(actions).toContain("Use only when Dominic actually writes a meaningful page in his own Diary");
+    expect(chat).toContain("appendDiaryEntry(todayPage?.body ?? \"\", action.body)");
+    expect(chat).toContain('owner: "dominic"');
+    expect(world).toContain("export async function getDiaryPages");
+    expect(world).toContain("export async function saveDiaryPage");
+  });
+
   test("deduplicates identical action payloads before persisting a Chat action card", () => {
     expect(chat).toContain("async function hasExistingDominicAction");
     expect(chat).toContain("action_key");
