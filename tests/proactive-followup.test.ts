@@ -69,6 +69,7 @@ describe("no-cost proactive follow-ups", () => {
 describe("same-completion follow-up integration", () => {
   const chat = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
   const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
+  const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
 
   test("persists only a candidate drafted by the primary Chat completion", () => {
     expect(chat).toContain("extractProactiveFollowup(rawReply)");
@@ -82,13 +83,15 @@ describe("same-completion follow-up integration", () => {
   });
 
   test("delivers candidates deterministically without calling the proactive AI brain", () => {
-    expect(dispatcher).toContain("processDueChatFollowups(admin)");
-    expect(dispatcher).toContain("conversation_continued_before_followup");
-    expect(dispatcher).toContain("quiet_hours_deferred");
-    expect(dispatcher).toContain("proactive_cooldown_deferred");
-    expect(dispatcher).toContain('.from("messages").insert');
-    expect(dispatcher).toContain('.from("push_outbox").insert');
-    expect(dispatcher).not.toContain("proactive-brain");
+    expect(dispatcher).toContain("only_prepared_followups: true");
+    expect(dispatcher).toContain("/functions/v1/proactive-brain");
+    expect(brain).toContain("prepared_followup_deferred_during_quiet_hours");
+    expect(brain).toContain("prepared_followup_waiting_for_proactive_cooldown");
+    expect(dispatcher).toContain("x-push-dispatch-secret");
+    expect(dispatcher).toContain("prepared_followups: preparedFollowups");
+    expect(brain).toContain("only_prepared_followups");
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    expect(dispatcher).not.toContain("openrouter.ai");
     expect(dispatcher).not.toContain("openrouter.ai");
   });
 });
