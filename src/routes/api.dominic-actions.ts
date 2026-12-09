@@ -13,6 +13,7 @@ type ActionType =
   | "create_date"
   | "propose_date"
   | "create_letter"
+  | "create_diary_entry"
   | "give_gift"
   | "create_memory"
   | "create_place"
@@ -42,6 +43,11 @@ type DominicWorldAction =
       body: string;
       presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
       deliveryLocation?: string;
+    }
+  | {
+      type: "create_diary_entry";
+      title: string;
+      body: string;
     }
   | {
       type: "give_gift";
@@ -156,6 +162,7 @@ const ACTION_ITEM_SCHEMA = {
         "create_date",
         "propose_date",
         "create_letter",
+        "create_diary_entry",
         "give_gift",
         "create_memory",
         "create_place",
@@ -674,6 +681,26 @@ if (!title) {
     };
   }
 
+  if (
+    type ===
+    "create_diary_entry"
+  ) {
+    const body =
+      cleanString(
+        raw.body
+      );
+
+    if (!body || body.length < 40) {
+      return null;
+    }
+
+    return {
+      type,
+      title,
+      body,
+    };
+  }
+
   if (type === "give_gift") {
     const keepsakeType = cleanString(raw.keepsakeType);
     const keepsakeLocation = cleanString(raw.keepsakeLocation);
@@ -1039,6 +1066,17 @@ Choose presentation from the concrete scene: "napkin_note" for a note written on
 Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
+
+create_diary_entry
+
+Use only when Dominic actually writes a meaningful page in his own Diary in the current reply, with the page's real words included in that reply.
+- This is a private page authored by Dominic, not a message addressed to Alloah.
+- The body must be the actual diary text he wrote, in his own first-person voice. Preserve his wording and paragraphs; do not summarize the conversation or invent thoughts he did not express.
+- Require a substantial entry (at least a few sentences / 40 characters), not a one-line reaction.
+- Do not create a page for casual mentions of journaling, a future intention to write, a promise, or a hypothetical.
+- Do not include Alloah's private thoughts as if Dominic knew them. He may only write about what he experienced, observed, felt, or reasonably understood.
+- The app stores one Dominic page per São Paulo local day; a new entry is appended to that day's page without replacing earlier writing.
+- Return no action unless the actual diary passage is present in Dominic's reply.
 
 give_gift
 
