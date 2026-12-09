@@ -43,6 +43,7 @@ describe("balanced relationship thread continuity", () => {
     expect(source).toContain('.eq("is_current", true)');
     expect(source).toContain("formatRelationshipThreadsContext(relationshipThreads ?? [])");
     expect(source).toContain("Playful teasing and ordinary differences in taste are not conflicts.");
+    expect(source).toContain("Do not create one for playful teasing");
   });
 
   test("the action endpoint requires exact existing thread ids for updates and repairs", () => {
