@@ -40,7 +40,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { DiarioChat } from "@/components/diario-chat";
 import { PrivateDiario, usePrivateDiario } from "@/components/private-diario";
 import { VisualReferencesScreen } from "@/components/visual-references-screen";
-import { PhotoEngineScreen } from "@/components/photo-engine-screen";
 import { WardrobeExperienceScreen } from "@/components/wardrobe-screen";
 import { ConnectedMemoriesScreen } from "@/components/connected-memories-screen";
 import { ConnectedCalendarScreen } from "@/components/connected-calendar-screen";
@@ -170,7 +169,6 @@ type Screen =
   | "places"
   | "keepsakes"
   | "wardrobe"
-  | "photo-engine"
 | "references"
 | "night"
   | "settings";
@@ -606,7 +604,6 @@ function DiarioApp() {
             <WardrobeExperienceScreen />
           )}
 
-          {screen === "photo-engine" && <PhotoEngineScreen />}
 
           {screen ===
             "references" && (
@@ -658,7 +655,6 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const entries: { name: string; note: string; target: Screen; icon: ReactNode; kind: string }[] = [
     { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart />, kind: "note" },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon />, kind: "photo" },
-    { name: "Photo Engine", note: "Alloah-only photos", target: "photo-engine", icon: <ImageIcon />, kind: "film" },
     { name: "References", note: "faces, poses, places & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail />, kind: "envelope" },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon />, kind: "calendar" },
