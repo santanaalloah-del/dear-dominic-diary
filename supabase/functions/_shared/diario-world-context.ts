@@ -167,3 +167,58 @@ export function formatPendingThreadsContext(items: unknown[]): string {
     .join("\n")
     .slice(0, 2400);
 }
+
+
+function positionSummary(value: unknown): string {
+  if (typeof value === "string") return text(value, 220);
+  const item = record(value);
+  return text(item.summary ?? item.position ?? item.description ?? item.content, 220);
+}
+
+export function formatRelationshipThreadsContext(items: unknown[]): string {
+  if (!Array.isArray(items)) return "";
+  const visibleStatuses = new Set([
+    "emerging",
+    "active",
+    "paused",
+    "partially_repaired",
+    "accepted_disagreement",
+    "lingering_effect",
+  ]);
+  return items
+    .map((value) => record(value))
+    .filter((item) => {
+      const status = text(item.status, 32);
+      return item.is_current !== false && visibleStatuses.has(status);
+    })
+    .map((item) => {
+      const title = text(item.title, 120);
+      if (!title) return null;
+      const status = text(item.status, 32);
+      const threadType = text(item.thread_type, 32) || "other";
+      const dominicPosition = positionSummary(item.dominic_position);
+      const alloahPosition = positionSummary(item.alloah_position);
+      const shared = positionSummary(item.shared_understanding);
+      const unresolved = Array.isArray(item.unresolved_points)
+        ? item.unresolved_points
+            .map((point) => typeof point === "string" ? text(point, 120) : positionSummary(point))
+            .filter(Boolean)
+            .slice(0, 4)
+        : [];
+      const details = record(item.details);
+      const note = text(details.summary ?? details.note, 180);
+      const parts = [
+        dominicPosition ? "Dominic's position: " + dominicPosition : "",
+        alloahPosition ? "Alloah's position: " + alloahPosition : "",
+        shared ? "shared understanding: " + shared : "",
+        unresolved.length ? "still open: " + unresolved.join("; ") : "",
+        note,
+      ].filter(Boolean);
+      return "[RELATIONSHIP THREAD — " + status.toUpperCase() + "; " + threadType.toUpperCase() + '] "' + title + '"' +
+        (parts.length ? " — " + parts.join("; ") : "");
+    })
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 6)
+    .join("\n")
+    .slice(0, 2400);
+}
