@@ -117,6 +117,7 @@ import dominic from "@/assets/dominic-candid.jpg";
 type DominicActionType =
   | "create_date"
   | "create_letter"
+  | "create_diary_entry"
   | "give_gift"
   | "create_memory"
   | "create_place"
