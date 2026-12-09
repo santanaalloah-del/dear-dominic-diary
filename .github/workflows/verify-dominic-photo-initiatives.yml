@@ -10,6 +10,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-pages-20261209
       - feat/phase6-promise-follow-through-20261209
+      - feat/phase7-relational-thread-continuity-20261209
   pull_request:
     branches:
       - main
@@ -20,6 +21,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-pages-20261209
       - feat/phase6-promise-follow-through-20261209
+      - feat/phase7-relational-thread-continuity-20261209
   workflow_dispatch:
 
 jobs:
@@ -112,5 +114,7 @@ jobs:
         run: bun test tests/dominic-diary.test.ts
       - name: Verify open promise follow-through
         run: bun test tests/pending-threads.test.ts
+      - name: Verify balanced relationship thread continuity
+        run: bun test tests/relationship-threads.test.ts
       - name: Build
         run: bun run build
