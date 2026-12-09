@@ -1052,3 +1052,27 @@
   color: #fff8f1 !important;
   -webkit-text-fill-color: #fff8f1 !important;
 }
+
+
+/* Manual ChatGPT handoff — private references stay in the user's control. */
+.photo-engine-chatgpt-create-button{margin-top:8px;border:1px solid #8d5963!important;color:var(--photo-engine-ink)!important;background:var(--photo-engine-surface)!important}
+.photo-engine-chatgpt-note{margin-top:6px!important}
+.photo-engine-preview-status.external_ready{background:#f0dfd7;color:#51212b;border:1px solid #bd9291}
+.photo-engine-chatgpt-handoff{display:grid;gap:12px;margin:12px 0 2px;padding:14px;border:1px solid #bd9291;border-radius:12px;background:var(--photo-engine-surface);color:var(--photo-engine-ink)}
+.photo-engine-chatgpt-handoff>p{margin:0;color:var(--photo-engine-muted);font-size:12px;line-height:1.5}
+.photo-engine-chatgpt-actions{display:flex;flex-wrap:wrap;gap:8px}
+.photo-engine-chatgpt-actions button{min-height:38px}
+.photo-engine-chatgpt-prompt{padding-top:9px;border-top:1px solid #d8b9b6}
+.photo-engine-chatgpt-prompt summary{color:var(--photo-engine-ink);font-size:12px;font-weight:600;cursor:pointer}
+.photo-engine-chatgpt-prompt textarea{width:100%;margin-top:9px;padding:10px;border:1px solid #bd9291;border-radius:8px;background:var(--photo-engine-surface-raised);color:var(--photo-engine-ink);font:11px/1.5 ui-monospace,monospace;resize:vertical}
+.photo-engine-chatgpt-reference-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:9px;border-top:1px solid #d8b9b6}
+.photo-engine-chatgpt-reference-heading strong{color:var(--photo-engine-ink);font-size:12px}
+.photo-engine-chatgpt-reference-heading button{padding:6px 9px;border:1px solid #bd9291;border-radius:99px;background:var(--photo-engine-surface-raised);color:var(--photo-engine-ink);font-size:10px}
+.photo-engine-chatgpt-reference-list{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.photo-engine-chatgpt-reference-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid #d8b9b6;border-radius:8px;background:var(--photo-engine-surface-raised)}
+.photo-engine-chatgpt-reference-list li span{min-width:0;display:grid;gap:3px}
+.photo-engine-chatgpt-reference-list li strong{color:var(--photo-engine-ink);font-size:11px}
+.photo-engine-chatgpt-reference-list li small{color:var(--photo-engine-muted);font-size:9px;line-height:1.35}
+.photo-engine-chatgpt-reference-list li a{flex:0 0 auto;color:#642635;font-size:10px;font-weight:600;text-decoration:underline}
+.photo-engine-chatgpt-handoff>small{color:var(--photo-engine-muted);font-size:9px;line-height:1.4}
+@media(max-width:380px){.photo-engine-chatgpt-actions{display:grid}.photo-engine-chatgpt-actions button{width:100%}.photo-engine-chatgpt-reference-heading{align-items:flex-start;flex-direction:column}}
