@@ -32,8 +32,8 @@ const LIVE_STATE_SIGNALS = [
 ];
 
 const REPLY_COMMITMENTS = [
-  "i wrote you", "i wrote this for you", "i left you", "i left something for you",
-  "i kept my promise", "i did what i promised",
+  "i wrote you", "i wrote this for you", "i wrote a diary entry", "i wrote in my diary", "i wrote in the diary", "i made a diary entry", "i left you", "i left something for you",
+  "i kept my promise", "i did what i promised", "i promise i will bring", "i promise i will get", "i promise ill bring", "i promise ill get", "ill bring", "i will bring", "i brought the book",
   "i owe you an apology", "i was wrong about that", "we talked it through",
   "we worked it out", "we made up", "we agreed to disagree",
   "i understand why that hurt", "i hear your boundary", "i will respect that boundary",
@@ -51,7 +51,7 @@ const REPLY_COMMITMENTS = [
   "let's go to", "we should go to", "i made a playlist", "i added this song",
   "i picked a place", "i wrote a note", "i left a note", "i brought flowers",
   "i got you flowers", "i got you a", "i made a reservation",
-  "te escrevi", "escrevi pra voce", "deixei pra voce", "deixei algo pra voce",
+  "te escrevi", "escrevi no meu diario", "escrevi no diario", "escrevi pra voce", "deixei pra voce", "deixei algo pra voce",
   "comprei pra voce", "te comprei", "te trouxe", "trouxe pra voce",
   "fiz pra voce", "guardei pra voce", "salvei isso", "marquei pra gente",
   "reservei pra gente", "vou te levar", "quero te levar", "vamos sair",
