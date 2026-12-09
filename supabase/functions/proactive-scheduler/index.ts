@@ -666,7 +666,7 @@ Deno.serve(async (req) => {
             "x-push-dispatch-secret": req.headers.get("x-push-dispatch-secret") ?? "",
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ source: "proactive-scheduler" }),
+          body: JSON.stringify({ source: "proactive-scheduler", only_scheduled_initiatives: true }),
         },
       );
       brainHandoff = {
