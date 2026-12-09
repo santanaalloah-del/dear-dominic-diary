@@ -17,4 +17,10 @@ describe("Home Dominic live-state continuity", () => {
     expect(home).toContain("5 * 60_000");
     expect(home).not.toContain('functions.invoke("clever-service"');
   });
+  test("Home prioritizes live, actionable information over the decorative light-only apartment preview", () => {
+    expect(home).not.toContain("home-apartment-scene");
+    expect(home).not.toContain("home-scene-sunbeam");
+    expect(home.indexOf("home-dominic-now")).toBeLessThan(home.indexOf("home-world-snapshot"));
+  });
+
 });
