@@ -6,9 +6,10 @@ import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
 import { getDates, getLetters } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
+import { getCurrentRelationshipThreads, getOpenPendingThreads } from "@/lib/relationship-continuity";
 import type { TimeMoodState } from "@/lib/time-mood";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "continuity";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 const objects = [
@@ -20,14 +21,20 @@ const objects = [
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
-  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, nextDate: null });
+  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; openPromises: number; relationshipThreads: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, openPromises: 0, relationshipThreads: 0, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id)])
-      .then(([dates, places, letters]) => {
+    Promise.all([
+      getDates(session.user.id),
+      getPlaces(session.user.id),
+      getLetters(session.user.id),
+      getOpenPendingThreads(session.user.id),
+      getCurrentRelationshipThreads(session.user.id),
+    ])
+      .then(([dates, places, letters, pendingThreads, relationshipThreads]) => {
         if (!active) return;
         const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
         const nextDate = [...activeDates].sort((a, b) => {
@@ -39,6 +46,8 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           activeDates: activeDates.length,
           savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
           unreadLetters: letters.filter(isUnreadDominicLetter).length,
+          openPromises: pendingThreads.length,
+          relationshipThreads: relationshipThreads.length,
           nextDate,
         });
       })
@@ -112,6 +121,11 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           <button type="button" className={worldSnapshot.unreadLetters > 0 ? "has-unread-letters" : ""} onClick={() => onOpen("letters")}>
             <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.unreadLetters}</span>
             <span><strong>Unopened letters</strong><small>{worldSnapshot.unreadLetters > 0 ? "Something is waiting in the drawer" : "The letter drawer is quiet"}</small></span>
+            <ArrowUpRight size={15} />
+          </button>
+          <button type="button" className={worldSnapshot.openPromises + worldSnapshot.relationshipThreads > 0 ? "has-continuity-items" : ""} onClick={() => onOpen("continuity")}>
+            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.openPromises + worldSnapshot.relationshipThreads}</span>
+            <span><strong>Things to come back to</strong><small>{worldSnapshot.openPromises + worldSnapshot.relationshipThreads > 0 ? worldSnapshot.openPromises + " promises · " + worldSnapshot.relationshipThreads + " conversations" : "Nothing waiting to be revisited"}</small></span>
             <ArrowUpRight size={15} />
           </button>
         </div>
