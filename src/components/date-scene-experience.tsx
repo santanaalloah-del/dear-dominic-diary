@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Camera, Check, Clock3, Sparkles } from "lucide-react";
 import type { DiarioItem } from "@/lib/diario-world";
-import { getConnectedDiaryRelations, type ConnectedDiaryView } from "@/lib/connected-diary";
+import { getConnectedDiaryPhotos, type ConnectedDiaryView } from "@/lib/connected-diary";
 import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "@/lib/date-scene";
 import { recordDateSceneMoment } from "@/lib/date-flow";
 import "./date-scene-experience.css";
@@ -32,14 +32,9 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
     let active = true;
     setPhotosLoading(true);
     setPhotosError(null);
-    getConnectedDiaryRelations({ userId, itemId: date.id })
-      .then((relations) => {
-        if (!active) return;
-        setDatePhotos(
-          relations
-            .filter((relation) => relation.relation === "has_photo" && relation.view.item.kind === "photo")
-            .map((relation) => relation.view)
-        );
+    getConnectedDiaryPhotos({ userId, dateId: date.id })
+      .then((photos) => {
+        if (active) setDatePhotos(photos);
       })
       .catch((loadError) => {
         console.error("Could not load photos from this Date:", loadError);
