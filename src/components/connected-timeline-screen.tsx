@@ -26,6 +26,7 @@ import {
 
 import {
   getTimelineDisposition,
+  isTimelineActionReceipt,
   type TimelineDisposition,
 } from "@/lib/timeline-classification";
 
@@ -206,9 +207,15 @@ export function ConnectedTimelineScreen() {
         async (
           loaded
         ) => {
+          const timelineItems =
+            loaded.filter(
+              (item) =>
+                !isTimelineActionReceipt(item)
+            );
+
           const hydrated =
             await hydrateDiaryItems(
-              loaded
+              timelineItems
             );
 
           const containerIds =
@@ -240,7 +247,7 @@ export function ConnectedTimelineScreen() {
 
           const moments =
             collectDateConnectedMoments(
-              loaded.filter(
+              timelineItems.filter(
                 (
                   item
                 ) =>
