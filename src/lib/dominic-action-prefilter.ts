@@ -70,7 +70,7 @@ export function shouldInterpretDominicActions(userMessage: string, replies: stri
 
   if (REPLY_COMMITMENTS.some((phrase) => assistant.includes(phrase))) return true;
   if (LIVE_STATE_SIGNALS.some((phrase) => user.includes(phrase) || assistant.includes(phrase))) return true;
-  const movement = /\\b(?:walks?|heads?|moves?|goes?|leaves?|enters?|returns?|sits?|stands?|caminha|entra|sai|volta|senta|levanta)\\b[\\s\\S]{0,45}\\b(?:kitchen|bedroom|bathroom|living room|hall|outside|home|cozinha|quarto|banheiro|sala|corredor|rua|casa)\\b/i;
+  const movement = /\b(?:walks?|heads?|moves?|goes?|leaves?|enters?|returns?|sits?|stands?|caminha|entra|sai|volta|senta|levanta)\b[\s\S]{0,45}\b(?:kitchen|bedroom|bathroom|living room|hall|outside|home|cozinha|quarto|banheiro|sala|corredor|rua|casa)\b/i;
   if (movement.test(user) || movement.test(assistant)) return true;
   if (hasVerbAndObject(user)) return true;
   if (hasVerbAndObject(assistant)) return true;
