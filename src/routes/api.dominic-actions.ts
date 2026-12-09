@@ -3,6 +3,7 @@ import {
   createFileRoute,
 } from "@tanstack/react-router";
 import { persistDominicDateProposal, confirmExistingDominicDateIdea } from "@/lib/date-proposal-server";
+import { isMeaningfulDiaryEntry } from "@/lib/diary-entry";
 
 const DEFAULT_MODEL =
   "google/gemini-3.8-flash";
@@ -690,7 +691,7 @@ if (!title) {
         raw.body
       );
 
-    if (!body || body.length < 40) {
+    if (!isMeaningfulDiaryEntry(body)) {
       return null;
     }
 
