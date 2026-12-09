@@ -617,10 +617,11 @@ Deno.serve(async (req) => {
     if (onlyPreparedFollowups) {
       dueQuery = dueQuery.eq("event_type", "chat_followup");
     } else if (onlyScheduledInitiatives) {
-      // Only scheduler-created generic opportunities use the no-AI initiative path.
-      dueQuery = dueQuery
-        .eq("event_type", "conversation_opportunity")
-        .contains("context", { generated_by: "proactive-scheduler" });
+      // Scheduled generic contact and catalog-verified Dominic music shares
+      // are both deterministic no-AI delivery paths.
+      dueQuery = dueQuery.or(
+        'and(event_type.eq.conversation_opportunity,context->>generated_by.eq.proactive-scheduler),and(event_type.eq.life_consequence,context->>source.eq.dominic_music_autonomy)',
+      );
     } else {
       // Prepared Chat follow-ups are never eligible for the legacy paid brain path.
       dueQuery = dueQuery.neq("event_type", "chat_followup");
@@ -736,6 +737,38 @@ Deno.serve(async (req) => {
             conversation_id: conversation.id,
             message: genericInitiativeFallback(String(event.id)),
             reason: "Dominic chose to reach out on his own.",
+          },
+        };
+        const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
+        return jsonResponse({ ok: true, event_id: event.id, ...result });
+      }
+
+      if (event.context?.source === "dominic_music_autonomy") {
+        const music = event.context?.music && typeof event.context.music === "object"
+          ? event.context.music
+          : {};
+        const title = typeof music.title === "string" ? music.title.trim() : "";
+        const artist = typeof music.artist === "string" ? music.artist.trim() : "";
+        const url = typeof music.url === "string" && /^https:\/\/open\.spotify\.com\/(track|search)\//.test(music.url)
+          ? music.url
+          : "";
+        if (!title || !artist || !url) {
+          throw new Error("Dominic's music share is missing its verified track details.");
+        }
+        const { data: conversation, error: conversationError } = await supabase
+          .from("conversations").select("id").eq("user_id", userId)
+          .eq("title", "Dominic").maybeSingle();
+        if (conversationError) throw conversationError;
+        if (!conversation) throw new Error("Dominic conversation not found.");
+        const directEvent = {
+          ...event,
+          context: {
+            ...event.context,
+            conversation_id: conversation.id,
+            message: `I wanted to send you this one: ${title} by ${artist}. Tell me what you think.\\n\\n${url}`,
+            reason: typeof event.context.reason === "string"
+              ? event.context.reason
+              : "Dominic chose to share a song.",
           },
         };
         const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
