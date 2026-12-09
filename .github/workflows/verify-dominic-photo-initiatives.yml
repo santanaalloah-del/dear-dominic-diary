@@ -8,6 +8,7 @@ on:
       - feat/phase3-lived-continuity-bridge-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-dominic-diary-pages-20261209
   pull_request:
     branches:
       - main
@@ -103,5 +104,7 @@ jobs:
         run: bun test tests/fictional-world.test.ts
       - name: Verify letter inbox delivery states
         run: bun test tests/letter-inbox.test.ts
+      - name: Verify Dominic Diary page continuity
+        run: bun test tests/dominic-diary.test.ts
       - name: Build
         run: bun run build
