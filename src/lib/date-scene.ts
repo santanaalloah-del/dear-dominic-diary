@@ -80,11 +80,11 @@ export function buildDateMemoryBody({
       ...savedMoments.map((moment) =>
         moment.note ? `- ${moment.title}: ${moment.note}` : `- ${moment.title}`
       ),
-    ].join("\\n"));
+    ].join("\n"));
   }
 
   const fallbackPlace = typeof place === "string" ? place.trim() : "";
-  return (sections.join("\\n\\n") || `A Date at ${fallbackPlace || "somewhere together"}.`).slice(0, 6000);
+  return (sections.join("\n\n") || `A Date at ${fallbackPlace || "somewhere together"}.`).slice(0, 6000);
 }
 
 export function getDateSceneProgress(
