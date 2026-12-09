@@ -14,6 +14,12 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("can we plan a date at the cinema?", ["I'd love that."])).toBe(true);
   });
 
+  test("detects meaningful Dominic Diary writing without opening the gate for ordinary chat", () => {
+    expect(shouldInterpretDominicActions("tell me what you wrote in your diary", ["I wrote a diary entry about today."])).toBe(true);
+    expect(shouldInterpretDominicActions("me conta uma coisa", ["Escrevi no meu diário sobre a nossa tarde."])).toBe(true);
+    expect(shouldInterpretDominicActions("how was work?", ["Work was fine. I am tired."])).toBe(false);
+  });
+
   test("detects concrete actions in Dominic's reply", () => {
     expect(shouldInterpretDominicActions("olha isso", ["I left a note for you on the kitchen table."])).toBe(true);
     expect(shouldInterpretDominicActions("você chegou", ["Te trouxe flores."])).toBe(true);
