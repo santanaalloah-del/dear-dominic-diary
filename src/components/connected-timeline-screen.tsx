@@ -25,6 +25,11 @@ import {
 } from "@/lib/diario-world";
 
 import {
+  getTimelineDisposition,
+  type TimelineDisposition,
+} from "@/lib/timeline-classification";
+
+import {
   collectDateConnectedMoments,
   type DateConnectedMoment,
 } from "@/lib/date-connected-moments";
@@ -44,7 +49,8 @@ import "./date-connected-moments.css";
 type TimelineView =
   | "all"
   | "lived"
-  | "planned";
+  | "planned"
+  | "kept";
 
 type TimelineEntry =
   | {
@@ -56,6 +62,8 @@ type TimelineEntry =
         string;
       view:
         ConnectedDiaryView;
+      disposition:
+        TimelineDisposition;
     }
   | {
       kind:
@@ -97,6 +105,8 @@ function timelineDateLabel(
         "numeric",
       minute:
         "2-digit",
+      timeZone:
+        "America/Sao_Paulo",
     }
   ).format(
     date
@@ -329,23 +339,20 @@ export function ConnectedTimelineScreen() {
               ({
                 item,
               }) => {
-                const planned =
-                  !item.event_at &&
-                  Boolean(
-                    item.planned_for
+                const disposition =
+                  getTimelineDisposition(
+                    item
                   );
 
                 if (
-                  view ===
-                  "planned"
+                  !disposition
                 ) {
-                  return planned;
+                  return false;
                 }
 
                 if (
-                  view ===
-                  "lived" &&
-                  planned
+                  view !== "all" &&
+                  view !== disposition
                 ) {
                   return false;
                 }
@@ -353,7 +360,7 @@ export function ConnectedTimelineScreen() {
                 if (
                   item.kind ===
                     "date" &&
-                  !planned &&
+                  disposition === "lived" &&
                   dateIdsWithMoments.has(
                     item.id
                   )
@@ -378,12 +385,14 @@ export function ConnectedTimelineScreen() {
                   ),
                 view:
                   entry,
+                disposition:
+                  getTimelineDisposition(entry.item)!,
               })
             );
 
         const momentEntries =
-          view ===
-          "planned"
+          view === "planned" ||
+          view === "kept"
             ? []
             : dateMoments.map(
                 (
@@ -466,6 +475,8 @@ export function ConnectedTimelineScreen() {
           original. A Date can unfold
           here as real moments read
           from that same Date record.
+          Kept objects stay distinct
+          from things you have lived.
         </p>
       </header>
 
@@ -478,6 +489,7 @@ export function ConnectedTimelineScreen() {
             "all",
             "lived",
             "planned",
+            "kept",
           ] as TimelineView[]
         ).map(
           (
@@ -593,15 +605,8 @@ export function ConnectedTimelineScreen() {
                 expandedId ===
                 object.item.id;
 
-              const planned =
-                !object
-                  .item
-                  .event_at &&
-                Boolean(
-                  object
-                    .item
-                    .planned_for
-                );
+              const disposition =
+                entry.disposition;
 
               const contained =
                 connectionMap[
@@ -651,17 +656,23 @@ export function ConnectedTimelineScreen() {
                     }
                   >
                     <small>
-                      {planned
+                      {disposition === "planned"
                         ? `planned · ${connectedKindLabel(
                             object
                               .item
                               .kind
                           )}`
-                        : connectedKindLabel(
-                            object
-                              .item
-                              .kind
-                          )}
+                        : disposition === "kept"
+                          ? `kept · ${connectedKindLabel(
+                              object
+                                .item
+                                .kind
+                            )}`
+                          : connectedKindLabel(
+                              object
+                                .item
+                                .kind
+                            )}
                     </small>
 
                     <strong>
