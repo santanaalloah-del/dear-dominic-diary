@@ -41,3 +41,17 @@
 .date-scene-photo-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;padding:0 14px;border:1px solid color-mix(in srgb,var(--visual-accent,#80624e) 36%,transparent);border-radius:999px;background:rgba(255,255,255,.56);color:var(--visual-ink,#41352f);font-size:11px;font-weight:650;cursor:pointer;transition:background .18s ease,border-color .18s ease,transform .18s ease}
 .date-scene-photo-cta:hover{background:rgba(255,255,255,.84);border-color:var(--visual-accent,#80624e);transform:translateY(-1px)}
 .date-scene-photo-cta:focus-visible{outline:2px solid var(--visual-accent,#80624e);outline-offset:3px}
+
+.date-scene-photo-memories{display:grid;gap:10px;padding:13px;border:1px solid rgba(105,84,70,.12);border-radius:16px;background:rgba(255,255,255,.42)}
+.date-scene-photo-memories-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.date-scene-photo-memories-heading>div{display:grid;gap:3px}
+.date-scene-photo-memories-heading small{color:var(--visual-muted,#81736a);font-size:9px;letter-spacing:.12em;font-weight:700}
+.date-scene-photo-memories-heading strong{color:var(--visual-ink,#41352f);font-size:13px}
+.date-scene-photo-memories-heading>span{display:grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:99px;background:rgba(151,125,101,.14);color:var(--visual-accent,#80624e);font-size:10px;font-variant-numeric:tabular-nums}
+.date-scene-photo-memories-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px}
+.date-scene-photo-memories figure{display:grid;gap:5px;min-width:0;margin:0}
+.date-scene-photo-memories img,.date-scene-photo-placeholder{width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:11px;object-fit:cover;background:rgba(105,84,70,.09)}
+.date-scene-photo-placeholder{display:grid;place-items:center;color:var(--visual-muted,#81736a)}
+.date-scene-photo-memories figcaption{overflow:hidden;color:var(--visual-muted,#81736a);font-size:10px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.date-scene-photo-loading{margin:0;color:var(--visual-muted,#81736a);font-size:10px}
+@media(max-width:380px){.date-scene-photo-memories-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

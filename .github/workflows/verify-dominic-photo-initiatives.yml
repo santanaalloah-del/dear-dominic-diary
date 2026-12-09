@@ -10,6 +10,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-photo-workflow-20261209
       - feat/phase6-date-photo-continuity-20261209
+      - feat/phase7-date-photo-memories-20261209
   pull_request:
     branches:
       - main
@@ -20,6 +21,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-dominic-diary-photo-workflow-20261209
       - feat/phase6-date-photo-continuity-20261209
+      - feat/phase7-date-photo-memories-20261209
   workflow_dispatch:
 
 jobs:
@@ -118,5 +120,7 @@ jobs:
         run: bun test tests/photo-engine-chatgpt-handoff.test.ts
       - name: Verify Date-to-Photo Engine context and connected records
         run: bun test tests/photo-engine-date-context.test.ts
+      - name: Verify photos appear inside their connected Date memories
+        run: bun test tests/date-photo-memories.test.ts
       - name: Build
         run: bun run build

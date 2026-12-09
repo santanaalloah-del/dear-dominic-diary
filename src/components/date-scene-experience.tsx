@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Camera, Check, Clock3, Sparkles } from "lucide-react";
 import type { DiarioItem } from "@/lib/diario-world";
+import { getConnectedDiaryPhotos, type ConnectedDiaryView } from "@/lib/connected-diary";
 import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "@/lib/date-scene";
 import { recordDateSceneMoment } from "@/lib/date-flow";
 import "./date-scene-experience.css";
@@ -18,11 +19,32 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [datePhotos, setDatePhotos] = useState<ConnectedDiaryView[]>([]);
+  const [photosLoading, setPhotosLoading] = useState(true);
+  const [photosError, setPhotosError] = useState<string | null>(null);
   const worldPlaceId = typeof date.data?.world_place_id === "string" ? date.data.world_place_id : null;
   const options = useMemo(() => getDateSceneOptions(worldPlaceId), [worldPlaceId]);
   const moments = readDateSceneMoments(date.data?.scene_moments);
   const progress = getDateSceneProgress(worldPlaceId, moments);
   const selectedOption = progress.remaining.find((option) => option.id === selectedOptionId) ?? null;
+
+  useEffect(() => {
+    let active = true;
+    setPhotosLoading(true);
+    setPhotosError(null);
+    getConnectedDiaryPhotos({ userId, dateId: date.id })
+      .then((photos) => {
+        if (active) setDatePhotos(photos);
+      })
+      .catch((loadError) => {
+        console.error("Could not load photos from this Date:", loadError);
+        if (active) setPhotosError("Photos from this Date couldn't be loaded right now.");
+      })
+      .finally(() => {
+        if (active) setPhotosLoading(false);
+      });
+    return () => { active = false; };
+  }, [userId, date.id, date.updated_at]);
 
   async function makeMoment() {
     if (!selectedOption || saving || readOnly) return;
@@ -103,6 +125,34 @@ export function DateSceneExperience({ userId, date, readOnly = false, onDateUpda
             </article>
           ))}
         </div>
+      )}
+
+      {datePhotos.length > 0 && (
+        <section className="date-scene-photo-memories" aria-label="Photos from this Date">
+          <div className="date-scene-photo-memories-heading">
+            <div>
+              <small>KEPT IN GALLERY</small>
+              <strong>Photos from this Date</strong>
+            </div>
+            <span>{datePhotos.length}</span>
+          </div>
+          <div className="date-scene-photo-memories-grid">
+            {datePhotos.map(({ item, mediaUrl }) => (
+              <figure key={item.id}>
+                {mediaUrl ? (
+                  <img src={mediaUrl} alt={item.title || "Photo from this Date"} loading="lazy" />
+                ) : (
+                  <div className="date-scene-photo-placeholder"><Camera size={20} /></div>
+                )}
+                <figcaption>{item.title || "A moment kept"}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+      {photosError && <p className="date-scene-error" role="status">{photosError}</p>}
+      {photosLoading && datePhotos.length === 0 && (
+        <p className="date-scene-photo-loading">Looking for photos from this Date…</p>
       )}
 
       {!readOnly && !progress.isComplete && (
