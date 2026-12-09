@@ -16,6 +16,7 @@ on:
       - feat/phase1-global-visual-foundation-20261208
       - feat/phase2-world-home-foundation-20261209
       - feat/phase3-integrated-world-experience-20261209
+      - feat/phase4-integrated-letter-experience-20261209
   workflow_dispatch:
 
 jobs:
