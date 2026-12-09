@@ -14,6 +14,8 @@ type ActionType =
   | "propose_date"
   | "create_letter"
   | "create_diary_entry"
+  | "create_pending_thread"
+  | "complete_pending_thread"
   | "give_gift"
   | "create_memory"
   | "create_place"
@@ -48,6 +50,19 @@ type DominicWorldAction =
       type: "create_diary_entry";
       title: string;
       body: string;
+    }
+  | {
+      type: "create_pending_thread";
+      title: string;
+      body: string;
+      threadType: "promise" | "plan" | "intention" | "relational" | "unresolved_thought" | "want" | "other";
+      relevantAfter?: string;
+      priority: number;
+    }
+  | {
+      type: "complete_pending_thread";
+      pendingThreadId: string;
+      completionNote?: string;
     }
   | {
       type: "give_gift";
@@ -152,6 +167,11 @@ const ACTION_ITEM_SCHEMA = {
     "keepsakeLocation",
     "origin",
     "room",
+    "threadType",
+    "pendingThreadId",
+    "relevantAfter",
+    "priority",
+    "completionNote",
   ],
 
   properties: {
@@ -163,6 +183,8 @@ const ACTION_ITEM_SCHEMA = {
         "propose_date",
         "create_letter",
         "create_diary_entry",
+        "create_pending_thread",
+        "complete_pending_thread",
         "give_gift",
         "create_memory",
         "create_place",
@@ -265,6 +287,21 @@ body:
     },
     origin: nullableStringSchema,
     room: nullableStringSchema,
+    threadType: {
+      anyOf: [
+        { type: "string", enum: ["promise", "plan", "intention", "relational", "unresolved_thought", "want", "other"] },
+        { type: "null" },
+      ],
+    },
+    pendingThreadId: nullableStringSchema,
+    relevantAfter: nullableStringSchema,
+    priority: {
+      anyOf: [
+        { type: "integer", minimum: 0, maximum: 100 },
+        { type: "null" },
+      ],
+    },
+    completionNote: nullableStringSchema,
     activity: {
       anyOf: [
         {
@@ -597,6 +634,16 @@ if (
   };
 }
 
+if (type === "complete_pending_thread") {
+  const pendingThreadId = cleanString(raw.pendingThreadId);
+  if (!pendingThreadId) return null;
+  return {
+    type,
+    pendingThreadId,
+    completionNote: cleanString(raw.completionNote) ?? undefined,
+  };
+}
+
 const title =
   cleanString(
     raw.title
@@ -604,6 +651,25 @@ const title =
 
 if (!title) {
   return null;
+}
+
+if (type === "create_pending_thread") {
+  const body = cleanString(raw.body);
+  const threadType = cleanString(raw.threadType);
+  const allowedTypes = ["promise", "plan", "intention", "relational", "unresolved_thought", "want", "other"];
+  const relevantAfter = cleanString(raw.relevantAfter);
+  const priorityValue = typeof raw.priority === "number" && Number.isFinite(raw.priority)
+    ? Math.max(0, Math.min(100, Math.round(raw.priority)))
+    : 65;
+  if (!body || !threadType || !allowedTypes.includes(threadType)) return null;
+  return {
+    type,
+    title,
+    body,
+    threadType: threadType as "promise" | "plan" | "intention" | "relational" | "unresolved_thought" | "want" | "other",
+    relevantAfter: relevantAfter && validDate(relevantAfter) ? relevantAfter : undefined,
+    priority: priorityValue,
+  };
 }
   if (type === "propose_date") {
     return {
@@ -895,13 +961,184 @@ async function verifyUser(
   };
 }
 
+type PendingThreadRecord = {
+  id: string;
+  owner: string;
+  thread_type: string;
+  title: string;
+  details: Record<string, unknown>;
+  status: string;
+  priority: number;
+  relevant_after: string | null;
+  expires_at: string | null;
+};
+
+function serviceHeaders(serviceKey: string, extra: Record<string, string> = {}) {
+  return {
+    apikey: serviceKey,
+    Authorization: "Bearer " + serviceKey,
+    "Content-Type": "application/json",
+    ...extra,
+  };
+}
+
+async function loadPendingThreads(
+  supabaseUrl: string,
+  serviceKey: string,
+  userId: string,
+): Promise<PendingThreadRecord[]> {
+  const url = new URL("/rest/v1/pending_threads", supabaseUrl);
+  url.searchParams.set("select", "id,owner,thread_type,title,details,status,priority,relevant_after,expires_at");
+  url.searchParams.set("user_id", "eq." + userId);
+  url.searchParams.set("owner", "in.(dominic,shared)");
+  url.searchParams.set("status", "in.(forming,active,delayed,blocked,revived)");
+  url.searchParams.set("order", "priority.desc,updated_at.desc");
+  url.searchParams.set("limit", "10");
+  const response = await fetch(url, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error("Could not load Dominic's pending commitments.");
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data as PendingThreadRecord[] : [];
+}
+
+async function stableSourceId(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function persistPendingThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  userMessage,
+  replies,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  userMessage: string;
+  replies: string[];
+  action: Extract<DominicWorldAction, { type: "create_pending_thread" }>;
+}): Promise<void> {
+  const sourceId = await stableSourceId(JSON.stringify({
+    userId,
+    userMessage,
+    replies,
+    threadType: action.threadType,
+    title: action.title,
+    body: action.body,
+  }));
+  const lookup = new URL("/rest/v1/pending_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id");
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("source_type", "eq.chat_action");
+  lookup.searchParams.set("source_id", "eq." + sourceId);
+  lookup.searchParams.set("limit", "1");
+  const existingResponse = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!existingResponse.ok) throw new Error("Could not check for an existing pending commitment.");
+  const existing = await existingResponse.json();
+  if (Array.isArray(existing) && existing.length > 0) return;
+
+  const insertResponse = await fetch(new URL("/rest/v1/pending_threads", supabaseUrl), {
+    method: "POST",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      user_id: userId,
+      owner: "dominic",
+      thread_type: action.threadType,
+      title: action.title,
+      details: {
+        summary: action.body,
+        commitment: action.body,
+        recorded_from: "chat_action",
+      },
+      status: action.threadType === "promise" ? "active" : "forming",
+      priority: action.priority,
+      source_type: "chat_action",
+      source_id: sourceId,
+      relevant_after: action.relevantAfter ?? null,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!insertResponse.ok) {
+    const detail = await insertResponse.text().catch(() => "");
+    throw new Error("Could not save Dominic's pending commitment: " + detail.slice(0, 300));
+  }
+}
+
+async function completePendingThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  action: Extract<DominicWorldAction, { type: "complete_pending_thread" }>;
+}): Promise<void> {
+  const lookup = new URL("/rest/v1/pending_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id,details");
+  lookup.searchParams.set("id", "eq." + action.pendingThreadId);
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("owner", "in.(dominic,shared)");
+  lookup.searchParams.set("status", "in.(forming,active,delayed,blocked,revived)");
+  lookup.searchParams.set("limit", "1");
+  const response = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not verify the pending commitment to complete.");
+  const rows = await response.json();
+  const row = Array.isArray(rows) ? rows[0] as { id?: string; details?: unknown } | undefined : undefined;
+  if (!row?.id || row.id !== action.pendingThreadId) return;
+  const details = row.details && typeof row.details === "object" && !Array.isArray(row.details)
+    ? row.details as Record<string, unknown>
+    : {};
+  const now = new Date().toISOString();
+  const update = new URL("/rest/v1/pending_threads", supabaseUrl);
+  update.searchParams.set("id", "eq." + action.pendingThreadId);
+  update.searchParams.set("user_id", "eq." + userId);
+  update.searchParams.set("owner", "in.(dominic,shared)");
+  update.searchParams.set("status", "in.(forming,active,delayed,blocked,revived)");
+  const updateResponse = await fetch(update, {
+    method: "PATCH",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      status: "completed",
+      completed_at: now,
+      updated_at: now,
+      status_reason: "fulfilled_in_chat",
+      details: {
+        ...details,
+        completion_note: action.completionNote ?? "Dominic confirmed that he fulfilled this commitment in Chat.",
+        completed_in_chat_at: now,
+      },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!updateResponse.ok) {
+    const detail = await updateResponse.text().catch(() => "");
+    throw new Error("Could not complete Dominic's pending commitment: " + detail.slice(0, 300));
+  }
+}
+
 async function interpretActions({
   apiKey,
   model,
   userMessage,
   replies,
   nearbyCommitments,
-    liveDateContext,
+  pendingThreads,
+  liveDateContext,
   dominicContext,
   profilePhotoCandidates,
 }: {
@@ -910,7 +1147,8 @@ async function interpretActions({
   userMessage: string;
   replies: string[];
   nearbyCommitments: unknown[];
-   liveDateContext: unknown;
+  pendingThreads: unknown[];
+  liveDateContext: unknown;
   dominicContext: unknown;
   profilePhotoCandidates: unknown[];
 }): Promise<
@@ -1001,7 +1239,8 @@ You inspect:
 1. the user's actual message;
 2. Dominic's actual reply;
 3. nearby existing commitments;
-4. Dominic's current live state, location, availability, outfit and listening context.
+4. the existing open pending threads (their ids are authoritative only for exact completion);
+5. Dominic's current live state, location, availability, outfit and listening context.
 
 Then decide whether Dominic clearly made something real in their shared diary world.
 
@@ -1056,6 +1295,24 @@ Choose presentation from the concrete scene: "napkin_note" for a note written on
 Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
+
+create_pending_thread
+
+Use only for a concrete, meaningful commitment or follow-through item that Dominic has actually made in his reply and that remains open.
+- Good examples: a specific promise to bring something, tell Alloah something later, follow up on a meaningful conversation, or carry out a mutually agreed plan.
+- Do NOT create one for generic affection, "always" promises, vague wishes, casual "we should", ordinary questions, or a plan already stored as a Date.
+- title: a concise name for the actual commitment; body: faithful detail of what Dominic committed to.
+- threadType must be one of promise, plan, intention, relational, unresolved_thought, want, other. Prefer promise only when he explicitly commits; prefer plan/intention when it is a concrete next step but not a promise.
+- relevantAfter is an ISO date-time ONLY when a real follow-up time was explicitly established; otherwise null. Never invent a deadline.
+- priority is an integer from 0 to 100; use 65 for meaningful commitments and higher only when genuinely important.
+- The owner is always Dominic. Do not create the same open commitment again if it already appears in the supplied pending threads.
+
+complete_pending_thread
+
+Use only when Dominic's actual reply clearly fulfills a specific open item supplied in pendingThreads.
+- pendingThreadId MUST exactly match an existing supplied id. Never invent an id.
+- completionNote briefly states what was actually done. Do not complete a thread because Alloah merely hopes it happened, because Dominic says "soon", or because a plan was discussed.
+- If the commitment is delayed or not yet fulfilled, leave it open; do not complete it.
 
 create_diary_entry
 
@@ -1173,7 +1430,8 @@ ${currentTime}`,
                         replies,
 
                       nearbyCommitments,
-                      
+                      pendingThreads,
+
                       liveDateContext,
 
                       dominicContext,
@@ -1324,6 +1582,15 @@ ${currentTime}`,
                 ).id ===
                   action.photoId
             )
+          );
+        }
+
+        if (action.type === "complete_pending_thread") {
+          return pendingThreads.some((thread) =>
+            thread &&
+            typeof thread === "object" &&
+            !Array.isArray(thread) &&
+            (thread as Record<string, unknown>).id === action.pendingThreadId
           );
         }
 
