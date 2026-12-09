@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldPlacesInDistrict } from "../src/lib/fictional-world";
-import { getDateSceneOptions, readDateSceneMoments } from "../src/lib/date-scene";
+import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "../src/lib/date-scene";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -104,4 +104,54 @@ describe("playable Date scenes", () => {
     expect(connectedMomentsSource).toContain("readDateSceneMoments(date.data?.scene_moments)");
     expect(connectedMomentsSource).toContain("date-scene:${date.id}:${moment.id}");
   });
+  test("turns saved activities into a one-time, ordered Date progression", () => {
+    const options = getDateSceneOptions("windowseat-cafe");
+    const firstMoment = {
+      id: "one",
+      optionId: options[0].id,
+      title: options[0].title,
+      note: null,
+      happenedAt: "2026-12-09T12:00:00.000Z",
+    };
+    const progress = getDateSceneProgress("windowseat-cafe", [firstMoment]);
+    expect(progress.completed).toBe(1);
+    expect(progress.total).toBe(options.length);
+    expect(progress.remaining.map((option) => option.id)).not.toContain(options[0].id);
+    expect(progress.chapterTitle).toBe("Finding your rhythm");
+    expect(progress.isComplete).toBe(false);
+  });
+
+  test("closes a Date scene when every available activity has been kept", () => {
+    const options = getDateSceneOptions();
+    const moments = options.map((option, index) => ({
+      id: `moment-${index}`,
+      optionId: option.id,
+      title: option.title,
+      note: null,
+      happenedAt: `2026-12-09T12:0${index}:00.000Z`,
+    }));
+    const progress = getDateSceneProgress(null, moments);
+    expect(progress.completed).toBe(options.length);
+    expect(progress.remaining).toHaveLength(0);
+    expect(progress.isComplete).toBe(true);
+    expect(progress.closingLine.length).toBeGreaterThan(20);
+  });
+
+  test("rejects malformed or undated scene moments", () => {
+    const moments = readDateSceneMoments([
+      { id: "bad", optionId: "a", title: "Bad date", note: null, happenedAt: "not-a-date" },
+      { id: "good", optionId: "b", title: "Good", note: null, happenedAt: "2026-12-09T12:00:00.000Z" },
+    ]);
+    expect(moments).toHaveLength(1);
+    expect(moments[0].id).toBe("good");
+  });
+
+  test("validates scene activity and uses an updated_at guard when persisting", () => {
+    const flowSource = read("../src/lib/date-flow.ts");
+    expect(flowSource).toContain('getDateSceneOptions(worldPlaceId).find');
+    expect(flowSource).toContain('.eq("updated_at", current.updated_at)');
+    expect(flowSource).toContain('current.status !== "active"');
+    expect(flowSource).toContain("That activity has already been saved.");
+  });
+
 });
