@@ -224,6 +224,8 @@ function DiarioApp() {
 
   const [worldDateToOpen, setWorldDateToOpen] =
     useState<string | null>(null);
+  const [worldPlaceToOpen, setWorldPlaceToOpen] =
+    useState<string | null>(null);
 
   const [
     screenHistory,
@@ -285,9 +287,10 @@ function DiarioApp() {
     (
       nextScreen:
         Screen,
-      initialDateId?: string
+      targetId?: string
     ) => {
-      setWorldDateToOpen(nextScreen === "dates" ? initialDateId ?? null : null);
+      setWorldDateToOpen(nextScreen === "dates" ? targetId ?? null : null);
+      setWorldPlaceToOpen(nextScreen === "world" ? targetId ?? null : null);
       if (
         nextScreen ===
         screen
@@ -512,7 +515,11 @@ function DiarioApp() {
           )}
 
           {screen === "world" && (
-            <WorldExperienceScreen onOpen={openScreen} />
+            <WorldExperienceScreen
+              onOpen={openScreen}
+              initialPlaceId={worldPlaceToOpen}
+              onInitialPlaceHandled={() => setWorldPlaceToOpen(null)}
+            />
           )}
 
           {screen ===
