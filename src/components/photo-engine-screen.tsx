@@ -745,12 +745,12 @@ export function PhotoEngineScreen() {
       subjectType: request.subject_type,
       useCurrentLook: request.use_current_look,
     });
-    const storedUrls = new Map(bundle.selected.map((item) => [item.reference.id, item.url]));
-    const wardrobeUrls = new Map(
+    const storedUrls = new Map<string, string>(bundle.selected.map((item) => [item.reference.id, item.url] as const));
+    const wardrobeUrls = new Map<string, string>(
       wardrobeBoardPreviews.map((board) => [
         "wardrobe-board-" + board.owner + "-" + board.part,
         board.imageUrl,
-      ])
+      ] as const)
     );
     const links: ChatGPTReferenceLink[] = roles.map((role) => ({
       id: role.id,
@@ -1416,7 +1416,7 @@ export function PhotoEngineScreen() {
                             {reference.url ? (
                               <a href={reference.url} target="_blank" rel="noreferrer">Open image</a>
                             ) : (
-                              <small>Scene context is included in the prompt; attach an image only if you want one.</small>
+                              <small>{reference.referenceKind === "scene" ? "Scene context is included in the prompt; no separate attachment needed." : "No direct link here; attach this saved reference from your library if you want the image itself."}</small>
                             )}
                           </li>
                         ))}
