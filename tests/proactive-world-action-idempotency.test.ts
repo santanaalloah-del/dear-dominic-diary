@@ -5,6 +5,10 @@ const source = readFileSync(
   new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),
   "utf8",
 );
+const chatSource = readFileSync(
+  new URL("../src/components/diario-chat.tsx", import.meta.url),
+  "utf8",
+);
 const migration = readFileSync(
   new URL("../supabase/migrations/20261207152841_prevent_duplicate_proactive_world_actions.sql", import.meta.url),
   "utf8",
@@ -17,6 +21,20 @@ describe("proactive letter and gift idempotency", () => {
     expect(migration).toContain("kind IN ('letter', 'keepsake')");
     expect(migration).toContain("CREATE UNIQUE INDEX IF NOT EXISTS diario_items_proactive_world_chat_action_once");
     expect(migration).toContain("AND kind = 'chat_media'");
+  });
+
+  test("uses the same stable Chat action key for proactive and live letter/gift actions", () => {
+    const start = source.indexOf("async function persistProactiveWorldAction");
+    const end = source.indexOf("async function maybeSendProactiveVoiceNote", start);
+    const block = source.slice(start, end);
+    expect(block).toContain('type: "create_letter"');
+    expect(block).toContain("deliveryLocation: action.delivery_location");
+    expect(block).toContain('type: "give_gift"');
+    expect(block).toContain("keepsakeType: action.keepsake_type");
+    expect(block).toContain("keepsakeLocation: action.location");
+    expect(block).toContain("const actionKey = JSON.stringify(canonicalAction);");
+    expect(chatSource).toContain("function canonicalDominicActionKey(action: DominicWorldAction)");
+    expect(chatSource).toContain("const actionKey = canonicalDominicActionKey(action);");
   });
 
   test("recovers a missing artifact card or link after a partial prior attempt", () => {
