@@ -155,6 +155,7 @@ async function processDueChatFollowups(admin: any) {
         .eq("user_id", event.user_id)
         .eq("conversation_id", conversationId)
         .contains("attachment_context", eventMarker)
+        .limit(1)
         .maybeSingle();
       if (existingMessageError) throw existingMessageError;
 
@@ -180,6 +181,7 @@ async function processDueChatFollowups(admin: any) {
         .select("id")
         .eq("message_id", messageId)
         .eq("notification_type", "message")
+        .limit(1)
         .maybeSingle();
       if (existingOutboxError) throw existingOutboxError;
       if (!existingOutbox) {
