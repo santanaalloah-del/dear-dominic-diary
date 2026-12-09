@@ -20,6 +20,14 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("how was work?", ["Work was fine. I am tired."])).toBe(false);
   });
 
+  test("detects explicit promises and fulfillment without triggering on vague affection", () => {
+    expect(shouldInterpretDominicActions("tell me later", ["I promise I'll bring the book tomorrow."])).toBe(true);
+    expect(shouldInterpretDominicActions("I was waiting", ["I kept my promise and brought it."])).toBe(true);
+    expect(shouldInterpretDominicActions("me conta depois", ["Prometo que vou te contar quando chegar em casa."])).toBe(true);
+    expect(shouldInterpretDominicActions("I love you", ["I promise I'll always love you."])).toBe(true);
+    expect(shouldInterpretDominicActions("você é lindo", ["Eu te amo, meu bem."])).toBe(false);
+  });
+
   test("detects concrete actions in Dominic's reply", () => {
     expect(shouldInterpretDominicActions("olha isso", ["I left a note for you on the kitchen table."])).toBe(true);
     expect(shouldInterpretDominicActions("você chegou", ["Te trouxe flores."])).toBe(true);
