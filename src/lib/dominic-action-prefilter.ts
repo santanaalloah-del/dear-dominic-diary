@@ -59,6 +59,11 @@ function hasVerbAndObject(value: string): boolean {
   return pattern.test(value);
 }
 
+function isExplicitUserActionRequest(value: string): boolean {
+  const requestLead = /\\b(?:can you|could you|would you|please|i want you to|i'd like you to|let's|lets|make me|write me|create me|can we|could we|quero que voce|quero que você|pode|poderia|por favor|faz|faca|faça|escreve|escreva|cria|crie|vamos|marca|marque|planeja|planeje|me da|me dá|me escreve|me faz)\\b/i;
+  return requestLead.test(value) && hasVerbAndObject(value);
+}
+
 /**
  * Cheap deterministic gate. It keeps the model-based action interpreter for
  * concrete requests or replies that appear to create a persistent world object.
@@ -72,8 +77,9 @@ export function shouldInterpretDominicActions(userMessage: string, replies: stri
   if (LIVE_STATE_SIGNALS.some((phrase) => user.includes(phrase) || assistant.includes(phrase))) return true;
   const movement = /\b(?:walks?|heads?|moves?|goes?|leaves?|enters?|returns?|sits?|stands?|caminha|entra|sai|volta|senta|levanta)\b[\s\S]{0,45}\b(?:kitchen|bedroom|bathroom|living room|hall|outside|home|cozinha|quarto|banheiro|sala|corredor|rua|casa)\b/i;
   if (movement.test(user) || movement.test(assistant)) return true;
-  if (hasVerbAndObject(user)) return true;
-  if (hasVerbAndObject(assistant)) return true;
+  // Only explicit requests from the user justify interpreting a new persistent action.
+  // A casual verb + object in ordinary conversation is not enough to spend another model call.
+  if (isExplicitUserActionRequest(user)) return true;
 
   // A concrete invitation can be phrased without naming an object noun.
   const invitation = /\b(?:take you out|ask you out|go out with you|let's go out|we should go out|te levar pra sair|vamos sair juntos|vamos sair juntas)\b/i;
