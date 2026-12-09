@@ -1,0 +1,132 @@
+/* Photo suggestions live among the scrolling chat messages, never above the composer. */
+.spontaneous-photo-chat-message {
+  align-self: flex-start;
+  width: fit-content;
+  max-width: min(86%, 340px);
+  margin: 8px 14px 12px;
+}
+.spontaneous-photo-chat-bubble {
+  padding: 11px 12px 10px;
+  border: 1px solid color-mix(in oklab, var(--wine) 13%, var(--border));
+  border-radius: 17px 17px 17px 5px;
+  background: color-mix(in oklab, var(--paper) 93%, var(--blush));
+  box-shadow: 0 1px 6px rgb(56 20 29 / 5%);
+  color: var(--foreground);
+}
+.spontaneous-photo-chat-bubble > p:first-child {
+  margin: 0 0 8px;
+  font: 13px/1.5 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.spontaneous-photo-chat-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted-foreground);
+  font: 10px/1.35 var(--font-body);
+}
+.spontaneous-photo-chat-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.spontaneous-photo-chat-actions button,
+.spontaneous-photo-saved-item button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  min-height: 31px;
+  border: 1px solid color-mix(in oklab, var(--wine) 30%, var(--border));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wine);
+  font: 11px/1.3 var(--font-body);
+  cursor: pointer;
+}
+.spontaneous-photo-chat-actions button:first-child {
+  background: var(--wine);
+  color: var(--paper);
+  border-color: var(--wine);
+}
+.spontaneous-photo-chat-actions button:disabled,
+.spontaneous-photo-saved-item button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.spontaneous-photo-chat-bubble [role="alert"],
+.spontaneous-photo-preferences-panel [role="alert"] {
+  color: var(--wine);
+  font: 11px/1.4 var(--font-body);
+}
+.spontaneous-photo-preferences-panel,
+.spontaneous-photo-settings,
+.spontaneous-photo-saved {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.spontaneous-photo-settings {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.spontaneous-photo-settings label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--foreground);
+  font: 12px/1.45 var(--font-body);
+}
+.spontaneous-photo-settings input { accent-color: var(--wine); }
+.spontaneous-photo-settings select {
+  padding: 6px 8px;
+  max-width: 100%;
+  background: var(--paper);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.spontaneous-photo-saved {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--paper);
+}
+.spontaneous-photo-saved > strong {
+  font: 13px/1.3 var(--font-body);
+}
+.spontaneous-photo-saved-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.spontaneous-photo-saved-item > span {
+  min-width: 110px;
+  flex: 1;
+  overflow-wrap: anywhere;
+  font: 11px/1.4 var(--font-body);
+}
+.spontaneous-photo-saved-item > span small {
+  display: block;
+  color: var(--muted-foreground);
+}
+.spontaneous-photo-settings-note {
+  color: var(--muted-foreground);
+  font: 10px/1.45 var(--font-body);
+}
+@media (max-width: 520px) {
+  .spontaneous-photo-chat-message { max-width: 89%; margin-inline: 9px; }
+}
+
+/* The extra privacy/frequency controls must remain reachable on phones. */
+.chat-settings-sheet {
+  max-height: min(89dvh, 850px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
