@@ -4946,7 +4946,7 @@ const inviteToListenTogether = () => {
         return `${speaker}: ${message.content}`;
       })
       .filter((line) => line.trim().length > 0)
-      .join("\\n");
+      .join("\n");
 
     const currentState = dominicState
       ? [
@@ -4956,7 +4956,7 @@ const inviteToListenTogether = () => {
           `Energy: ${dominicState.energy || "not recorded"}`,
           dominicState.detail ? `Current detail: ${dominicState.detail}` : null,
           dominicWearingLabel ? `Clothing: ${dominicWearingLabel}` : null,
-        ].filter(Boolean).join("\\n")
+        ].filter(Boolean).join("\n")
       : "No current in-app state is available. Do not invent a specific activity or location.";
 
     const sceneCommitments = nearbyCommitments
@@ -4990,7 +4990,7 @@ const inviteToListenTogether = () => {
       dominicProfile?.bio ? `Dominic profile notes: ${dominicProfile.bio}` : null,
       alloahProfile?.bio ? `Alloah profile notes: ${alloahProfile.bio}` : null,
       sceneCommitments.length
-        ? `Relevant saved/planned dates and world items:\\n${sceneCommitments.join("\\n")}`
+        ? `Relevant saved/planned dates and world items:\n${sceneCommitments.join("\n")}`
         : "No relevant saved/planned date details are currently available.",
       "",
       "RECENT CONVERSATION — understand what is happening; do not print this text into the image:",
@@ -5005,7 +5005,7 @@ const inviteToListenTogether = () => {
       "",
       "MY PHOTO REQUEST:",
       "[I will write the exact image I want here.]",
-    ].filter((value) => value !== null).join("\\n");
+    ].filter((value) => value !== null).join("\n");
 
     try {
       if (navigator.clipboard?.writeText) {
