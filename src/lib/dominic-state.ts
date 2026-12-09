@@ -347,7 +347,7 @@ export async function saveDominicState(
       .insert({
         user_id: userId,
         home_name: "Our Apartment",
-        city: "New York",
+        city: "Rio de Janeiro",
         current_room: state.location,
         metadata,
       });
