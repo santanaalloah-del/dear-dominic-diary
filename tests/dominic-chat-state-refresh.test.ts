@@ -24,3 +24,14 @@ describe("Dominic's fictional clock", () => {
     expect(state).not.toContain(".getHours()");
   });
 });
+
+
+describe("Dominic offline continuity", () => {
+  test("expired states resume at the current time instead of fabricating unobserved past activities", () => {
+    const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
+    expect(state).toContain("if (new Date(state.nextChangeAt).getTime() <= now.getTime())");
+    expect(state).toContain("state = createNextDominicState(\n      state,\n      now,");
+    expect(state).not.toContain("const transitionTime =");
+    expect(state).not.toContain("changes < 48");
+  });
+});
