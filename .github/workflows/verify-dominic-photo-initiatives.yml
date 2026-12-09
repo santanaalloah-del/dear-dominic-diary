@@ -10,6 +10,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-timeline-kept-vs-lived-20261209
       - feat/phase6-dominic-diary-writing-20261209
+      - feat/phase7-timeline-object-not-receipt-20261209
   pull_request:
     branches:
       - main
@@ -20,6 +21,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-timeline-kept-vs-lived-20261209
       - feat/phase6-dominic-diary-writing-20261209
+      - feat/phase7-timeline-object-not-receipt-20261209
   workflow_dispatch:
 
 jobs:
