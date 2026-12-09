@@ -90,5 +90,7 @@ jobs:
         run: bun test tests/visual-system.test.ts tests/time-mood-continuity.test.ts tests/wardrobe-contrast.test.ts
       - name: Verify fictional world catalog integrity
         run: bun test tests/fictional-world.test.ts
+      - name: Verify factual Diary context and lived-versus-planned boundaries
+        run: bun test tests/diario-world-context.test.ts
       - name: Build
         run: bun run build
