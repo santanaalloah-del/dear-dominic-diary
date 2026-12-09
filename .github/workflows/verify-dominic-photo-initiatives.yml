@@ -9,6 +9,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-timeline-kept-vs-lived-20261209
+      - feat/phase6-dominic-diary-writing-20261209
   pull_request:
     branches:
       - main
@@ -18,6 +19,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-timeline-kept-vs-lived-20261209
+      - feat/phase6-dominic-diary-writing-20261209
   workflow_dispatch:
 
 jobs:
@@ -106,5 +108,7 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Timeline keeps saved objects distinct from lived events
         run: bun test tests/timeline-classification.test.ts
+      - name: Verify Dominic diary-page writing and daily append behavior
+        run: bun test tests/dominic-diary-entry.test.ts tests/dominic-action-prefilter.test.ts tests/dominic-letter-gift-actions.test.ts
       - name: Build
         run: bun run build
