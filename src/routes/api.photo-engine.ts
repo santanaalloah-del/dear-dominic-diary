@@ -910,7 +910,7 @@ const prompt = buildPrompt(
             prompt,
             referenceCount: inputReferences.length,
             referenceRoles: attachedReferences.map(({ reference }) => ({
-              id: reference.id,
+              id: reference.id ?? reference.url,
               subject: reference.subject,
               title: reference.title,
               purposes: reference.purposes ?? [],
