@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { getLetterDeliveryLocation, getLetterPresentationLabel, isUnreadDominicLetter } from "@/lib/letter-inbox";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   useEffect,
@@ -1118,7 +1119,7 @@ function LettersScreen() {
   const { session } = usePrivateDiario();
 
   const [letterView, setLetterView] =
-    useState<"all" | "mine" | "dominic">("all");
+    useState<"all" | "mine" | "dominic" | "unread">("all");
 
   const [letters, setLetters] =
     useState<DiarioItem[]>([]);
@@ -1180,6 +1181,8 @@ const [activeLetterId, setActiveLetterId] =
     };
   }, [session.user.id]);
 
+  const unreadLetterCount = letters.filter(isUnreadDominicLetter).length;
+
   const visibleLetters =
     letters.filter((letter) => {
       if (letterView === "all") {
@@ -1188,6 +1191,10 @@ const [activeLetterId, setActiveLetterId] =
 
       if (letterView === "mine") {
         return letter.owner === "alloah";
+      }
+
+      if (letterView === "unread") {
+        return isUnreadDominicLetter(letter);
       }
 
       return letter.owner === "dominic";
@@ -1354,6 +1361,16 @@ const handleOpenLetter = async (
         >
           From Dominic
         </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={letterView === "unread"}
+          className={letterView === "unread" ? "active" : ""}
+          onClick={() => setLetterView("unread")}
+        >
+          Unopened <span className="letters-unread-count">{unreadLetterCount}</span>
+        </button>
       </div>
 
       {writing ? (
@@ -1454,11 +1471,17 @@ const handleOpenLetter = async (
             <p>
               {letterView === "dominic"
                 ? "Letters from Dominic will only appear here when he actually writes or sends one in the world."
-                : "Write something you want to keep. It becomes part of the letter drawer only after you save it."}
+                : letterView === "unread"
+                  ? "No unopened letters right now. The drawer is quiet; you can come back whenever something arrives."
+                  : "Write something you want to keep. It becomes part of the letter drawer only after you save it."}
             </p>
           </div>
 
-          {letterView !== "dominic" && (
+          {letterView === "unread" ? (
+            <button type="button" className="letters-write-button" onClick={() => setLetterView("all")}>
+              Browse all letters
+            </button>
+          ) : letterView !== "dominic" && (
             <button
               type="button"
               className="letters-write-button"
@@ -1482,7 +1505,7 @@ const handleOpenLetter = async (
               </span>
 
               <strong>
-                Letter drawer
+                {letterView === "unread" ? "Unopened letters" : "Letter drawer"}
               </strong>
             </div>
 
@@ -1539,16 +1562,13 @@ const handleOpenLetter = async (
 
             <div className="letter-envelope-copy">
               <small>
-                {letter.owner === "alloah"
-                  ? "From Alloah"
-                  : letter.data?.presentation === "napkin_note"
-                    ? "A note on a napkin · From Dominic"
-                    : letter.data?.presentation === "hand_delivered_note"
-                      ? "Handed to you · From Dominic"
-                      : letter.data?.presentation === "left_at_home"
-                        ? "Left at home · From Dominic"
-                        : "From Dominic"}
+                {getLetterPresentationLabel(letter)}
               </small>
+              {getLetterDeliveryLocation(letter) && (
+                <small className="letter-delivery-location">
+                  At: {getLetterDeliveryLocation(letter)}
+                </small>
+              )}
 
               <strong>
                 {letter.title ??
