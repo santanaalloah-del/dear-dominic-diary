@@ -100,6 +100,7 @@ type RequestBody = {
   liveDateContext?: unknown;
   dominicContext?: unknown;
   profilePhotoCandidates?: unknown[];
+  preparedActions?: unknown[];
 };
 
 type VerifiedUser = {
@@ -799,6 +800,35 @@ if (!title) {
   return null;
 }
 
+function normalizeAndValidateActions(
+  rawActions: unknown[],
+  profilePhotoCandidates: unknown[],
+  liveDateContext: unknown,
+): DominicWorldAction[] {
+  return rawActions.map(normalizeAction).filter((action): action is DominicWorldAction => {
+    if (!action) return false;
+    if (action.type === "update_profile_photo") {
+      return Array.isArray(profilePhotoCandidates) && profilePhotoCandidates.some((candidate) =>
+        candidate && typeof candidate === "object" && !Array.isArray(candidate) &&
+        (candidate as Record<string, unknown>).id === action.photoId
+      );
+    }
+    if (action.type !== "date_venue_action") return true;
+    if (!liveDateContext || typeof liveDateContext !== "object" || Array.isArray(liveDateContext)) return false;
+    const context = liveDateContext as Record<string, unknown>;
+    if (context.active !== true || context.locationMode !== "place" || context.dateId !== action.dateId) return false;
+    const items = Array.isArray(context.availableVenueItems) ? context.availableVenueItems : [];
+    const item = items.find((value) =>
+      value && typeof value === "object" && !Array.isArray(value) &&
+      (value as Record<string, unknown>).id === action.itemId
+    );
+    if (!item) return false;
+    const kind = (item as Record<string, unknown>).kind;
+    const shouldOrder = kind === "food" || kind === "drink" || kind === "dessert" || kind === "snack";
+    return shouldOrder ? action.venueAction === "ordered" : action.venueAction === "bought";
+  }).slice(0, MAX_ACTIONS);
+}
+
 async function verifyUser(
   request: Request,
   userId: string
@@ -1261,134 +1291,7 @@ ${currentTime}`,
       ? parsed.actions
       : [];
 
-  const actions =
-  rawActions
-    .map(
-      normalizeAction
-    )
-    .filter(
-      (
-        action
-      ): action is DominicWorldAction => {
-        if (!action) {
-          return false;
-        }
-
-        if (
-          action.type ===
-          "update_profile_photo"
-        ) {
-          return (
-            Array.isArray(
-              profilePhotoCandidates
-            ) &&
-            profilePhotoCandidates.some(
-              (candidate) =>
-                candidate &&
-                typeof candidate ===
-                  "object" &&
-                !Array.isArray(
-                  candidate
-                ) &&
-                (
-                  candidate as Record<
-                    string,
-                    unknown
-                  >
-                ).id ===
-                  action.photoId
-            )
-          );
-        }
-
-        if (
-          action.type !==
-          "date_venue_action"
-        ) {
-          return true;
-        }
-
-        if (
-          !liveDateContext ||
-          typeof liveDateContext !==
-            "object" ||
-          Array.isArray(
-            liveDateContext
-          )
-        ) {
-          return false;
-        }
-
-        const context =
-          liveDateContext as Record<
-            string,
-            unknown
-          >;
-
-        if (
-          context.active !== true ||
-          context.locationMode !==
-            "place" ||
-          context.dateId !==
-            action.dateId
-        ) {
-          return false;
-        }
-
-        const items =
-          Array.isArray(
-            context.availableVenueItems
-          )
-            ? context.availableVenueItems
-            : [];
-
-        const item =
-          items.find(
-            (value) =>
-              value &&
-              typeof value ===
-                "object" &&
-              !Array.isArray(
-                value
-              ) &&
-              (
-                value as Record<
-                  string,
-                  unknown
-                >
-              ).id ===
-                action.itemId
-          );
-
-        if (!item) {
-          return false;
-        }
-
-        const kind =
-          (
-            item as Record<
-              string,
-              unknown
-            >
-          ).kind;
-
-        const shouldOrder =
-          kind === "food" ||
-          kind === "drink" ||
-          kind === "dessert" ||
-          kind === "snack";
-
-        return shouldOrder
-          ? action.venueAction ===
-              "ordered"
-          : action.venueAction ===
-              "bought";
-      }
-    )
-    .slice(
-      0,
-      MAX_ACTIONS
-    );
+  const actions = normalizeAndValidateActions(rawActions, profilePhotoCandidates, liveDateContext);
 
   console.log(
     "Dominic world actions interpreted:",
