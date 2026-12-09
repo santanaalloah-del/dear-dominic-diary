@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const photoApi = read("../src/routes/api.photo-engine.ts");
@@ -15,6 +15,24 @@ const objectVisual = read("../src/lib/object-visual.ts");
 const shell = read("../src/components/app-shell-continuity.tsx");
 
 describe("all photo generation retirement", () => {
+  test("photo generation screens, providers and prompt engines are absent", () => {
+    for (const path of [
+      "../src/components/photo-engine-screen.tsx",
+      "../src/components/photo-quality-feedback.tsx",
+      "../src/components/photo-identity-feedback.tsx",
+      "../src/components/spontaneous-photo-opportunity.tsx",
+      "../src/lib/photo-engine.ts",
+      "../src/lib/photo-provider.ts",
+      "../src/lib/photo-prompt-context.ts",
+      "../src/lib/photo-scene-intent.ts",
+      "../src/lib/photo-variation-plan.ts",
+      "../src/lib/photo-worker-response.ts",
+      "../src/lib/spontaneous-photo.ts",
+    ]) {
+      expect(existsSync(new URL(path, import.meta.url))).toBe(false);
+    }
+  });
+
   test("Photo Engine API is disabled for every subject before auth, provider or billing", () => {
     expect(photoApi).toContain("disabled: true");
     expect(photoApi).toContain("status: 410");
