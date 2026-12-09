@@ -75,6 +75,22 @@ function getBrazilDateTime(date = new Date()) {
   }).format(date);
 }
 
+function genericInitiativeFallback(eventId: string) {
+  const messages = [
+    "Hey, I felt like talking to you for a minute. How's your day going?",
+    "Okay, tiny interruption from your boyfriend: how are you doing?",
+    "Hey you. I had a little thought and wanted to come say hi.",
+    "Random little check-in because I wanted some of your attention. How are you?",
+    "I felt like hearing from you, so here I am. What's going on with you?",
+  ];
+  let hash = 2166136261;
+  for (let index = 0; index < eventId.length; index++) {
+    hash ^= eventId.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return messages[(hash >>> 0) % messages.length];
+}
+
 function clampRescheduleMinutes(value: unknown) {
   if (
     typeof value !== "number" ||
@@ -940,6 +956,23 @@ Deno.serve(async (req) => {
         return jsonResponse({ok:true,processed:false,decision:"reschedule",reason:"recent_active_conversation"});
       }
 
+      // Avoid paying for another unsolicited initiative too soon,
+      // even when Alloah has not opened the app to create a new chat message.
+      const latestProactiveAt = recentSent[0]?.processed_at
+        ? Date.parse(String(recentSent[0].processed_at)) : 0;
+      if (genericOpportunity && latestProactiveAt > 0 &&
+          now.getTime() - latestProactiveAt < 3 * 60 * 60_000) {
+        const retryAt = new Date(latestProactiveAt + 3 * 60 * 60_000);
+        const { error: deferError } = await supabase.from("proactive_events").update({
+          status: "pending",
+          scheduled_for: retryAt.toISOString(),
+          processed_at: null,
+          decision_reason: "deferred_after_recent_proactive_message",
+        }).eq("id", event.id).eq("status", "processing");
+        if (deferError) throw deferError;
+        return jsonResponse({ok:true,processed:false,decision:"reschedule",reason:"recent_proactive_message"});
+      }
+
       const systemInstruction = `
 ${staticPrompt}
 
@@ -1200,6 +1233,22 @@ Decide whether Dominic naturally initiates contact now.
         await supabase.rpc(callError instanceof GeminiHttpError?"release_ai_budget":"settle_ai_budget",
           {p_id:budgetReservation});
         throw callError;
+      }
+
+      // A generic opportunity reaches this point only after deterministic
+      // preflight confirms a valid Dominic conversation, a quiet chat and
+      // enough spacing from the previous proactive message. Do not spend on
+      // a model "skip": turn that already-paid generation into one short,
+      // harmless initiative instead. Event-driven opportunities retain skip.
+      if (genericOpportunity && decision.decision !== "send") {
+        decision = {
+          ...decision,
+          decision: "send",
+          reason: "prequalified_generic_initiative",
+          message: genericInitiativeFallback(String(event.id)),
+          reschedule_minutes: null,
+          world_action: null,
+        };
       }
 
       /*
