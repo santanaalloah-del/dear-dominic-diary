@@ -2,7 +2,7 @@ import { getCachedSignedUrl } from "@/lib/storage-url-cache";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PhotoIdentityFeedback } from "@/components/photo-identity-feedback";
 import { PhotoQualityFeedback } from "@/components/photo-quality-feedback";
-import { auditPhotoProviderReferences, type PhotoReferenceAudit } from "@/lib/photo-provider";
+import { auditPhotoProviderReferences, preparePhotoPromptForChatGPT, type PhotoChatGPTPromptPackage, type PhotoReferenceAudit } from "@/lib/photo-provider";
 import {
   Camera,
   Check,
@@ -29,12 +29,14 @@ import { useTimeMood } from "@/lib/time-mood";
 import {
   createPhotoGenerationRequest,
   getAntiRepetitionSnapshot,
+  getPhotoReferenceBundle,
   linkPhotoToItem,
   saveGeneratedPhoto,
   updatePhotoRequest,
   type PhotoCloseness,
   type PhotoGenerationMode,
   type PhotoGenerationRequest,
+  type PhotoFeatureInput,
   type PhotoSourceContext,
   type PhotoStyle,
   type PhotoSubject,
@@ -74,10 +76,19 @@ type WardrobeBoardPreview = {
   garmentNames: string[];
 };
 
+type ChatGPTReferenceLink = {
+  id: string;
+  subject: string;
+  title: string | null;
+  purposes: string[];
+  referenceKind: string;
+  url: string | null;
+};
+
 type PreviewState = {
   key: string;
   request: PhotoGenerationRequest;
-  status: "waiting" | "generating" | "ready" | "saving" | "saved" | "error";
+  status: "waiting" | "generating" | "ready" | "saving" | "saved" | "external_ready" | "error";
   preview: PhotoProviderPreview | null;
   error: string | null;
   adjustOpen: boolean;
@@ -90,6 +101,7 @@ type PreviewState = {
 /** Milestone estimate, not provider-reported completion. Never pretend to know image render progress. */
 function photoProgress(request: PhotoGenerationRequest, status: PreviewState["status"]) {
   if (status === "saved" || request.status === "completed") return 100;
+  if (status === "external_ready") return 20;
   if (status === "error" || request.status === "failed") return 0;
   if (request.status === "generating") return 65;
   if (request.status === "preparing") return 35;
@@ -259,6 +271,11 @@ export function PhotoEngineScreen() {
   const [connectionResult, setConnectionResult] = useState<string | null>(null);
   const [previews, setPreviews] = useState<PreviewState[]>([]);
   const [showRecentPreviews, setShowRecentPreviews] = useState(false);
+  const [chatGPTPreparing, setChatGPTPreparing] = useState(false);
+  const [chatGPTSaving, setChatGPTSaving] = useState(false);
+  const [chatGPTUploadRequest, setChatGPTUploadRequest] = useState<PhotoGenerationRequest | null>(null);
+  const [chatGPTReferencesByRequest, setChatGPTReferencesByRequest] = useState<Record<string, ChatGPTReferenceLink[]>>({});
+  const chatGPTFileInputRef = useRef<HTMLInputElement | null>(null);
   const currentAuditSignature = JSON.stringify([
     mode, subjectType, scene, mood, photoStyle, framing, closeness, useCurrentLook,
     conversationSummary, sourceContextOverride, memoryId, time.mood
@@ -391,7 +408,15 @@ export function PhotoEngineScreen() {
         for (const request of (data as PhotoGenerationRequest[]).filter(request => request.status !== "failed")) {
           const existing = next.findIndex(item => item.request.id === request.id);
           const recoveredPhotoId = request.photo_item_id ?? photoByRequest.get(request.id)?.id ?? null;
-          const status: PreviewState["status"] = recoveredPhotoId ? "saved" : request.status === "failed" ? "error" : request.status === "completed" ? "error" : "generating";
+          const status: PreviewState["status"] = recoveredPhotoId
+            ? "saved"
+            : request.provider === "chatgpt_manual" && request.status === "preparing"
+              ? "external_ready"
+              : request.status === "failed"
+                ? "error"
+                : request.status === "completed"
+                  ? "error"
+                  : "generating";
           const item = {
             key: request.id, request, status, preview: null,
             error: request.status === "failed" ? request.error_message : request.status === "completed" && !recoveredPhotoId ? "Photo marked completed but missing from Gallery. Check storage before regenerating." : null,
