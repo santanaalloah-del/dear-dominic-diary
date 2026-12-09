@@ -107,5 +107,7 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Photo Engine contrast and disabled controls
         run: bun test tests/photo-engine-contrast.test.ts
+      - name: Verify ChatGPT photo handoff is no-credit and user-controlled
+        run: bun test tests/photo-engine-chatgpt-handoff.test.ts
       - name: Build
         run: bun run build
