@@ -763,7 +763,7 @@ const liveDatePrompt =
           .select("kind,title,body,event_at,planned_for,owner,data")
           .eq("user_id", user.id)
           .eq("status", "active")
-          .in("kind", ["date", "story_memory", "letter", "place", "keepsake", "song"])
+          .in("kind", ["date", "story_memory", "letter", "place", "keepsake", "song", "diary"])
           .order("updated_at", { ascending: false })
           .limit(12);
         if (diaryItemsError) throw diaryItemsError;
