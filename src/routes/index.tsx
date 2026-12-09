@@ -52,6 +52,7 @@ import {
   type DiaryComposition,
 } from "@/components/diary-page-composer";
 import "@/components/world-objects-interaction.css";
+import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
 import {
   PLACE_LIST_OPEN_EVENT,
