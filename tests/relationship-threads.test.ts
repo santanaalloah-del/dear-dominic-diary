@@ -54,5 +54,6 @@ describe("balanced relationship thread continuity", () => {
     expect(source).toContain("source_id: sourceId");
     expect(source).toContain("status: action.resolutionStatus");
     expect(source).toContain("Do not create one for playful teasing");
+    expect(source).toContain("use develop_relationship_thread instead of creating a duplicate");
   });
 });
