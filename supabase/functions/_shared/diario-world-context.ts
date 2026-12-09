@@ -131,3 +131,39 @@ export function formatDiarioWorldContext(items: unknown[]): string {
     .join("\n")
     .slice(0, 4200);
 }
+
+
+export function formatPendingThreadsContext(items: unknown[]): string {
+  if (!Array.isArray(items)) return "";
+  const openStatuses = new Set(["forming", "active", "delayed", "blocked", "revived"]);
+  return items
+    .map((value) => record(value))
+    .filter((item) => {
+      const owner = text(item.owner, 24);
+      const status = text(item.status, 24);
+      return (owner === "dominic" || owner === "shared") && openStatuses.has(status);
+    })
+    .map((item) => {
+      const title = text(item.title, 120);
+      if (!title) return null;
+      const details = record(item.details);
+      const summary = text(details.commitment ?? details.summary ?? details.description, 320);
+      const threadType = text(item.thread_type, 32) || "other";
+      const status = text(item.status, 24) || "forming";
+      const relevantAfter = text(item.relevant_after, 40);
+      const priority = typeof item.priority === "number" && Number.isFinite(item.priority)
+        ? Math.max(0, Math.min(100, Math.round(item.priority)))
+        : null;
+      const metadata = [
+        relevantAfter ? "relevant after: " + relevantAfter : "",
+        priority !== null ? "priority: " + priority : "",
+      ].filter(Boolean);
+      return "[OPEN " + threadType.toUpperCase() + " — " + status.toUpperCase() + '] "' + title + '"' +
+        (summary ? " — " + summary : "") +
+        (metadata.length ? " (" + metadata.join("; ") + ")" : "");
+    })
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 8)
+    .join("\n")
+    .slice(0, 2400);
+}
