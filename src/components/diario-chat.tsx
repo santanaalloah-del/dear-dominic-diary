@@ -786,7 +786,6 @@ onOpen: (
     | "letters"
     | "music"
     | "dates"
-    | "photo-engine"
     | "gallery"
     | "memories"
     | "wardrobe"
@@ -4936,16 +4935,6 @@ const inviteToListenTogether = () => {
   );
 };
 
-  const openAlloahPhotoEngine = () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(
-        "diario-photo-engine-draft-v1",
-        JSON.stringify({ mode: "request", subjectType: "me", sourceContext: "chat" }),
-      );
-    }
-    onOpen("photo-engine");
-  };
-
   const alloahProfile =
     chatProfiles?.alloah ??
     null;
@@ -5801,7 +5790,6 @@ const inviteToListenTogether = () => {
   onSearch={() =>
     setSearchOpen(true)
   }
-  onPhotoMe={openAlloahPhotoEngine}
 />
               </Sheet>
 <Button
@@ -7004,7 +6992,6 @@ function ChatActionsSheet({
   onLetter,
   onDate,
   onSearch,
-  onPhotoMe,
 }: {
   onPhotos: () => void;
   onCamera: () => void;
@@ -7013,7 +7000,6 @@ function ChatActionsSheet({
   onLetter: () => void;
   onDate: () => void;
   onSearch: () => void;
-  onPhotoMe: () => void;
 }) {
 const actions = [
   {
@@ -7051,12 +7037,6 @@ const actions = [
     note: "make a plan together",
     icon: <Heart />,
     action: onDate,
-  },
-  {
-    label: "Photo · Me",
-    note: "create an Alloah-only image",
-    icon: <Image />,
-    action: onPhotoMe,
   },
   {
     label: "Search",
