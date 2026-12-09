@@ -65,11 +65,12 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(scheduler).toContain('.slice(0, remainingOpportunities)');
    expect(scheduler).toContain('daily_target_count:');
  });
- test("disables generic scheduled opportunities in favor of contextual same-completion follow-ups",()=>{
-   expect(scheduler).toContain("const PROACTIVE_ENABLED = false");
-   expect(scheduler).toContain("Generic paid opportunities are replaced by same-completion contextual follow-ups");
-   expect(brain).toContain('.neq("event_type", "chat_followup")');
-   expect(brain).toContain("legacy_paid_generic_proactive_disabled");
+ test("keeps spontaneous scheduling enabled and sends generic initiatives without a paid decision",()=>{
+   expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
+   expect(brain).toContain("Dominic chose to reach out on his own.");
+   expect(brain).toContain("genericInitiativeFallback(String(event.id))");
+   expect(brain).toContain('decision: "send"');
+   expect(brain).not.toContain("legacy_paid_generic_proactive_disabled");
  });
 });
 
@@ -81,9 +82,12 @@ describe("proactive AI spend is tied to a deliverable chat initiative", () => {
    expect(brain).toContain("deferred_after_recent_proactive_message");
    expect(brain.indexOf("recent_proactive_message")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
  });
- test("does not run paid model decisions for generic scheduled opportunities",()=>{
-   expect(brain).toContain("legacy_paid_generic_proactive_disabled");
-   expect(brain).toContain("cost_usd: 0");
-   expect(scheduler).toContain("const PROACTIVE_ENABLED = false");
+ test("generic proactive delivery bypasses model budget and send/skip decision gates",()=>{
+   const genericBranch = brain.indexOf('if (event.context?.generated_by === "proactive-scheduler")');
+   const paidReservation = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
+   expect(genericBranch).toBeGreaterThan(-1);
+   expect(genericBranch).toBeLessThan(paidReservation);
+   expect(brain).toContain("Deliver a varied opener directly");
+   expect(brain).toContain("No send/skip");
  });
 });
