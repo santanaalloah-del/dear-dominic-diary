@@ -3,61 +3,51 @@ import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../src/routes/api.photo-engine.ts", import.meta.url), "utf8");
 const photoIdeas = readFileSync(new URL("../src/routes/api.dominic-photo-ideas.ts", import.meta.url), "utf8");
-const objectVisualApi = readFileSync(new URL("../src/routes/api.object-visual.ts", import.meta.url), "utf8");
-const objectVisualClient = readFileSync(new URL("../src/lib/object-visual.ts", import.meta.url), "utf8");
-const root = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
-const dates = readFileSync(new URL("../src/components/dates-screen.tsx", import.meta.url), "utf8");
 const vercel = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
-const worker = readFileSync(new URL("../supabase/functions/photo-background-worker/index.ts", import.meta.url), "utf8");
+const engine = readFileSync(new URL("../src/components/photo-engine-screen.tsx", import.meta.url), "utf8");
+const objectVisual = readFileSync(new URL("../src/lib/object-visual.ts", import.meta.url), "utf8");
+const objectRoute = readFileSync(new URL("../src/routes/api.object-visual.ts", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 
-describe("photo generation retirement", () => {
-  test("legacy API is a hard 410 and cannot contact providers or workers", () => {
-    expect(api).toContain("disabled: true");
-    expect(api).toContain("status: 410");
-    expect(api).not.toContain("OPENROUTER_API_KEY");
-    expect(api).not.toContain("fetch(");
-    expect(api).not.toContain("reserve_ai_budget");
+describe("Dominic-only photo generation retirement", () => {
+  test("Photo Engine rejects Dominic and couple generation before auth, providers or billing", () => {
+    const guard = api.indexOf('body.request.subject_type !== "me"');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(api.indexOf("verifyUser(request, body.userId)"));
+    expect(guard).toBeLessThan(api.indexOf("reserve_ai_budget"));
+    expect(api).toContain("Photo generation of Dominic is disabled");
+    expect(api).toContain("Alloah-only photos remain available.");
+    expect(api).toContain("status");
   });
 
-  test("legacy spontaneous photo idea endpoint is disabled and no longer scheduled", () => {
+  test("Photo Engine remains available but only offers Alloah", () => {
+    expect(route).toContain("PhotoEngineScreen");
+    expect(route).toContain('target: "photo-engine"');
+    expect(engine).toContain('{ id: "me", label: "Me", note: "Alloah"');
+    expect(engine).not.toContain('{ id: "dominic", label: "Dominic"');
+    expect(engine).not.toContain('{ id: "both", label: "Us"');
+  });
+
+  test("Dominic's spontaneous photo ideas and their daily cron are disabled", () => {
     expect(photoIdeas).toContain("disabled: true");
     expect(photoIdeas).toContain("status: 410");
     expect(photoIdeas).not.toContain("upsert_spontaneous_photo_state");
     expect(vercel).not.toContain("dominic-photo-ideas");
-    expect(vercel).not.toContain("\"crons\"");
+    expect(vercel).not.toContain('"crons"');
+    expect(chat).not.toContain("SpontaneousPhotoOpportunity");
   });
 
-  test("automatic Keepsake and Date object image generation is retired while saved visuals remain viewable", () => {
-    expect(objectVisualApi).toContain("disabled: true");
-    expect(objectVisualApi).toContain("status: 410");
-    expect(objectVisualApi).not.toContain("openrouter.ai/api/v1/images");
-    expect(objectVisualClient).toContain("signedObjectVisualUrl");
-    expect(objectVisualClient).not.toContain("generateObjectVisual");
-    expect(root).not.toContain("generateObjectVisual");
-    expect(dates).not.toContain("generateObjectVisual");
-    expect(dates).toContain("signedObjectVisualUrl");
+  test("object and keepsake visual generation remains intact", () => {
+    expect(objectVisual).toContain("generateObjectVisual");
+    expect(objectRoute).toContain("generate");
+    expect(objectRoute).toContain("OPENROUTER_API_KEY");
+    expect(route).toContain("generateObjectVisual");
   });
 
-  test("Supabase photo worker cannot claim, generate, save or retry jobs", () => {
-    expect(worker).toContain("disabled: true");
-    expect(worker).toContain("photo_generation_disabled_by_user");
-    expect(worker).not.toContain("photo_generation_requests");
-    expect(worker).not.toContain("fetch(");
-  });
-
-  test("Photo Engine is absent from navigation while Gallery and References remain", () => {
-    expect(route).not.toContain("PhotoEngineScreen");
-    expect(route).not.toContain('target: "photo-engine"');
+  test("Gallery, references and existing chat photo attachments remain available", () => {
     expect(route).toContain('target: "gallery"');
     expect(route).toContain('target: "references"');
-  });
-
-  test("Chat no longer offers generation or spontaneous photo suggestions", () => {
-    expect(chat).not.toContain("SpontaneousPhotoOpportunity");
-    expect(chat).not.toContain("Photo · Dominic");
-    expect(chat).not.toContain("openPhotoEngine");
     expect(chat).toContain("Choose a photo");
     expect(chat).toContain("cameraInputRef");
   });
