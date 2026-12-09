@@ -75,8 +75,14 @@ function getBrazilDateTime(date = new Date()) {
   }).format(date);
 }
 
-function genericInitiativeFallback(eventId: string) {
-  const messages = [
+function genericInitiativeFallback(eventId: string, language: "pt" | "en" = "en") {
+  const messages = language === "pt" ? [
+    "Ei, amor. Tava com vontade de falar com você. Como você tá?",
+    "Vim roubar um pouquinho da sua atenção. Me conta do seu dia.",
+    "Você passou pela minha cabeça e eu resolvi aparecer. O que tá fazendo?",
+    "Oi, minha garota. Tô com saudade de conversar com você.",
+    "Uma interrupção do seu namorado: vem me contar como você tá.",
+  ] : [
     "Hey, I felt like talking to you for a minute. How's your day going?",
     "Okay, tiny interruption from your boyfriend: how are you doing?",
     "Hey you. I had a little thought and wanted to come say hi.",
@@ -717,12 +723,19 @@ Deno.serve(async (req) => {
           .eq("title", "Dominic").maybeSingle();
         if (conversationError) throw conversationError;
         if (!conversation) throw new Error("Dominic conversation not found.");
+        const { data: latestMessage, error: latestMessageError } = await supabase
+          .from("messages").select("content").eq("user_id", userId)
+          .eq("conversation_id", conversation.id).order("created_at", { ascending: false })
+          .limit(1).maybeSingle();
+        if (latestMessageError) throw latestMessageError;
+        const lastText = String(latestMessage?.content ?? "").toLowerCase();
+        const portuguese = /[ãõçáéíóúâêô]|\\b(voce|você|pra|pro|amor|hoje|ontem|saudade|meu|minha|tudo|como|estou|to)\\b/i.test(lastText);
         const directEvent = {
           ...event,
           context: {
             ...event.context,
             conversation_id: conversation.id,
-            message: genericInitiativeFallback(String(event.id)),
+            message: genericInitiativeFallback(String(event.id), portuguese ? "pt" : "en"),
             reason: "Dominic chose to reach out on his own.",
           },
         };
