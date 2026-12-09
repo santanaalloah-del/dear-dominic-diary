@@ -94,11 +94,14 @@ describe("playable Date scenes", () => {
     const flowSource = read("../src/lib/date-flow.ts");
     const datesScreenSource = read("../src/components/dates-screen.tsx");
     const sceneSource = read("../src/components/date-scene-experience.tsx");
+    const connectedMomentsSource = read("../src/lib/date-connected-moments.ts");
     expect(flowSource).toContain("recordDateSceneMoment");
     expect(flowSource).toContain("scene_moments: [...existing, moment]");
     expect(datesScreenSource).toContain("<DateSceneExperience");
     expect(datesScreenSource).toContain('readOnly={state === "past"}');
     expect(sceneSource).toContain('onDateUpdated(updated)');
     expect(sceneSource).toContain('Keep this moment');
+    expect(connectedMomentsSource).toContain("readDateSceneMoments(date.data?.scene_moments)");
+    expect(connectedMomentsSource).toContain("date-scene:${date.id}:${moment.id}");
   });
 });
