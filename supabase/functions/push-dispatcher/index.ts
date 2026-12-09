@@ -136,8 +136,32 @@ Deno.serve(async (req: Request) => {
     }, testPayload?.id ? 200 : 502);
   }
 
+  // The active push cron asks the existing proactive handler to process
+  // only prewritten Chat follow-ups. That mode cannot reach any paid AI path.
+  let preparedFollowups: unknown = null;
+  try {
+    const followupResponse = await fetch(`${supabaseUrl}/functions/v1/proactive-brain`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        apikey: serviceRoleKey,
+        "x-push-dispatch-secret": dispatchSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ source: "push-dispatcher", only_prepared_followups: true }),
+    });
+    preparedFollowups = {
+      status: followupResponse.status,
+      body: (await followupResponse.text()).slice(0, 800),
+    };
+  } catch (followupError) {
+    preparedFollowups = {
+      error: followupError instanceof Error ? followupError.message : String(followupError),
+    };
+  }
+
   if (!ONESIGNAL_KEY) {
-    return json({ ok: false, error: "onesignal_rest_api_key_missing" }, 503);
+    return json({ ok: false, error: "onesignal_rest_api_key_missing", prepared_followups: preparedFollowups }, 503);
   }
 
   // A previous interrupted invocation may have left a claimed row behind.
@@ -298,5 +322,5 @@ Deno.serve(async (req: Request) => {
     sent++;
   }
 
-  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred });
+  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred, prepared_followups: preparedFollowups });
 });

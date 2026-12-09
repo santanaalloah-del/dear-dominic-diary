@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   Sparkles,
   Trash2,
+  Download,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -31,7 +32,7 @@ import {
   getCurrentLook,
   setCurrentLook,
   updatePhotoReference,
-} from "@/lib/photo-engine";
+} from "@/lib/visual-reference-engine";
 import { createPortal } from "react-dom";
 import "../photo-references.css";
 
@@ -187,6 +188,7 @@ export function VisualReferencesScreen() {
 
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [downloadingIdentity, setDownloadingIdentity] = useState(false);
   const [analyzingCanon, setAnalyzingCanon] = useState(false);
   const [removingReferenceId, setRemovingReferenceId] =
     useState<string | null>(null);
@@ -648,6 +650,46 @@ export function VisualReferencesScreen() {
     }
   }
 
+  async function downloadIdentityReference(item: VisualReferenceWithUrl) {
+    if (downloadingIdentity) return;
+
+    setDownloadingIdentity(true);
+    setError(null);
+
+    try {
+      const response = await fetch(item.url);
+      if (!response.ok) {
+        throw new Error("The identity photo could not be downloaded. Please try again.");
+      }
+
+      const blob = await response.blob();
+      const extension = blob.type.includes("png")
+        ? "png"
+        : blob.type.includes("webp")
+          ? "webp"
+          : blob.type.includes("heic")
+            ? "heic"
+            : "jpg";
+      const owner = item.reference.subject === "dominic" ? "dominic" : "alloah";
+      const link = document.createElement("a");
+      const objectUrl = URL.createObjectURL(blob);
+
+      link.href = objectUrl;
+      link.download = `${owner}-identity-reference.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    } catch (downloadError) {
+      console.error("Could not download identity reference:", downloadError);
+      setError(
+        errorMessage(downloadError, "The identity photo could not be downloaded.")
+      );
+    } finally {
+      setDownloadingIdentity(false);
+    }
+  }
+
   async function toggleReferenceFavorite(item: VisualReferenceWithUrl) {
     const nextFavorite = item.reference.is_favorite !== true;
     setError(null);
@@ -792,8 +834,8 @@ export function VisualReferencesScreen() {
         <small>visual canon</small>
         <h1>References</h1>
         <p>
-          Add the photos that define how you and Dominic look. The Photo Engine
-          handles the technical tags automatically.
+          Keep the real face references for you and Dominic here. Download each
+          person's identity photo when you want to attach it to a ChatGPT photo request.
         </p>
       </header>
 
@@ -904,6 +946,26 @@ export function VisualReferencesScreen() {
                       : "Your saved photos are already used as identity references. The optional Canon Analyzer can learn extra details, but uses OpenRouter credits."}
                 </span>
 
+                {subject !== "couple" && <Button
+                  type="button"
+                  variant="outline"
+                  disabled={downloadingIdentity || !references.some((item) => item.reference.reference_purposes?.includes("face"))}
+                  onClick={() => {
+                    const faceReferences = references.filter((item) =>
+                      item.reference.reference_purposes?.includes("face")
+                    );
+                    const selected =
+                      faceReferences.find((item) => item.reference.reference_strength === "primary") ??
+                      faceReferences.find((item) => item.reference.is_favorite) ??
+                      faceReferences[0];
+                    if (selected) void downloadIdentityReference(selected);
+                  }}
+                >
+                  <Download />
+                  {downloadingIdentity
+                    ? "Preparing..."
+                    : `Download ${subject === "alloah" ? "Alloah's" : "Dominic's"} face reference`}
+                </Button>}
                 {subject !== "couple" && <Button
                   type="button"
                   disabled={analyzingCanon || references.length === 0}
@@ -1164,6 +1226,14 @@ export function VisualReferencesScreen() {
               )}
             </div>
             <div className="reference-photo-viewer-actions">
+              <button
+                type="button"
+                onClick={() => void downloadIdentityReference(selectedReference)}
+                disabled={downloadingIdentity}
+              >
+                <Download size={17} />
+                {downloadingIdentity ? "Preparing..." : "Download for ChatGPT"}
+              </button>
               <button
                 type="button"
                 onClick={() => void toggleReferenceFavorite(selectedReference)}

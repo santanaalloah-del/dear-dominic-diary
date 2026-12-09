@@ -4,10 +4,13 @@ import {
 
 import {
   createMemory,
+  markWorldPlaceVisited,
   type DiarioItem,
 } from "@/lib/diario-world";
 
 import { isPendingDominicInvitation, pendingInvitationHasAgreedDetails } from "@/lib/date-invitation-guard";
+import { getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
+import { getWorldDistrict, WORLD_PLACES } from "@/lib/fictional-world";
 
 const db =
   supabase as any;
@@ -289,6 +292,8 @@ export async function createContextualDate({
   note,
   itinerary,
   chatSourceMessageId,
+  worldPlaceId,
+  worldNeighborhood,
 }: {
   userId: string;
   title?: string;
@@ -299,6 +304,8 @@ export async function createContextualDate({
   note?: string;
   itinerary?: string;
   chatSourceMessageId?: string;
+  worldPlaceId?: string;
+  worldNeighborhood?: string;
 }): Promise<DiarioItem> {
   if (
     !hasDateContent({
@@ -410,6 +417,12 @@ export async function createContextualDate({
               timeHint
             ) ||
             null,
+
+          ...(worldPlaceId ? {
+            world_place_id: worldPlaceId,
+            world_neighborhood: worldNeighborhood ?? null,
+            world_catalog_version: 1,
+          } : {}),
         },
       })
       .select("*")
@@ -733,6 +746,84 @@ export async function saveDateLiveNote({
   }
 
   return data as DiarioItem;
+}
+
+
+export async function recordDateSceneMoment({
+  userId,
+  dateId,
+  optionId,
+  note,
+}: {
+  userId: string;
+  dateId: string;
+  optionId: string;
+  note?: string;
+}): Promise<DiarioItem> {
+  const current = await getDateItem({ userId, dateId });
+  if (getDateFlowState(current) !== "live" || current.status !== "active") {
+    throw new Error("Only an active Date can receive a new scene moment.");
+  }
+
+  const worldPlaceId = typeof current.data?.world_place_id === "string" ? current.data.world_place_id : null;
+  const option = getDateSceneOptions(worldPlaceId).find((entry) => entry.id === cleanString(optionId));
+  if (!option) throw new Error("That activity is not part of this Date.");
+
+  const existing = readDateSceneMoments(current.data?.scene_moments);
+  if (existing.some((moment) => moment.optionId === option.id)) {
+    throw new Error("That activity has already been saved.");
+  }
+
+  const moment = {
+    id: crypto.randomUUID(),
+    optionId: option.id,
+    title: option.title,
+    note: cleanString(note).slice(0, 500) || null,
+    happenedAt: new Date().toISOString(),
+  };
+
+  const { data, error } = await db
+    .from("diario_items")
+    .update({
+      data: {
+        ...(current.data ?? {}),
+        scene_moments: [...existing, moment],
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", dateId)
+    .eq("kind", "date")
+    .eq("status", "active")
+    .eq("updated_at", current.updated_at)
+    .select("*");
+
+  if (error) throw error;
+  if (!data || data.length !== 1) {
+    throw new Error("This Date changed while saving. Refresh and try again.");
+  }
+
+  const savedDate = data[0] as DiarioItem;
+  if (worldPlaceId) {
+    const worldPlace = WORLD_PLACES.find((place) => place.id === worldPlaceId);
+    try {
+      await markWorldPlaceVisited({
+        userId,
+        worldPlaceId,
+        title: worldPlace?.name ?? (cleanString(current.data?.place) || current.title || "A place in our city"),
+        neighborhood:
+          cleanString(current.data?.world_neighborhood) ||
+          (worldPlace ? getWorldDistrict(worldPlace.districtId).name : undefined),
+        placeType: worldPlace?.category ?? "place",
+        note: worldPlace?.description ?? current.body ?? undefined,
+      });
+    } catch (placeError) {
+      // The Date moment is already safely persisted; a failed archive update
+      // must not make the user lose the moment or encourage a duplicate save.
+      console.error("Date moment saved, but its World place status could not be updated:", placeError);
+    }
+  }
+
+  return savedDate;
 }
 
 export async function finishDate({

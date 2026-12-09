@@ -1,4 +1,8 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
+import {
+  getTimelineDisposition,
+  getTimelineTimestamp,
+} from "@/lib/timeline-classification";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -1171,32 +1175,30 @@ export async function getTimelineItems(
     .eq("user_id", userId)
     .eq("status", "active")
     .or(
-      "event_at.not.is.null,planned_for.not.is.null"
+      "event_at.not.is.null,planned_for.not.is.null,kind.in.(place,album,letter,photo,video,song,story_memory,diary,keepsake,note,clothing,look,home_object,home_change)"
     );
 
   if (error) {
     throw error;
   }
 
-  return (
-    (data ?? []) as DiarioItem[]
-  ).sort((first, second) => {
-    const firstDate =
-      first.event_at ??
-      first.planned_for ??
-      first.created_at;
+  return ((data ?? []) as DiarioItem[])
+    .filter((item) => getTimelineDisposition(item) !== null)
+    .sort((first, second) => {
+      const firstDate =
+        getTimelineTimestamp(first) ??
+        first.created_at;
+      const secondDate =
+        getTimelineTimestamp(second) ??
+        second.created_at;
 
-    const secondDate =
-      second.event_at ??
-      second.planned_for ??
-      second.created_at;
-
-    return (
-      new Date(firstDate).getTime() -
-      new Date(secondDate).getTime()
-    );
-  });
+      return (
+        new Date(firstDate).getTime() -
+        new Date(secondDate).getTime()
+      );
+    });
 }
+
 type CreateDateInput = {
   userId: string;
   title: string;
@@ -1938,6 +1940,8 @@ type CreatePlaceInput = {
   placeType?: string;
   placeStatus: "saved" | "visited";
   note?: string;
+  worldPlaceId?: string;
+  worldContentState?: "kept" | "visited";
 };
 
 export async function getPlaces(
@@ -1970,6 +1974,8 @@ export async function createPlace({
   placeType,
   placeStatus,
   note,
+  worldPlaceId,
+  worldContentState,
 }: CreatePlaceInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -2003,6 +2009,13 @@ export async function createPlace({
         placeType:
           placeType?.trim() || "place",
         placeStatus,
+        ...(worldPlaceId ? {
+          world: {
+            catalogId: worldPlaceId,
+            contentState: worldContentState ?? "kept",
+            catalogVersion: 1,
+          },
+        } : {}),
       },
     })
     .select("*")
@@ -2033,6 +2046,9 @@ export async function markPlaceAsVisited({
       data: {
         ...(place.data ?? {}),
         placeStatus: "visited",
+        ...(place.data?.world && typeof place.data.world === "object"
+          ? { world: { ...place.data.world, contentState: "visited" } }
+          : {}),
       },
     })
     .eq("user_id", userId)
@@ -2046,6 +2062,43 @@ export async function markPlaceAsVisited({
   }
 
   return data as DiarioItem;
+}
+
+export async function markWorldPlaceVisited({
+  userId,
+  worldPlaceId,
+  title,
+  neighborhood,
+  placeType,
+  note,
+}: {
+  userId: string;
+  worldPlaceId: string;
+  title: string;
+  neighborhood?: string;
+  placeType?: string;
+  note?: string;
+}): Promise<DiarioItem> {
+  const places = await getPlaces(userId);
+  const existing = places.find(
+    (place) => place.data?.world?.catalogId === worldPlaceId
+  );
+
+  if (existing) {
+    if (existing.data?.placeStatus === "visited") return existing;
+    return markPlaceAsVisited({ userId, place: existing });
+  }
+
+  return createPlace({
+    userId,
+    title,
+    neighborhood,
+    placeType,
+    placeStatus: "visited",
+    note,
+    worldPlaceId,
+    worldContentState: "visited",
+  });
 }
 
 export type DiarioSettings = {

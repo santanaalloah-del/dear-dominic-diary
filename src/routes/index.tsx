@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { getLetterDeliveryLocation, getLetterPresentationLabel, isUnreadDominicLetter } from "@/lib/letter-inbox";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   useEffect,
@@ -39,7 +40,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { DiarioChat } from "@/components/diario-chat";
 import { PrivateDiario, usePrivateDiario } from "@/components/private-diario";
 import { VisualReferencesScreen } from "@/components/visual-references-screen";
-import { PhotoEngineScreen } from "@/components/photo-engine-screen";
 import { WardrobeExperienceScreen } from "@/components/wardrobe-screen";
 import { ConnectedMemoriesScreen } from "@/components/connected-memories-screen";
 import { ConnectedCalendarScreen } from "@/components/connected-calendar-screen";
@@ -52,7 +52,11 @@ import {
   type DiaryComposition,
 } from "@/components/diary-page-composer";
 import "@/components/world-objects-interaction.css";
+import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
+import { HomeExperienceScreen } from "@/components/home-experience-screen";
+import { WorldExperienceScreen } from "@/components/world-experience-screen";
+import "@/components/world-experience.css";
 import {
   PLACE_LIST_OPEN_EVENT,
   PlacesExperienceScreen,
@@ -151,6 +155,8 @@ import {
 
 type Screen =
   | "chat"
+  | "home"
+  | "world"
   | "diary"
   | "more"
   | "letters"
@@ -164,7 +170,6 @@ type Screen =
   | "keepsakes"
   | "wardrobe"
 | "references"
-| "photo-engine"
 | "night"
   | "settings";
 
@@ -191,12 +196,15 @@ export const Route = createFileRoute("/")({
 
 const navItems: { id: Screen; label: string; icon: typeof Send }[] = [
   { id: "chat", label: "Chat", icon: Send },
+  { id: "home", label: "Home", icon: Home },
+  { id: "world", label: "World", icon: MapPin },
   { id: "diary", label: "Diary", icon: BookOpen },
-  { id: "more", label: "More", icon: Menu },
 ];
 
 const primaryScreens: Screen[] = [
   "chat",
+  "home",
+  "world",
   "diary",
   "more",
 ];
@@ -211,7 +219,12 @@ function Index() {
 
 function DiarioApp() {
   const [screen, setScreen] =
-    useState<Screen>("chat");
+    useState<Screen>("home");
+
+  const [worldDateToOpen, setWorldDateToOpen] =
+    useState<string | null>(null);
+  const [worldPlaceToOpen, setWorldPlaceToOpen] =
+    useState<string | null>(null);
 
   const [
     screenHistory,
@@ -272,8 +285,11 @@ function DiarioApp() {
   const openScreen =
     (
       nextScreen:
-        Screen
+        Screen,
+      targetId?: string
     ) => {
+      setWorldDateToOpen(nextScreen === "dates" ? targetId ?? null : null);
+      setWorldPlaceToOpen(nextScreen === "world" ? targetId ?? null : null);
       if (
         nextScreen ===
         screen
@@ -493,6 +509,18 @@ function DiarioApp() {
             />
           )}
 
+          {screen === "home" && (
+            <HomeExperienceScreen time={time} onOpen={openScreen} />
+          )}
+
+          {screen === "world" && (
+            <WorldExperienceScreen
+              onOpen={openScreen}
+              initialPlaceId={worldPlaceToOpen}
+              onInitialPlaceHandled={() => setWorldPlaceToOpen(null)}
+            />
+          )}
+
           {screen ===
             "diary" && (
             <DiaryScreen />
@@ -551,6 +579,8 @@ function DiarioApp() {
               onOpen={
                 openScreen
               }
+              initialDateId={worldDateToOpen}
+              onInitialDateHandled={() => setWorldDateToOpen(null)}
             />
           )}
 
@@ -579,7 +609,6 @@ function DiarioApp() {
             <VisualReferencesScreen />
           )}
 
-          {screen === "photo-engine" && <PhotoEngineScreen />}
 
           {screen ===
             "settings" && (
@@ -625,8 +654,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const entries: { name: string; note: string; target: Screen; icon: ReactNode; kind: string }[] = [
     { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart />, kind: "note" },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon />, kind: "photo" },
-    { name: "Photo Engine", note: "me, Dominic, us & daily life", target: "photo-engine", icon: <ImageIcon />, kind: "film" },
-    { name: "References", note: "faces, poses, places & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
+    { name: "Photo references", note: "identity, poses & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail />, kind: "envelope" },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon />, kind: "calendar" },
     { name: "Timeline", note: "our story in order", target: "timeline", icon: <Clock />, kind: "strip" },
@@ -639,7 +667,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   ];
 
   return (
-    <section className="more-screen">
+    <section className="more-screen visual-polished">
       <ScreenIntro eyebrow={`Private space · ${preferredName}`} title="more of us">
         <p className="intro-copy">everything belongs to the same world.</p>
       </ScreenIntro>
@@ -822,7 +850,7 @@ function DiaryScreen() {
   }
 
   return (
-    <section className="diary-screen diary-live">
+    <section className="diary-screen diary-live visual-polished">
       <ScreenIntro
         eyebrow="Private pages · written when they happen"
         title="Diary"
@@ -1087,7 +1115,7 @@ function LettersScreen() {
   const { session } = usePrivateDiario();
 
   const [letterView, setLetterView] =
-    useState<"all" | "mine" | "dominic">("all");
+    useState<"all" | "mine" | "dominic" | "unread">("all");
 
   const [letters, setLetters] =
     useState<DiarioItem[]>([]);
@@ -1149,6 +1177,8 @@ const [activeLetterId, setActiveLetterId] =
     };
   }, [session.user.id]);
 
+  const unreadLetterCount = letters.filter(isUnreadDominicLetter).length;
+
   const visibleLetters =
     letters.filter((letter) => {
       if (letterView === "all") {
@@ -1157,6 +1187,10 @@ const [activeLetterId, setActiveLetterId] =
 
       if (letterView === "mine") {
         return letter.owner === "alloah";
+      }
+
+      if (letterView === "unread") {
+        return isUnreadDominicLetter(letter);
       }
 
       return letter.owner === "dominic";
@@ -1255,7 +1289,7 @@ const handleOpenLetter = async (
 }
   
   return (
-    <section className="letters-screen letters-live">
+    <section className="letters-screen letters-live visual-polished">
       <ScreenIntro
         eyebrow="Letters · notes · things easier written"
         title="Letters"
@@ -1322,6 +1356,16 @@ const handleOpenLetter = async (
           }
         >
           From Dominic
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={letterView === "unread"}
+          className={letterView === "unread" ? "active" : ""}
+          onClick={() => setLetterView("unread")}
+        >
+          Unopened <span className="letters-unread-count">{unreadLetterCount}</span>
         </button>
       </div>
 
@@ -1417,17 +1461,23 @@ const handleOpenLetter = async (
             </small>
 
             <h2>
-              No letters here yet.
+              {letterView === "unread" ? "Nothing waiting to be opened." : "No letters here yet."}
             </h2>
 
             <p>
               {letterView === "dominic"
                 ? "Letters from Dominic will only appear here when he actually writes or sends one in the world."
-                : "Write something you want to keep. It becomes part of the letter drawer only after you save it."}
+                : letterView === "unread"
+                  ? "No unopened letters right now. The drawer is quiet; you can come back whenever something arrives."
+                  : "Write something you want to keep. It becomes part of the letter drawer only after you save it."}
             </p>
           </div>
 
-          {letterView !== "dominic" && (
+          {letterView === "unread" ? (
+            <button type="button" className="letters-write-button" onClick={() => setLetterView("all")}>
+              Browse all letters
+            </button>
+          ) : letterView !== "dominic" && (
             <button
               type="button"
               className="letters-write-button"
@@ -1451,7 +1501,7 @@ const handleOpenLetter = async (
               </span>
 
               <strong>
-                Letter drawer
+                {letterView === "unread" ? "Unopened letters" : "Letter drawer"}
               </strong>
             </div>
 
@@ -1508,16 +1558,13 @@ const handleOpenLetter = async (
 
             <div className="letter-envelope-copy">
               <small>
-                {letter.owner === "alloah"
-                  ? "From Alloah"
-                  : letter.data?.presentation === "napkin_note"
-                    ? "A note on a napkin · From Dominic"
-                    : letter.data?.presentation === "hand_delivered_note"
-                      ? "Handed to you · From Dominic"
-                      : letter.data?.presentation === "left_at_home"
-                        ? "Left at home · From Dominic"
-                        : "From Dominic"}
+                {getLetterPresentationLabel(letter)}
               </small>
+              {getLetterDeliveryLocation(letter) && (
+                <small className="letter-delivery-location">
+                  At: {getLetterDeliveryLocation(letter)}
+                </small>
+              )}
 
               <strong>
                 {letter.title ??
@@ -1894,7 +1941,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
   }
 
   return (
-    <section className="gallery-screen gallery-live">
+    <section className="gallery-screen gallery-live visual-polished">
       <ScreenIntro
         eyebrow="Camera roll · albums · favorites"
         title="Gallery"
@@ -4136,7 +4183,7 @@ function PlacesScreen() {
           );
 
         setPlaces(
-          loaded
+          loaded.filter((place) => !place.data?.world?.catalogId)
         );
       } catch (
         loadError
@@ -5785,6 +5832,7 @@ function KeepsakesScreen() {
     useRef(new Set<string>());
 
 
+
   const [editTitle, setEditTitle] =
     useState("");
 
@@ -6133,6 +6181,7 @@ function KeepsakesScreen() {
     keepsakes,
     session.user.id,
   ]);
+
 
   useEffect(() => {
     if (!editKeepsakeImageFile) {

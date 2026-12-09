@@ -1,4 +1,10 @@
-# Dear Dominic Diary — Photo Engine & Little Moments release ledger
+# Dear Dominic Diary Photo Engine & Little Moments release ledger
+
+ > **Scope update, 2026-12-09:** the in-app Photo Engine screen and internal photo-generation endpoint are retired. Chat now copies Dominic's current visual/story context so the user can paste it into ChatGPT and generate the image there. No image-generation provider or AI budget is called by this context-copy action. Automatic object visuals for Dates/Keepsakes, Gallery media, uploads, identity references and current-look references remain separate features. Dominic's spontaneous photo-idea scheduler is disabled. The rest of this file is historical Photo Engine QA context and must not be treated as the current product contract.
+
+---
+
+# Historical Photo Engine & Little Moments release ledger
 
 **Last consolidated:** 2026-10-09, after Alloah's review of the solo couch result.
 **Primary rule:** This is a GLOBAL quality requirement for *all* photos — couples, solo, kitchen, bedroom, living room, outdoor, selfies, memories and spontaneous moments — not a one-off prompt fix.

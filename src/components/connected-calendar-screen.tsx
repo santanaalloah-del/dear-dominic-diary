@@ -689,7 +689,7 @@ export function ConnectedCalendarScreen() {
   }
 
   return (
-    <section className="connected-calendar-screen">
+    <section className="connected-calendar-screen visual-polished">
       <header className="connected-screen-intro">
         <small>
           WHAT HAPPENED · WHAT IS PLANNED
