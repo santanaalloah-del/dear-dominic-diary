@@ -9,6 +9,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/disable-photo-generation-20261209
+      - feat/dominic-live-state-on-open-20261209
   pull_request:
     branches:
       - main
@@ -56,6 +57,8 @@ jobs:
           deno check --no-lock --node-modules-dir=auto supabase/functions/photo-background-worker/index.ts
       - name: Verify Dominic Chat advances its current world state without AI calls
         run: bun test tests/dominic-chat-state-refresh.test.ts
+      - name: Check Dominic state freshness and no-cost on-open continuity
+        run: bun test tests/dominic-state-freshness.test.ts tests/dominic-state-on-open.test.ts
       - name: Check silent OneSignal device registration refresh
         run: bun test tests/push-device-refresh.test.ts
       - name: Check empty Supabase budget RPC responses without AI calls
