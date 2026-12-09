@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { selectedMine, currentOutfit, currentOutfitInstructions } from "./wearing-context.ts";
 import { formatDiarioWorldContext } from "../_shared/diario-world-context.ts";
+import { extractProactiveFollowup, nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -161,12 +162,21 @@ Writing style:
 - do not force every reply to be short
 - Act on ordinary conversational initiative: share an opinion, pick a film, suggest a date idea, change the topic, or decide what you want to do when there is enough context. Do not repeatedly ask Alloah to choose for you.
 - Do not confuse proposing a Date in conversation with recording or completing it in the application's real-world timeline.
+- When you actually perform a persistent world action in this reply, append one private machine-readable block at the very end: <DOMINIC_ACTIONS>[JSON array]</DOMINIC_ACTIONS>. It must never appear as visible dialogue.
+- Supported action types: propose_date, create_date, create_letter, give_gift, create_memory, create_place, create_song, change_live_state, date_venue_action, update_profile_photo.
+- Each object must use the exact field names already defined by the app: for example create_letter needs { "type":"create_letter","title":"...","body":"the actual letter text","presentation":"envelope" }; propose_date needs { "type":"propose_date","title":"...","place":"...","note":"..." }; create_memory needs { "type":"create_memory","title":"...","body":"..." }; create_place needs { "type":"create_place","title":"...","placeStatus":"saved","placeType":"..." }.
+- Use an empty array only when you did not actually perform a persistent action. Do not create an action for a casual mention, hypothetical, vague future promise, or unaccepted agreement. An invitation is a propose_date, not a mutually confirmed create_date.
+- Do not invent required details, and never claim an action was saved unless you include its complete valid object in this block.
+- The normal visible reply must remain natural; the private block is not dialogue.
 - do not write essays unless the moment actually needs depth
 
 Completion rule:
 - Prefer complete thoughts.
 - Do not intentionally stop in the middle of a sentence.
-- If you are writing something longer, such as a letter, make sure the important thought is actually completed.
+- If you decide to write a letter, leave a note, preserve a memory, or invite Alloah somewhere, do not replace the action with an empty promise to do it later.
+- Complete the meaningful part in this interaction: include the actual words of a letter or note, or make a concrete Date invitation with the details you genuinely know. The app records the action from what you actually did in the reply.
+- Never claim a letter, gift, invitation, booking, or memory was saved unless the corresponding action is actually represented in your reply and the app can persist it.
+- If a real detail is missing, make an honest proposal or ask one natural question rather than inventing it.
 - Do not make every casual text formal just to satisfy punctuation rules.
 
 Voice modality:
@@ -494,7 +504,7 @@ const liveDatePrompt =
       if (claimError?.code === "23505") {
         const { data: previous, error: previousError } = await receiptDb
           .from("chat_delivery_receipts")
-          .select("status,conversation_id,message_digest,replies,modality")
+          .select("status,conversation_id,message_digest,replies,modality,user_message_id")
           .eq("user_id", user.id)
           .eq("client_send_id", clientSendId)
           .maybeSingle();
@@ -506,9 +516,26 @@ const liveDatePrompt =
         }
         if (previous.status === "completed" && Array.isArray(previous.replies)) {
           const replies = previous.replies.filter((text: unknown): text is string => typeof text === "string");
+          let worldActions: unknown[] = [];
+          if (previous.user_message_id) {
+            const { data: nextUser } = await receiptDb.from("messages")
+              .select("id").eq("user_id", user.id).eq("conversation_id", conversation.id)
+              .eq("role", "user").gt("id", previous.user_message_id)
+              .order("id", { ascending: true }).limit(1).maybeSingle();
+            let actionRowsQuery = receiptDb.from("messages")
+              .select("attachment_context").eq("user_id", user.id)
+              .eq("conversation_id", conversation.id).eq("role", "assistant")
+              .gt("id", previous.user_message_id).order("id", { ascending: true }).limit(8);
+            if (nextUser?.id) actionRowsQuery = actionRowsQuery.lt("id", nextUser.id);
+            const { data: actionRows } = await actionRowsQuery;
+            worldActions = (actionRows ?? []).flatMap((row: any) =>
+              Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
+            ).slice(0, 2);
+          }
           return new Response(JSON.stringify({
             reply: replies.join("\n\n"), replies,
             modality: previous.modality === "voice" ? "voice" : "text",
+            world_actions: worldActions,
             replayed: true,
             noCreditsUsed: true,
           }), { headers: {...corsHeaders, "Content-Type":"application/json"} });
@@ -531,7 +558,7 @@ const liveDatePrompt =
             .gt("id",originalUser.id).order("id",{ascending:true})
             .limit(1).maybeSingle();
           let repliesQuery = receiptDb.from("messages")
-            .select("content").eq("user_id",user.id)
+            .select("content,attachment_context").eq("user_id",user.id)
             .eq("conversation_id",conversation.id).eq("role","assistant")
             .gt("id",originalUser.id).order("id",{ascending:true}).limit(8);
           if (nextUser?.id) repliesQuery = repliesQuery.lt("id",nextUser.id);
@@ -539,13 +566,16 @@ const liveDatePrompt =
           if (!readError && savedReplies?.length) {
             const replies = savedReplies.map(row=>row.content)
               .filter((content):content is string=>typeof content==="string"&&Boolean(content));
+            const worldActions = (savedReplies ?? []).flatMap((row: any) =>
+              Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
+            ).slice(0, 2);
             if (replies.length) {
               await receiptDb.from("chat_delivery_receipts").update({
                 status:"completed",user_message_id:originalUser.id,replies,
                 modality:"text",updated_at:new Date().toISOString()
               }).eq("user_id",user.id).eq("client_send_id",clientSendId);
               return new Response(JSON.stringify({
-                reply:replies.join("\n\n"),replies,modality:"text",
+                reply:replies.join("\n\n"),replies,modality:"text",world_actions:worldActions,
                 replayed:true,noCreditsUsed:true
               }),{headers:{...corsHeaders,"Content-Type":"application/json"}});
             }
@@ -834,6 +864,18 @@ const liveDatePrompt =
 - INTOXICATION BOUNDARY: If Alloah says she is drunk, high, impaired, or cannot remember what happened, do not initiate or escalate sexual activity and never treat intoxication as consent. You may stay affectionate, gently playful and caring, help her feel safe, and leave more intense intimacy for when she is sober. A little teasing is okay; pressure or escalation is not.`;
 
 
+    const proactiveFollowupInstructions = `PROACTIVE FOLLOW-UP OUTPUT (same response, no extra model call):
+- After your visible reply, you may optionally append exactly one hidden marker:
+  <PROACTIVE_FOLLOWUP>{"message":"...","reason":"...","delay_minutes":240}</PROACTIVE_FOLLOWUP>
+- The marker is private app metadata and will be removed before Alloah sees the reply.
+- Use it only when this conversation contains a specific meaningful thread worth naturally returning to later: something she is doing, making, waiting for, worried about, excited about, a concrete promise, or a shared plan.
+- Examples: ask later how the pudding turned out, whether an appointment went well, how a work presentation went, or whether she enjoyed something she mentioned.
+- Do not use it for generic greetings, filler, routine "I miss you" messages, ordinary flirting, or topics that do not need a follow-up.
+- The follow-up must be a complete natural message in your own voice, not an explanation or a summary.
+- Wait at least 60 minutes. Choose a sensible delay between 60 and 1440 minutes based on the actual topic.
+- If nothing genuinely deserves a later follow-up, do not emit the marker at all.
+- Never emit more than one marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>.`;
+    
     const messages = [
       {
         role: "system",
@@ -843,6 +885,8 @@ ${identityPrompt}
 ${SYSTEM_PROMPT}
 
 ${agencyOverrides}
+
+${proactiveFollowupInstructions}
 
 BRAIN 2.0 CANONICAL CHARACTER AND WORLD LAYER:
 The following Brain 2.0 modules are the shared canonical character constitution, behavior, world and safety rules used by Dominic's autonomous life engine. Apply them alongside the Chat-specific protocol above. If an older Chat-only personality sentence conflicts with an explicit Brain 2.0 canon fact, the verified current relationship state below, or the authoritative overrides that follow, prefer the verified fact and authoritative override. Do not treat this as permission to invent memories or events.
@@ -1278,6 +1322,26 @@ Reality and privacy rules:
     }
 
 
+    // Persistent world actions are structured by the same primary Chat completion.
+    // The private block is stripped before saving or showing the visible reply.
+    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\s\S]*?)<\/DOMINIC_ACTIONS>/i);
+    let worldActions: unknown[] = [];
+    if (worldActionMatch?.[1]) {
+      try {
+        const parsedActions = JSON.parse(worldActionMatch[1]);
+        if (Array.isArray(parsedActions)) worldActions = parsedActions.slice(0, 2);
+      } catch (actionParseError) {
+        console.error("Could not parse same-completion Dominic world actions:", actionParseError);
+      }
+    }
+    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\s\S]*?<\/DOMINIC_ACTIONS>/gi, "").trim();
+
+    // A later follow-up is drafted by the same paid Chat completion.
+    // The scheduler only applies deterministic timing, quiet-hour and activity rules.
+    const followupExtraction = extractProactiveFollowup(rawReply);
+    rawReply = followupExtraction.cleanReply;
+    const proactiveFollowup = followupExtraction.candidate;
+
     // Extract a complementary spoken thought from this SAME completion.
     // No additional LLM request is made; the existing TTS character budget applies.
     const voiceNoteMatch = rawReply.match(/<VOICE_NOTE>([\s\S]*?)<\/VOICE_NOTE>/i);
@@ -1450,6 +1514,15 @@ Reality and privacy rules:
         role: "assistant",
         content,
         reply_to_message_id: replyToId,
+        ...(worldActions.length > 0 && rawContent === replies[replies.length - 1]
+          ? {
+              attachment_context: {
+                source: "chat-world-actions",
+                client_send_id: clientSendId,
+                world_actions: worldActions,
+              },
+            }
+          : {}),
       };
     });
 
@@ -1481,6 +1554,30 @@ Reality and privacy rules:
         .eq("client_send_id",clientSendId)
         .eq("status","processing");
       if (receiptError) console.error("Could not finalize chat receipt:",receiptError);
+    }
+
+    // Save an optional follow-up drafted inside the primary Chat completion.
+    // This creates no second AI request; delivery is handled by the deterministic
+    // push dispatcher only if Alloah has not continued the conversation.
+    if (proactiveFollowup) {
+      try {
+        const { error: followupError } = await supabase.from("proactive_events").insert({
+          user_id: user.id,
+          event_type: "chat_followup",
+          status: "pending",
+          scheduled_for: nextProactiveDeliveryTime(new Date(Date.now() + proactiveFollowup.delayMinutes * 60_000)).toISOString(),
+          context: {
+            generated_by: "chat-same-completion",
+            message: proactiveFollowup.message,
+            reason: proactiveFollowup.reason,
+            conversation_id: conversation.id,
+            source_user_message_id: savedUserMessage.id,
+          },
+        });
+        if (followupError) throw followupError;
+      } catch (followupError) {
+        console.error("Could not save same-completion proactive follow-up:", followupError);
+      }
     }
 
     /*
@@ -1851,6 +1948,7 @@ Each object must be:
         replies: visibleReplies,
         modality: responseModality,
         voice_transcript: responseModality === "voice" ? voiceTranscript : null,
+        world_actions: worldActions,
       }),
       {
         headers: {

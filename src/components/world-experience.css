@@ -104,3 +104,12 @@
 .home-song-note-art{width:54px;height:54px;display:grid;place-items:center;overflow:hidden;border-radius:9px;background:var(--surface-deep);color:var(--interactive)}
 .home-song-note-art img{width:100%;height:100%;object-fit:cover}
 .home-song-note-copy{min-width:0}.home-song-note-copy strong,.home-song-note-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-song-note-copy strong{margin-top:4px;font:500 17px/1.15 var(--type-display);color:var(--text)}.home-song-note-copy small{margin-top:3px;color:var(--text-soft);font-size:11px}.home-song-note-copy p{margin:6px 0 0;color:var(--text-soft);font-size:11px;line-height:1.4}.home-song-note>button{width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--surface-deep);color:var(--interactive);cursor:pointer}
+
+
+.home-dominic-now{width:calc(100% - 40px);display:grid;grid-template-columns:38px minmax(0,1fr) 18px;align-items:center;gap:11px;margin:0 20px 24px;padding:13px;border:1px solid var(--border);background:var(--surface-raised);color:var(--text);text-align:left}
+.home-dominic-now-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--surface-deep);color:var(--interactive)}
+.home-dominic-now-copy{min-width:0;display:grid;gap:3px}
+.home-dominic-now-copy small{color:var(--text-soft);font-size:8px;letter-spacing:.13em}
+.home-dominic-now-copy strong{overflow:hidden;font:500 18px/1.05 var(--type-display);text-overflow:ellipsis;text-transform:capitalize;white-space:nowrap}
+.home-dominic-now-copy span{color:var(--text-soft);font-size:10px}
+.home-dominic-now>svg{color:var(--interactive)}

@@ -1881,7 +1881,7 @@ export function WardrobeExperienceScreen() {
         {wearing && (
           <span>
             <Check size={14} />
-            Photo Engine ready
+            Visual reference ready
           </span>
         )}
       </section>
@@ -2476,9 +2476,7 @@ export function WardrobeExperienceScreen() {
               </div>
 
               <p className="wardrobe-photo-engine-note">
-                This active outfit is now
-                available to the Photo Engine
-                whenever Current Look is enabled.
+                This active outfit can be included in the photo context you prepare for ChatGPT whenever Current Look is enabled.
               </p>
             </>
           )}

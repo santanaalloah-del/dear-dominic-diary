@@ -8,6 +8,7 @@ on:
       - feat/phase3-lived-continuity-bridge-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/disable-photo-generation-20261209
   pull_request:
     branches:
       - main
@@ -16,6 +17,7 @@ on:
       - feat/phase2-world-home-foundation-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-shared-music-experience-20261209
   workflow_dispatch:
 
 jobs:
@@ -27,6 +29,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install
+      - name: Verify Dominic-only photo retirement and preserved object images
+        run: bun test tests/photo-generation-disabled.test.ts tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
+      - name: Build app before external Edge Function checks
+        run: bun run build
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -38,14 +44,10 @@ jobs:
         run: |
           deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-brain/index.ts
           deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-scheduler/index.ts
-      - name: Check photo scene interpretations without image charges
-        run: bun test tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
       - name: Check independent Date, daily outfits and wardrobe selection without API costs
         run: bun test tests/dominic-date-invitations.test.ts tests/dominic-daily-outfits.test.ts tests/wardrobe-selection.test.ts
-      - name: Check photo worker acknowledgements without image charges
-        run: bun test tests/photo-worker-response.test.ts
-      - name: Verify deployed Edge Function source inventory
-        run: bun test tests/deployed-edge-function-inventory.test.ts
+      - name: Verify deployed Edge Function source inventory and retired photo generation
+        run: bun test tests/deployed-edge-function-inventory.test.ts tests/photo-generation-disabled.test.ts
       - name: Type-check mirrored Edge Functions
         run: |
           deno check --no-lock --node-modules-dir=auto supabase/functions/memory/index.ts
@@ -56,6 +58,10 @@ jobs:
           deno check --no-lock --node-modules-dir=auto supabase/functions/push-dispatcher/index.ts
           deno check --no-lock --node-modules-dir=auto supabase/functions/dominic-photo-autonomy/index.ts
           deno check --no-lock --node-modules-dir=auto supabase/functions/photo-background-worker/index.ts
+      - name: Verify Dominic Chat advances its current world state without AI calls
+        run: bun test tests/dominic-chat-state-refresh.test.ts
+      - name: Verify Home displays Dominic's persisted current scene without AI calls
+        run: bun test tests/home-dominic-state.test.ts
       - name: Check silent OneSignal device registration refresh
         run: bun test tests/push-device-refresh.test.ts
       - name: Check empty Supabase budget RPC responses without AI calls
@@ -76,6 +82,8 @@ jobs:
         run: bun test tests/proactive-dispatch-auth.test.ts
       - name: Proactive Chat idempotency without paid model requests
         run: bun test tests/proactive-delivery.test.ts
+      - name: Same-completion proactive follow-ups without background AI spend
+        run: bun test tests/proactive-followup.test.ts
       - name: Check Dominic letter and gift world actions
         run: bun test tests/dominic-letter-gift-actions.test.ts
       - name: Check proactive letter and gift idempotency
@@ -104,5 +112,3 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Dominic shared music on Home
         run: bun test tests/home-shared-music.test.ts
-      - name: Build
-        run: bun run build

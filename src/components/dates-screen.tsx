@@ -811,24 +811,7 @@ export function DatesExperienceScreen({
     Record<string, string>
   >({});
 
-  const [
-    purchaseVisualBusy,
-    setPurchaseVisualBusy,
-  ] = useState<
-    Record<string, boolean>
-  >({});
-
-  const purchaseVisualInFlight =
-    useRef(
-      new Set<string>()
-    );
-
-  const purchaseVisualFailed =
-    useRef(
-      new Set<string>()
-    );
-
-  const selectedDate =
+const selectedDate =
     dates.find(
       (
         date
@@ -978,35 +961,62 @@ export function DatesExperienceScreen({
 }, []);
 
   useEffect(() => {
-    if (
-      !selectedDateId
-    ) {
+    if (!selectedDate) {
+      setPurchaseVisualUrls({});
       return;
     }
 
-    void loadDateExtras(
-      selectedDateId
+    let cancelled = false;
+
+    const purchases =
+      readDateVenueWorld(
+        selectedDate
+      ).purchases;
+
+    void Promise.all(
+      purchases.map(
+        async (purchase) => {
+          if (
+            !purchase.visualStoragePath ||
+            purchaseVisualUrls[
+              purchase.id
+            ]
+          ) {
+            return;
+          }
+
+          const url =
+            await signedObjectVisualUrl({
+              storageBucket:
+                purchase.visualStorageBucket ??
+                "diario-media",
+              storagePath:
+                purchase.visualStoragePath,
+            });
+
+          if (
+            !cancelled &&
+            url
+          ) {
+            setPurchaseVisualUrls(
+              (current) => ({
+                ...current,
+                [purchase.id]:
+                  url,
+              })
+            );
+          }
+        }
+      )
     );
+
+    return () => {
+      cancelled = true;
+    };
   }, [
-    selectedDateId,
-    session.user.id,
+    selectedDate?.id,
+    selectedDate?.data?.venueWorld,
   ]);
-
-  useEffect(() => {
-    const timer =
-      window.setInterval(
-        () =>
-          setLifecycleNow(
-            new Date()
-          ),
-        30_000
-      );
-
-    return () =>
-      window.clearInterval(
-        timer
-      );
-  }, []);
 
   useEffect(() => {
     if (!selectedDate) {
@@ -1185,6 +1195,96 @@ export function DatesExperienceScreen({
     selectedDate?.id,
     selectedDate?.data?.venueWorld,
     session.user.id,
+  ]);
+
+
+  useEffect(() => {
+    if (
+      !selectedDateId
+    ) {
+      return;
+    }
+
+    void loadDateExtras(
+      selectedDateId
+    );
+  }, [
+    selectedDateId,
+    session.user.id,
+  ]);
+
+  useEffect(() => {
+    const timer =
+      window.setInterval(
+        () =>
+          setLifecycleNow(
+            new Date()
+          ),
+        30_000
+      );
+
+    return () =>
+      window.clearInterval(
+        timer
+      );
+  }, []);
+
+  useEffect(() => {
+    if (!selectedDate) {
+      setPurchaseVisualUrls({});
+      return;
+    }
+
+    let cancelled = false;
+
+    const purchases =
+      readDateVenueWorld(
+        selectedDate
+      ).purchases;
+
+    void Promise.all(
+      purchases.map(
+        async (purchase) => {
+          if (
+            !purchase.visualStoragePath ||
+            purchaseVisualUrls[
+              purchase.id
+            ]
+          ) {
+            return;
+          }
+
+          const url =
+            await signedObjectVisualUrl({
+              storageBucket:
+                purchase.visualStorageBucket ??
+                "diario-media",
+              storagePath:
+                purchase.visualStoragePath,
+            });
+
+          if (
+            !cancelled &&
+            url
+          ) {
+            setPurchaseVisualUrls(
+              (current) => ({
+                ...current,
+                [purchase.id]:
+                  url,
+              })
+            );
+          }
+        }
+      )
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedDate?.id,
+    selectedDate?.data?.venueWorld,
   ]);
 
   useEffect(() => {
@@ -2872,9 +2972,7 @@ export function DatesExperienceScreen({
                         >
                           <div
                             className={
-                              purchaseVisualUrls[
-                                purchase.id
-                              ]
+                              purchaseVisualUrls[purchase.id]
                                 ? "date-object-visual has-image"
                                 : purchaseVisualBusy[
                                       purchase.id
@@ -2901,7 +2999,6 @@ export function DatesExperienceScreen({
                                 {purchaseKindIcon(
                                   purchase
                                 )}
-
                                 {purchaseVisualBusy[
                                   purchase.id
                                 ] && (
@@ -2976,11 +3073,7 @@ export function DatesExperienceScreen({
                                 purchase.id
                               ]
                                 ? "date-object-visual has-image"
-                                : purchaseVisualBusy[
-                                      purchase.id
-                                    ]
-                                  ? "date-object-visual generating"
-                                  : "date-object-visual"
+                                : "date-object-visual"
                             }
                           >
                             {purchaseVisualUrls[
@@ -3000,14 +3093,6 @@ export function DatesExperienceScreen({
                               <>
                                 {purchaseKindIcon(
                                   purchase
-                                )}
-
-                                {purchaseVisualBusy[
-                                  purchase.id
-                                ] && (
-                                  <small>
-                                    developing…
-                                  </small>
                                 )}
                               </>
                             )}

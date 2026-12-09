@@ -8,7 +8,7 @@ const ACTION_VERBS = [
   "manda", "dar", "dei", "compra", "comprar", "comprei", "trazer", "trouxe",
   "buscar", "busquei", "levar", "levei", "planejar", "planejei", "marcar", "marquei",
   "reservar", "reservei", "salvar", "salvei", "guardar", "guardei",
-  "adicionar", "adicionei", "criar", "criei", "convidar", "convidei", "pedir", "pedi",
+  "adicionar", "adicionei", "criar", "criei", "crie", "convidar", "convidei", "pedir", "pedi",
   "fazer", "fiz",
 ];
 
@@ -43,6 +43,11 @@ const REPLY_COMMITMENTS = [
   "reservei pra gente", "vou te levar", "quero te levar", "vamos sair",
   "vamos naquele", "fiz uma playlist", "escolhi um lugar", "deixei um bilhete",
   "escrevi uma carta", "te dei", "pedi pra gente",
+  "vou escrever uma carta", "vou deixar uma carta", "vou te escrever uma carta",
+  "vou preparar uma surpresa", "vou te convidar", "vou planejar nosso encontro",
+  "vou marcar nosso encontro", "preparei uma carta", "a carta esta pronta",
+  "i will write you a letter", "i'll write you a letter", "i will leave you a note",
+  "i want to invite you", "i will plan our date", "i planned a date for us",
 ];
 
 function normalize(value: string): string {
@@ -59,6 +64,11 @@ function hasVerbAndObject(value: string): boolean {
   return pattern.test(value);
 }
 
+function isExplicitUserActionRequest(value: string): boolean {
+  const requestLead = /\b(?:can you|could you|would you|please|i want you to|i'd like you to|let's|lets|make me|write me|create me|can we|could we|quero que voce|pode|poderia|por favor|faz|faca|escreve|escreva|cria|crie|vamos|marca|marque|planeja|planeje|me da|me escreve|me faz)\b/i;
+  return requestLead.test(value) && hasVerbAndObject(value);
+}
+
 /**
  * Cheap deterministic gate. It keeps the model-based action interpreter for
  * concrete requests or replies that appear to create a persistent world object.
@@ -72,8 +82,9 @@ export function shouldInterpretDominicActions(userMessage: string, replies: stri
   if (LIVE_STATE_SIGNALS.some((phrase) => user.includes(phrase) || assistant.includes(phrase))) return true;
   const movement = /\b(?:walks?|heads?|moves?|goes?|leaves?|enters?|returns?|sits?|stands?|caminha|entra|sai|volta|senta|levanta)\b[\s\S]{0,45}\b(?:kitchen|bedroom|bathroom|living room|hall|outside|home|cozinha|quarto|banheiro|sala|corredor|rua|casa)\b/i;
   if (movement.test(user) || movement.test(assistant)) return true;
-  if (hasVerbAndObject(user)) return true;
-  if (hasVerbAndObject(assistant)) return true;
+  // Only explicit requests from the user justify interpreting a new persistent action.
+  // A casual verb + object in ordinary conversation is not enough to spend another model call.
+  if (isExplicitUserActionRequest(user)) return true;
 
   // A concrete invitation can be phrased without naming an object noun.
   const invitation = /\b(?:take you out|ask you out|go out with you|let's go out|we should go out|te levar pra sair|vamos sair juntos|vamos sair juntas)\b/i;
