@@ -4,7 +4,7 @@ import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLetters } from "@/lib/diario-world";
+import { getDates, getLetters, getSongs } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
 
@@ -20,14 +20,14 @@ const objects = [
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
-  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, nextDate: null });
+  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id)])
-      .then(([dates, places, letters]) => {
+    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id), getSongs(session.user.id)])
+      .then(([dates, places, letters, songs]) => {
         if (!active) return;
         const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
         const nextDate = [...activeDates].sort((a, b) => {
@@ -39,6 +39,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           activeDates: activeDates.length,
           savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
           unreadLetters: letters.filter(isUnreadDominicLetter).length,
+          latestDominicSong: songs.find((song) => song.owner === "dominic") ?? null,
           nextDate,
         });
       })
@@ -116,6 +117,23 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           </button>
         </div>
       </section>
+
+      {worldSnapshot.latestDominicSong && (
+        <section className="home-song-note" aria-label="A song Dominic shared">
+          <div className="home-song-note-art">
+            {typeof worldSnapshot.latestDominicSong.data?.coverUrl === "string" && worldSnapshot.latestDominicSong.data.coverUrl ? (
+              <img src={worldSnapshot.latestDominicSong.data.coverUrl} alt="" />
+            ) : <Music2 size={24} />}
+          </div>
+          <div className="home-song-note-copy">
+            <span className="type-overline">A SONG FROM DOMINIC</span>
+            <strong>{worldSnapshot.latestDominicSong.title}</strong>
+            <small>{typeof worldSnapshot.latestDominicSong.data?.artist === "string" ? worldSnapshot.latestDominicSong.data.artist : "A song he wanted to share"}</small>
+            {worldSnapshot.latestDominicSong.body && <p>{worldSnapshot.latestDominicSong.body}</p>}
+          </div>
+          <button type="button" onClick={() => onOpen("music")} aria-label="Open shared music"><ArrowUpRight size={17} /></button>
+        </section>
+      )}
 
       <section className="home-next-steps">
         <button type="button" className="home-world-link" onClick={() => onOpen("world")}>
