@@ -1,0 +1,81 @@
+const ACTION_VERBS = [
+  "write", "wrote", "written", "leave", "left", "send", "sent", "give", "gave",
+  "buy", "bought", "bring", "brought", "pick up", "picked up", "take", "took",
+  "plan", "planned", "schedule", "scheduled", "book", "booked", "reserve", "reserved",
+  "save", "saved", "keep", "kept", "add", "added", "create", "created",
+  "invite", "invited", "order", "ordered", "make", "made",
+  "escrever", "escrevi", "escreve", "deixar", "deixei", "deixa", "mandar", "mandei",
+  "manda", "dar", "dei", "compra", "comprar", "comprei", "trazer", "trouxe",
+  "buscar", "busquei", "levar", "levei", "planejar", "planejei", "marcar", "marquei",
+  "reservar", "reservei", "salvar", "salvei", "guardar", "guardei",
+  "adicionar", "adicionei", "criar", "criei", "convidar", "convidei", "pedir", "pedi",
+  "fazer", "fiz",
+];
+
+const ACTION_OBJECTS = [
+  "letter", "note", "carta", "cartinha", "bilhete", "gift", "present", "presente",
+  "flower", "flowers", "flores", "book", "livro", "ticket", "tickets", "ingresso",
+  "date", "encontro", "coffee", "cafe", "dinner", "jantar", "movie", "cinema",
+  "concert", "show", "walk", "passeio", "place", "lugar", "restaurant", "restaurante",
+  "song", "musica", "playlist", "memory", "memoria", "photo", "foto", "profile",
+  "reservation", "reserva", "keepsake", "lembranca", "surpresa", "surprise",
+];
+
+const LIVE_STATE_SIGNALS = [
+  "i'm going to the kitchen", "i'm heading to the kitchen", "i'm in the kitchen",
+  "i'm going to bed", "i'm taking a shower", "i'm making coffee", "i'm heading out",
+  "i just got home", "i'm in the bedroom", "i'm in the living room",
+  "vou pra cozinha", "estou na cozinha", "to na cozinha", "vou pro quarto",
+  "vou tomar banho", "vou dormir", "vou sair", "cheguei em casa", "vou fazer cafe",
+];
+
+const REPLY_COMMITMENTS = [
+  "i wrote you", "i wrote this for you", "i left you", "i left something for you",
+  "i got you", "i bought you", "i brought you", "i picked up", "i made you",
+  "i saved this", "i saved it for you", "i booked", "i reserved", "i ordered",
+  "i'll take you", "i want to take you", "i am taking you", "let's go out",
+  "let's go to", "we should go to", "i made a playlist", "i added this song",
+  "i picked a place", "i wrote a note", "i left a note", "i brought flowers",
+  "i got you flowers", "i got you a", "i made a reservation",
+  "te escrevi", "escrevi pra voce", "deixei pra voce", "deixei algo pra voce",
+  "comprei pra voce", "te comprei", "te trouxe", "trouxe pra voce",
+  "fiz pra voce", "guardei pra voce", "salvei isso", "marquei pra gente",
+  "reservei pra gente", "vou te levar", "quero te levar", "vamos sair",
+  "vamos naquele", "fiz uma playlist", "escolhi um lugar", "deixei um bilhete",
+  "escrevi uma carta", "te dei", "pedi pra gente",
+];
+
+function normalize(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function hasVerbAndObject(value: string): boolean {
+  const verbs = ACTION_VERBS.join("|");
+  const objects = ACTION_OBJECTS.join("|");
+  const pattern = new RegExp(
+    "\\b(?:" + verbs + ")\\b[\\s\\S]{0,72}\\b(?:" + objects + ")\\b|\\b(?:" + objects + ")\\b[\\s\\S]{0,72}\\b(?:" + verbs + ")\\b",
+    "i",
+  );
+  return pattern.test(value);
+}
+
+/**
+ * Cheap deterministic gate. It keeps the model-based action interpreter for
+ * concrete requests or replies that appear to create a persistent world object.
+ */
+export function shouldInterpretDominicActions(userMessage: string, replies: string[]): boolean {
+  const user = normalize(userMessage);
+  const assistant = normalize(replies.join("\n"));
+  if (!user.trim() && !assistant.trim()) return false;
+
+  if (REPLY_COMMITMENTS.some((phrase) => assistant.includes(phrase))) return true;
+  if (LIVE_STATE_SIGNALS.some((phrase) => user.includes(phrase) || assistant.includes(phrase))) return true;
+  const movement = /\b(?:walks?|heads?|moves?|goes?|leaves?|enters?|returns?|sits?|stands?|caminha|entra|sai|volta|senta|levanta)\b[\s\S]{0,45}\b(?:kitchen|bedroom|bathroom|living room|hall|outside|home|cozinha|quarto|banheiro|sala|corredor|rua|casa)\b/i;
+  if (movement.test(user) || movement.test(assistant)) return true;
+  if (hasVerbAndObject(user)) return true;
+  if (hasVerbAndObject(assistant)) return true;
+
+  // A concrete invitation can be phrased without naming an object noun.
+  const invitation = /\b(?:take you out|ask you out|go out with you|let's go out|we should go out|te levar pra sair|vamos sair juntos|vamos sair juntas)\b/i;
+  return invitation.test(user) || invitation.test(assistant);
+}
