@@ -723,19 +723,12 @@ Deno.serve(async (req) => {
           .eq("title", "Dominic").maybeSingle();
         if (conversationError) throw conversationError;
         if (!conversation) throw new Error("Dominic conversation not found.");
-        const { data: latestMessage, error: latestMessageError } = await supabase
-          .from("messages").select("content").eq("user_id", userId)
-          .eq("conversation_id", conversation.id).order("created_at", { ascending: false })
-          .limit(1).maybeSingle();
-        if (latestMessageError) throw latestMessageError;
-        const lastText = String(latestMessage?.content ?? "").toLowerCase();
-        const portuguese = /[ãõçáéíóúâêô]|\b(voce|você|pra|pro|amor|hoje|ontem|saudade|meu|minha|tudo|como|estou|to)\b/i.test(lastText);
         const directEvent = {
           ...event,
           context: {
             ...event.context,
             conversation_id: conversation.id,
-            message: genericInitiativeFallback(String(event.id), portuguese ? "pt" : "en"),
+            message: genericInitiativeFallback(String(event.id)),
             reason: "Dominic chose to reach out on his own.",
           },
         };
