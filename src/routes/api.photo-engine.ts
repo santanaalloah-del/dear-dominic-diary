@@ -337,7 +337,10 @@ function buildPrompt(
     "",
     "IDENTITY FIDELITY FOR EACH PERSON — Alloah's face is as important as Dominic's",
     subjectDescription(request.subject_type),
-    "Protect Alloah's distinct recognizable face from her real saved identity photo anchors. Never substitute a different woman's eyes, nose, lips, cheekbones or face shape to improve fashion, setting or pose. Keep Dominic recognizable too; accurate identity of both outweighs glamour.",
+    request.subject_type === "me" ? "DOMINIC EXCLUSION: Dominic must not appear anywhere in this image, including in the background, reflection, screen, or as a second person. Alloah is the only depicted person." : null,
+    request.subject_type === "me"
+      ? "Protect Alloah's distinct recognizable face from her real saved identity photo anchors. Never substitute a different woman's eyes, nose, lips, cheekbones or face shape to improve fashion, setting or pose."
+      : "Protect each subject's distinct recognizable face from their real saved identity photo anchors.",
     "Only Alloah identity references depict Alloah; only Dominic identity references depict Dominic. Those images show each subject at different times, angles, expressions and styling.",
     "Use identity images of Alloah and Dominic to preserve each person's recognizable facial geometry and proportions: face shape, eyes, nose, lips, jaw, cheekbones, hair, skin, body proportions, tattoos, piercings and persistent marks.",
     "Do NOT invent a merely similar attractive person. Do NOT beautify the face into a generic AI model. Do NOT average the references into a new face.",
@@ -404,7 +407,11 @@ export const Route = createFileRoute("/api/photo-engine")({
           return jsonError("Missing Photo Engine request.", 400);
         }
 
-        if (body.request && body.request.subject_type !== "me") {
+        const requestedScene = [body.request?.scene, body.request?.adjustment_instruction]
+          .filter((value): value is string => typeof value === "string")
+          .join(" ");
+        const explicitlyIncludesDominic = new RegExp("(^|[^A-Za-z])Dominic([^A-Za-z]|$)|(^|[^A-Za-z])Dom([^A-Za-z]|$)", "i").test(requestedScene);
+        if (body.request && (body.request.subject_type !== "me" || explicitlyIncludesDominic)) {
           return jsonError(
             "Photo generation of Dominic is disabled. Alloah-only photos remain available.",
             403,
