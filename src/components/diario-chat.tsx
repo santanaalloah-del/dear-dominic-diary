@@ -1797,6 +1797,7 @@ async function extractDominicActions({
   userMessage,
   replies,
   liveDateContext,
+  preparedActions,
 }: {
   userMessage:
     string;
@@ -1810,11 +1811,16 @@ async function extractDominicActions({
         typeof loadDominicLiveDateContext
       >
     >;
+  preparedActions?: unknown[];
 }): Promise<
   
   DominicWorldAction[]
 > {
-  if (!shouldInterpretDominicActions(userMessage, replies)) {
+  // The primary Chat completion now supplies the structured action payload.
+  // An explicit empty array means it already decided there was no persistent action;
+  // never pay for a second model just to reinterpret the same reply.
+  if (Array.isArray(preparedActions) && preparedActions.length === 0) return [];
+  if (!Array.isArray(preparedActions) && !shouldInterpretDominicActions(userMessage, replies)) {
     return [];
   }
 
@@ -1882,6 +1888,8 @@ async function extractDominicActions({
               userMessage,
 
               replies,
+
+              ...(Array.isArray(preparedActions) ? { preparedActions } : {}),
 
               liveDateContext,
 
@@ -4016,6 +4024,7 @@ const liveDateContext =
       replies,
       
       liveDateContext,
+      preparedActions: Array.isArray(data?.world_actions) ? data.world_actions : undefined,
     });
 
   if (
