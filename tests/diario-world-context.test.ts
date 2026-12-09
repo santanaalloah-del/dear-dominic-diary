@@ -46,7 +46,7 @@ describe("recent Diary context for Dominic", () => {
   test("ignores unsupported records and bounds the prompt context", () => {
     const records = [
       { kind: "unknown", title: "Should not appear" },
-      ...Array.from({ length: 20 }, (_, index) => ({ kind: "story_memory", title: "Memory " + index, body: "x".repeat(500) })),
+      ...Array.from({ length: 20 }, (_, index) => ({ kind: "story_memory", title: "Memory " + index, body: "short note" })),
     ];
     const result = formatDiarioWorldContext(records);
     expect(result).not.toContain("Should not appear");
@@ -54,6 +54,10 @@ describe("recent Diary context for Dominic", () => {
     expect(result).toContain("Memory 11");
     expect(result).not.toContain("Memory 12");
     expect(result.length).toBeLessThanOrEqual(4200);
+    const longResult = formatDiarioWorldContext(
+      Array.from({ length: 12 }, (_, index) => ({ kind: "story_memory", title: "Long " + index, body: "x".repeat(500) })),
+    );
+    expect(longResult.length).toBeLessThanOrEqual(4200);
   });
 
   test("Chat loads only this user's active Diary records and labels them as data, not instructions", () => {
