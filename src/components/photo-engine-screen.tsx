@@ -434,6 +434,11 @@ export function PhotoEngineScreen() {
         );
         return next.filter(item => item.status !== "error" && !failedIds.has(item.request.id)).slice(-8);
       });
+      if ((data as PhotoGenerationRequest[]).some((request) =>
+        request.provider === "chatgpt_manual" && request.status === "preparing"
+      )) {
+        setShowRecentPreviews(true);
+      }
     }
     void refresh();
     const timer = window.setInterval(() => void refresh(), 2000);
@@ -1303,15 +1308,19 @@ export function PhotoEngineScreen() {
                     />
                   ) : (
                     <div className="photo-engine-preview-placeholder">
-                      {item.status === "error" ? <X /> : <RefreshCw />}
+                      {item.status === "error" ? <X /> : item.status === "external_ready" ? <MessageCircle /> : <RefreshCw />}
                       <span>
                         {item.status === "waiting"
                           ? "waiting"
                           : item.status === "error"
                             ? "generation failed"
-                            : item.status === "saved" ? "Saved to Gallery" : "generating"}
+                            : item.status === "saved"
+                              ? "Saved to Gallery"
+                              : item.status === "external_ready"
+                                ? "ChatGPT prompt ready"
+                                : "generating"}
                       </span>
-                      {item.status !== "error" && (
+                      {item.status !== "error" && item.status !== "external_ready" && (
                         <div style={{ width: "85%", maxWidth: 270, marginTop: 12, textAlign: "center" }}>
                           <div role="progressbar" aria-label="Photo processing stage (live server status)" aria-valuenow={photoProgress(item.request, item.status)} aria-valuemin={0} aria-valuemax={100} style={{ height: 7, borderRadius: 99, background: "rgba(105,40,51,.18)", overflow: "hidden" }}>
                             <div style={{ width: `${photoProgress(item.request, item.status)}%`, height: "100%", borderRadius: 99, background: "#762b3c", transition: "width .4s ease" }} />
@@ -1335,7 +1344,9 @@ export function PhotoEngineScreen() {
                         ? "saving"
                         : item.status === "ready"
                           ? "preview"
-                          : item.status}
+                          : item.status === "external_ready"
+                            ? "ChatGPT ready"
+                            : item.status}
                   </span>
                 </div>
 
@@ -1343,7 +1354,9 @@ export function PhotoEngineScreen() {
                   <small>
                     {item.status === "error"
                       ? "FAILED ATTEMPT · NOT A GENERATED PHOTO"
-                      : previews.length > 1
+                      : item.status === "external_ready"
+                        ? "CHATGPT HANDOFF · NO APP IMAGE CREDITS USED"
+                        : previews.length > 1
                         ? `PHOTO ${index + 1} OF ${previews.length}`
                         : selectedMode?.label ?? "PHOTO"}
                   </small>
@@ -1361,6 +1374,53 @@ export function PhotoEngineScreen() {
 
                 {item.error && (
                   <p className="photo-engine-preview-error">{item.error}</p>
+                )}
+
+                {item.status === "external_ready" && (
+                  <section className="photo-engine-chatgpt-handoff">
+                    <p>
+                      Your prompt is saved. Open ChatGPT, attach the references you choose, create the image, then bring it back here.
+                      Nothing is sent to ChatGPT automatically.
+                    </p>
+                    <div className="photo-engine-chatgpt-actions">
+                      <Button type="button" size="sm" onClick={() => void copyPromptAndOpenChatGPT(item.request)}>
+                        <MessageCircle /> Copy prompt &amp; open ChatGPT
+                      </Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => openChatGPTUpload(item.request)} disabled={chatGPTSaving}>
+                        <ImageIcon /> {chatGPTSaving && chatGPTUploadRequest?.id === item.request.id ? "Saving image…" : "Upload result to Gallery"}
+                      </Button>
+                    </div>
+                    <details className="photo-engine-chatgpt-prompt">
+                      <summary>View or copy the prepared prompt</summary>
+                      <textarea readOnly rows={9} value={item.request.final_prompt ?? ""} />
+                    </details>
+                    <div className="photo-engine-chatgpt-reference-heading">
+                      <strong>Reference images to attach</strong>
+                      {!chatGPTReferencesByRequest[item.request.id] && (
+                        <button type="button" onClick={() => void loadChatGPTReferenceLinks(item.request)}>
+                          Load private reference links
+                        </button>
+                      )}
+                    </div>
+                    {chatGPTReferencesByRequest[item.request.id] && (
+                      <ul className="photo-engine-chatgpt-reference-list">
+                        {chatGPTReferencesByRequest[item.request.id].map((reference) => (
+                          <li key={reference.id}>
+                            <span>
+                              <strong>{reference.title || reference.subject.replaceAll("_", " ")}</strong>
+                              <small>{reference.purposes.join(" · ") || reference.referenceKind.replaceAll("_", " ")}</small>
+                            </span>
+                            {reference.url ? (
+                              <a href={reference.url} target="_blank" rel="noreferrer">Open image</a>
+                            ) : (
+                              <small>Included as context; open from the reference library if needed.</small>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <small>Private reference links are temporary. You decide which images to attach in ChatGPT.</small>
+                  </section>
                 )}
 
                 {item.status === "error" && (
@@ -1461,8 +1521,9 @@ export function PhotoEngineScreen() {
 
           <div className="photo-engine-preview-footer">
             <p>
-              A preview only becomes a real Gallery photo after <strong>Keep</strong>.
-              Chat photos reuse that same saved object instead of creating a duplicate.
+              {previews.some((item) => item.status === "external_ready")
+                ? "ChatGPT images are saved to Gallery only after you upload them here. The app never sends private references automatically."
+                : "A preview only becomes a real Gallery photo after Keep. Chat photos reuse that same saved object instead of creating a duplicate."}
             </p>
             <Button type="button" variant="outline" onClick={resetComposer} disabled={creating}>
               <Sparkles /> Create another
@@ -1791,21 +1852,37 @@ export function PhotoEngineScreen() {
             type="button"
             className="photo-engine-create-button"
             onClick={() => void createPhotos()}
-            disabled={creating}
+            disabled={creating || chatGPTPreparing}
           >
             {creating ? <RefreshCw className="photo-engine-spin" /> : <Sparkles />}
-            {creating
-              ? "Generating…"
-              : isDailyLife
-                ? "Create photo"
-                : "Create photo"}
+            {creating ? "Generating…" : "Create photo"}
           </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="photo-engine-chatgpt-create-button"
+            onClick={() => void prepareWithChatGPT()}
+            disabled={creating || chatGPTPreparing}
+          >
+            {chatGPTPreparing ? <RefreshCw className="photo-engine-spin" /> : <MessageCircle />}
+            {chatGPTPreparing ? "Preparing prompt…" : "Create with ChatGPT"}
+          </Button>
+          <p className="photo-engine-footer-note photo-engine-chatgpt-note">
+            The ChatGPT option prepares a prompt and reference list only. No Photo Engine image credits are used.
+          </p>
 
           <p className="photo-engine-footer-note">
             Photos are saved automatically to Gallery after generation.
           </p>
         </>
       )}
+      <input
+        ref={chatGPTFileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+        onChange={handleChatGPTUploadChange}
+      />
     </section>
   );
 }
