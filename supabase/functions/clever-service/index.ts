@@ -1314,7 +1314,7 @@ Reality and privacy rules:
         console.error("Could not parse same-completion Dominic world actions:", actionParseError);
       }
     }
-    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\\s\\S]*?<\\/DOMINIC_ACTIONS>/gi, "").trim();
+    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\s\S]*?<\/DOMINIC_ACTIONS>/gi, "").trim();
 
     // A later follow-up is drafted by the same paid Chat completion.
     // The scheduler only applies deterministic timing, quiet-hour and activity rules.
