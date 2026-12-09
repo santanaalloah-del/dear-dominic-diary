@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = false; // Generic paid opportunities are replaced by same-completion contextual follow-ups.
+const PROACTIVE_ENABLED = true; // Schedule natural contact; the dispatcher sends directly without a paid send/skip decision.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
