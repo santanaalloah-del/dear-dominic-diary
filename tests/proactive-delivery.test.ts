@@ -8,7 +8,9 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
    expect(s.indexOf('decision: "already_sent"')).toBeLessThan(s.indexOf('await supabase.rpc("reserve_ai_budget"'));
  });
  test("commits message delivery before optional notification and memory steps",()=>{
+   expect(s.indexOf('.from("messages")')).toBeLessThan(s.indexOf('persistedMessageId = insertedMessage.id;'));
    expect(s.indexOf('persistedMessageId = insertedMessage.id;')).toBeLessThan(s.indexOf('record_brain2_message_event'));
+   expect(s.indexOf('status: "sent"')).toBeLessThan(s.indexOf('.from("push_outbox")'));
    expect(s.indexOf('message_id: insertedMessage.id,')).toBeLessThan(s.indexOf('.from("push_outbox")'));
  });
  test("expires stale opportunities before claiming or spending AI budget",()=>{
@@ -78,6 +80,8 @@ describe("proactive AI spend is tied to a deliverable chat initiative", () => {
    expect(brain).toContain("decision: \"send\"");
    expect(brain).toContain("prequalified_generic_initiative");
    expect(brain).toContain("Your job in this case is to WRITE the message");
+   expect(brain).toContain("A generic scheduler opportunity is already a low-stakes impulse to reach out");
+   expect(brain).not.toContain("Do not send merely because the scheduler created an opportunity");
  });
  test("retains the three paid generic initiative ceiling",()=>{
    expect(brain).toContain("proactivePaidToday >= 3");
