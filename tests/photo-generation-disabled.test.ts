@@ -68,3 +68,17 @@ describe("ChatGPT-based photo workflow", () => {
     expect(chat).toContain("cameraInputRef");
   });
 });
+
+
+describe("ChatGPT identity reference export", () => {
+  const references = readFileSync(new URL("../src/components/visual-references-screen.tsx", import.meta.url), "utf8");
+
+  test("identity references can be downloaded by the user without an AI provider", () => {
+    expect(references).toContain("downloadIdentityReference");
+    expect(references).toContain("Download for ChatGPT");
+    expect(references).toContain("Download ${subject === \"alloah\" ? \"Alloah's\" : \"Dominic's\"} face reference");
+    expect(references).toContain('reference_strength === "primary"');
+    expect(references).toContain("URL.createObjectURL(blob)");
+    expect(references).not.toContain("Photo Engine");
+  });
+});
