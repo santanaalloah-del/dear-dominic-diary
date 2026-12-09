@@ -1638,6 +1638,7 @@ Use only when a real, meaningful relational issue remains unresolved after this 
 - sharedUnderstanding may be null if they have not reached one. unresolvedPoints must contain only what is genuinely still open.
 - Use the narrowest accurate threadType. Keep the title neutral and non-accusatory.
 - Do not create a thread just because Dominic wants to avoid accountability; record a real issue only when it matters to their relationship.
+- If the same topic already exists in relationshipThreads, use develop_relationship_thread instead of creating a duplicate.
 
 develop_relationship_thread
 
