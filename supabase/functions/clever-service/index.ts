@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { selectedMine, currentOutfit, currentOutfitInstructions } from "./wearing-context.ts";
 import { formatDiarioWorldContext } from "../_shared/diario-world-context.ts";
-import { extractProactiveFollowup } from "../_shared/proactive-followup.ts";
+import { extractProactiveFollowup, nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1513,7 +1513,7 @@ Reality and privacy rules:
           user_id: user.id,
           event_type: "chat_followup",
           status: "pending",
-          scheduled_for: new Date(Date.now() + proactiveFollowup.delayMinutes * 60_000).toISOString(),
+          scheduled_for: nextProactiveDeliveryTime(new Date(Date.now() + proactiveFollowup.delayMinutes * 60_000)).toISOString(),
           context: {
             generated_by: "chat-same-completion",
             message: proactiveFollowup.message,
