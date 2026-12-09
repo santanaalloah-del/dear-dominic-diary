@@ -107,9 +107,9 @@ function describe(item: DiarioWorldContextItem): string | null {
 export function formatDiarioWorldContext(items: unknown[]): string {
   if (!Array.isArray(items)) return "";
   return items
-    .slice(0, 12)
     .map((item) => describe(record(item) as DiarioWorldContextItem))
     .filter((line): line is string => Boolean(line))
+    .slice(0, 12)
     .join("\n")
     .slice(0, 4200);
 }
