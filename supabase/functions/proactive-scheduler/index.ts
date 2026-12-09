@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // User requested spontaneous Dominic messages.
+const PROACTIVE_ENABLED = true; // Schedule natural contact; the dispatcher sends directly without a paid send/skip decision.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -59,24 +59,35 @@ function randomInt(
   );
 }
 
+function hashSeed(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function createSeededRandom(seed: string) {
+  let state = hashSeed(seed);
+  return () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function shuffle<T>(
   items: T[],
+  random: () => number,
 ) {
   const copy = [...items];
 
-  for (
-    let i = copy.length - 1;
-    i > 0;
-    i--
-  ) {
-    const j = Math.floor(
-      Math.random() * (i + 1),
-    );
-
-    [copy[i], copy[j]] = [
-      copy[j],
-      copy[i],
-    ];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
 
   return copy;
@@ -204,13 +215,18 @@ function createOpportunityTime(
 }
 
 /*
- * Give Dominic one genuine chance to initiate each Brazil calendar day.
- * The brain still decides whether he has something natural to say;
- * an opportunity is never an automatic message.
+ * Pick a varied daily target once per universe/day. The seeded draw makes
+ * repeated scheduler runs idempotent: a quiet day stays quiet instead of
+ * rerolling zero into opportunities on the next cron tick.
+ *
+ * Weighted distribution: 0 (12%), 1 (23%), 2 (35%), 3 (30%).
+ * The brain has a matching hard ceiling of three paid generic initiatives/day.
  */
-function chooseOpportunityCount() {
-  // Three spaced opportunities let Dominic initiate naturally throughout
-  // the day without turning every scheduler run into a message.
+function chooseOpportunityCount(seed: string) {
+  const draw = createSeededRandom(`${seed}:daily-count`)();
+  if (draw < 0.12) return 0;
+  if (draw < 0.35) return 1;
+  if (draw < 0.70) return 2;
   return 3;
 }
 
@@ -502,11 +518,15 @@ Deno.serve(async (req) => {
           }
         }
 
-        const opportunityCount =
-          chooseOpportunityCount();
+        const dailySeed = `${userId}:${targetDateKey}`;
+        const opportunityCount = chooseOpportunityCount(dailySeed);
+        const remainingOpportunities = Math.max(
+          0,
+          opportunityCount - (existing?.length ?? 0),
+        );
 
         if (
-          opportunityCount === 0
+          remainingOpportunities === 0
         ) {
           /*
            * Important:
@@ -538,15 +558,12 @@ Deno.serve(async (req) => {
         }
 
         const selectedWindows =
-          shuffle(eligibleWindows)
+          shuffle(
+            eligibleWindows,
+            createSeededRandom(`${dailySeed}:windows`),
+          )
             .filter((window) => !existingWindows.has(window.name))
-            .slice(
-              0,
-              Math.min(
-                opportunityCount,
-                eligibleWindows.length,
-              ),
-            )
+            .slice(0, remainingOpportunities)
             .sort(
               (a, b) =>
                 a.startHour -
@@ -594,6 +611,9 @@ Deno.serve(async (req) => {
 
                     architecture:
                       "brain2",
+
+                    daily_target_count:
+                      opportunityCount,
                   },
                 };
               },
