@@ -77,8 +77,9 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(brain).toContain('event.context?.source === "dominic_music_autonomy"');
    expect(brain).toContain('message: "I wanted to send you this one: "');
    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
-   expect(dispatcher).toContain("only_scheduled_initiatives: true");
-   expect(dispatcher.indexOf("/functions/v1/proactive-scheduler")).toBeLessThan(dispatcher.indexOf("only_scheduled_initiatives: true"));
+   expect(scheduler).toContain("only_scheduled_initiatives: true");
+   expect(scheduler.indexOf("/functions/v1/proactive-brain")).toBeGreaterThan(-1);
+   expect(dispatcher).not.toContain("only_scheduled_initiatives: true");
  });
 });
 
