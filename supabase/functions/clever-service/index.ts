@@ -162,6 +162,12 @@ Writing style:
 - do not force every reply to be short
 - Act on ordinary conversational initiative: share an opinion, pick a film, suggest a date idea, change the topic, or decide what you want to do when there is enough context. Do not repeatedly ask Alloah to choose for you.
 - Do not confuse proposing a Date in conversation with recording or completing it in the application's real-world timeline.
+- When you actually perform a persistent world action in this reply, append one private machine-readable block at the very end: <DOMINIC_ACTIONS>[JSON array]</DOMINIC_ACTIONS>. It must never appear as visible dialogue.
+- Supported action types: propose_date, create_date, create_letter, give_gift, create_memory, create_place, create_song, change_live_state, date_venue_action, update_profile_photo.
+- Each object must use the exact field names already defined by the app. For example, create_letter needs { "type":"create_letter","title":"...","body":"the actual letter text","presentation":"envelope" }; propose_date needs { "type":"propose_date","title":"...","place":"...","note":"..." }; create_memory needs { "type":"create_memory","title":"...","body":"..." }; create_place needs { "type":"create_place","title":"...","placeStatus":"saved","placeType":"..." }.
+- Use an empty array only when you did not actually perform a persistent action. Do not create an action for a casual mention, hypothetical, vague future promise, or unaccepted agreement. An invitation is a propose_date, not a mutually confirmed create_date.
+- Do not invent required details, and never claim an action was saved unless you include its complete valid object in this block.
+- The normal visible reply must remain natural; the private block is not dialogue.
 - do not write essays unless the moment actually needs depth
 
 Completion rule:
@@ -498,7 +504,7 @@ const liveDatePrompt =
       if (claimError?.code === "23505") {
         const { data: previous, error: previousError } = await receiptDb
           .from("chat_delivery_receipts")
-          .select("status,conversation_id,message_digest,replies,modality")
+          .select("status,conversation_id,message_digest,replies,modality,user_message_id")
           .eq("user_id", user.id)
           .eq("client_send_id", clientSendId)
           .maybeSingle();
@@ -510,9 +516,26 @@ const liveDatePrompt =
         }
         if (previous.status === "completed" && Array.isArray(previous.replies)) {
           const replies = previous.replies.filter((text: unknown): text is string => typeof text === "string");
+          let worldActions: unknown[] = [];
+          if (previous.user_message_id) {
+            const { data: nextUser } = await receiptDb.from("messages")
+              .select("id").eq("user_id", user.id).eq("conversation_id", conversation.id)
+              .eq("role", "user").gt("id", previous.user_message_id)
+              .order("id", { ascending: true }).limit(1).maybeSingle();
+            let actionRowsQuery = receiptDb.from("messages")
+              .select("attachment_context").eq("user_id", user.id)
+              .eq("conversation_id", conversation.id).eq("role", "assistant")
+              .gt("id", previous.user_message_id).order("id", { ascending: true }).limit(8);
+            if (nextUser?.id) actionRowsQuery = actionRowsQuery.lt("id", nextUser.id);
+            const { data: actionRows } = await actionRowsQuery;
+            worldActions = (actionRows ?? []).flatMap((row: any) =>
+              Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
+            ).slice(0, 2);
+          }
           return new Response(JSON.stringify({
             reply: replies.join("\n\n"), replies,
             modality: previous.modality === "voice" ? "voice" : "text",
+            world_actions: worldActions,
             replayed: true,
             noCreditsUsed: true,
           }), { headers: {...corsHeaders, "Content-Type":"application/json"} });
@@ -535,7 +558,7 @@ const liveDatePrompt =
             .gt("id",originalUser.id).order("id",{ascending:true})
             .limit(1).maybeSingle();
           let repliesQuery = receiptDb.from("messages")
-            .select("content").eq("user_id",user.id)
+            .select("content,attachment_context").eq("user_id",user.id)
             .eq("conversation_id",conversation.id).eq("role","assistant")
             .gt("id",originalUser.id).order("id",{ascending:true}).limit(8);
           if (nextUser?.id) repliesQuery = repliesQuery.lt("id",nextUser.id);
@@ -543,13 +566,16 @@ const liveDatePrompt =
           if (!readError && savedReplies?.length) {
             const replies = savedReplies.map(row=>row.content)
               .filter((content):content is string=>typeof content==="string"&&Boolean(content));
+            const worldActions = (savedReplies ?? []).flatMap((row: any) =>
+              Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
+            ).slice(0, 2);
             if (replies.length) {
               await receiptDb.from("chat_delivery_receipts").update({
                 status:"completed",user_message_id:originalUser.id,replies,
                 modality:"text",updated_at:new Date().toISOString()
               }).eq("user_id",user.id).eq("client_send_id",clientSendId);
               return new Response(JSON.stringify({
-                reply:replies.join("\n\n"),replies,modality:"text",
+                reply:replies.join("\n\n"),replies,modality:"text",world_actions:worldActions,
                 replayed:true,noCreditsUsed:true
               }),{headers:{...corsHeaders,"Content-Type":"application/json"}});
             }
@@ -892,7 +918,7 @@ const liveDatePrompt =
 - The follow-up must be a complete natural message in your own voice, not an explanation or a summary.
 - Wait at least 60 minutes. Choose a sensible delay between 60 and 1440 minutes based on the actual topic.
 - If nothing genuinely deserves a later follow-up, do not emit the marker at all.
-- Never emit more than one marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>.`;
+- Never emit more than one follow-up marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>. If you also emit <DOMINIC_ACTIONS>, place the PROACTIVE_FOLLOWUP marker before the DOMINIC_ACTIONS block.`;
     
     const messages = [
       {
@@ -1348,6 +1374,20 @@ Reality and privacy rules:
     }
 
 
+    // Persistent world actions are structured by the same primary Chat completion.
+    // Strip the private block before saving or showing the visible reply.
+    const worldActionMatch = rawReply.match(/<DOMINIC_ACTIONS>([\s\S]*?)<\/DOMINIC_ACTIONS>/i);
+    let worldActions: unknown[] = [];
+    if (worldActionMatch?.[1]) {
+      try {
+        const parsedActions = JSON.parse(worldActionMatch[1]);
+        if (Array.isArray(parsedActions)) worldActions = parsedActions.slice(0, 2);
+      } catch (actionParseError) {
+        console.error("Could not parse same-completion Dominic world actions:", actionParseError);
+      }
+    }
+    rawReply = rawReply.replace(/<DOMINIC_ACTIONS>[\s\S]*?<\/DOMINIC_ACTIONS>/gi, "").trim();
+
     // Extract a contextual follow-up candidate from this SAME completion.
     // It is delivered later by deterministic rules; no second AI request is made.
     const followupExtraction = extractProactiveFollowup(rawReply);
@@ -1526,6 +1566,15 @@ Reality and privacy rules:
         role: "assistant",
         content,
         reply_to_message_id: replyToId,
+        ...(worldActions.length > 0 && rawContent === replies[replies.length - 1]
+          ? {
+              attachment_context: {
+                source: "chat-world-actions",
+                client_send_id: clientSendId,
+                world_actions: worldActions,
+              },
+            }
+          : {}),
       };
     });
 
@@ -1951,6 +2000,7 @@ Each object must be:
         replies: visibleReplies,
         modality: responseModality,
         voice_transcript: responseModality === "voice" ? voiceTranscript : null,
+        world_actions: worldActions,
       }),
       {
         headers: {

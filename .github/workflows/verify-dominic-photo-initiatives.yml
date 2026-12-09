@@ -122,6 +122,8 @@ jobs:
         run: bun test tests/home-shared-music.test.ts
       - name: Verify Dominic natural letter initiative and delivery
         run: bun test tests/dominic-natural-letter-initiative.test.ts
+      - name: Verify same-completion world actions without a second AI call
+        run: bun test tests/same-completion-world-actions.test.ts
       - name: Verify ChatGPT photo-context handoff and identity references
         run: bun test tests/photo-generation-disabled.test.ts
       - name: Verify promise follow-through state and idempotency

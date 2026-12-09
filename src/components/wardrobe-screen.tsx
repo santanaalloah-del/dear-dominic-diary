@@ -1881,7 +1881,7 @@ export function WardrobeExperienceScreen() {
         {wearing && (
           <span>
             <Check size={14} />
-            Photo Engine ready
+            Photo reference ready — use the photo context you prepare for ChatGPT
           </span>
         )}
       </section>

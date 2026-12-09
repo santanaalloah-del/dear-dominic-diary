@@ -9,6 +9,13 @@ const root = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "
 const dates = readFileSync(new URL("../src/components/dates-screen.tsx", import.meta.url), "utf8");
 const vercel = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
+const wardrobe = readFileSync(new URL("../src/components/wardrobe-screen.tsx", import.meta.url), "utf8");
+const appShell = readFileSync(new URL("../src/components/app-shell-continuity.tsx", import.meta.url), "utf8");
+const staleAppCopies = [
+  readFileSync(new URL("../index.tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../index (1).tsx", import.meta.url), "utf8"),
+  readFileSync(new URL("../src/index.tsx", import.meta.url), "utf8"),
+];
 
 describe("ChatGPT-based photo workflow", () => {
   test("the Photo Engine screen and navigation are removed", () => {
@@ -17,6 +24,17 @@ describe("ChatGPT-based photo workflow", () => {
     expect(root).not.toContain('"photo-engine"');
     expect(chat).not.toContain("diario-photo-engine-draft-v1");
     expect(chat).not.toContain("openAlloahPhotoEngine");
+  });
+
+  test("no stale app copy or wardrobe text still exposes the retired Photo Engine", () => {
+    for (const source of staleAppCopies) {
+      expect(source).not.toContain("PhotoEngineScreen");
+      expect(source).not.toContain('"photo-engine"');
+      expect(source).not.toContain("Photo Engine");
+    }
+    expect(wardrobe).not.toContain("Photo Engine");
+    expect(appShell).not.toContain('"photo-engine"');
+    expect(wardrobe).toContain("photo context you prepare for ChatGPT");
   });
 
   test("Chat offers a general photo context prompt without calling an image provider", () => {
