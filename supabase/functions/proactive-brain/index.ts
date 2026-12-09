@@ -729,7 +729,7 @@ Deno.serve(async (req) => {
           .limit(1).maybeSingle();
         if (latestMessageError) throw latestMessageError;
         const lastText = String(latestMessage?.content ?? "").toLowerCase();
-        const portuguese = /[ãõçáéíóúâêô]|\\b(voce|você|pra|pro|amor|hoje|ontem|saudade|meu|minha|tudo|como|estou|to)\\b/i.test(lastText);
+        const portuguese = /[ãõçáéíóúâêô]|\b(voce|você|pra|pro|amor|hoje|ontem|saudade|meu|minha|tudo|como|estou|to)\b/i.test(lastText);
         const directEvent = {
           ...event,
           context: {
