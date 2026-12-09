@@ -108,5 +108,11 @@ describe("same-completion follow-up integration", () => {
     expect(brain).toContain('event.context?.generated_by === "proactive-scheduler"');
     expect(brain).toContain("genericInitiativeFallback(String(event.id))");
     expect(dispatcher).not.toContain("openrouter.ai");
+    expect(scheduler).not.toContain("openrouter.ai");
+    expect(scheduler).not.toContain("reserve_ai_budget");
+    const deterministicFallback = brain.indexOf('event.context?.generated_by === "proactive-scheduler"');
+    const paidModelPath = brain.indexOf("if (!geminiApiKey)");
+    expect(deterministicFallback).toBeGreaterThan(-1);
+    expect(deterministicFallback).toBeLessThan(paidModelPath);
   });
 });
