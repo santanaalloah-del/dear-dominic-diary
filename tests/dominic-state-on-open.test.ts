@@ -21,6 +21,7 @@ describe("Dominic on-open continuity", () => {
     expect(state).toContain("DOMINIC_PRESENCE_MAX_AGE_MS");
     expect(state).toContain("currentState?: DominicState");
     expect(state).toContain("syncDominicActiveContext(userId, normalizedState)");
+    expect(state).toContain("getDominicLocalHour(at)");
   });
 
   test("on-open state refresh stays database-only and never invokes an AI provider", () => {
