@@ -1,0 +1,76 @@
+import { ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, Music2, Sparkles } from "lucide-react";
+import type { CSSProperties } from "react";
+import type { TimeMoodState } from "@/lib/time-mood";
+
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music";
+type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
+
+const objects = [
+  { id: "letters" as const, title: "Letters", note: "the things worth keeping", icon: Mail, className: "home-object-letter" },
+  { id: "gallery" as const, title: "Photographs", note: "little pieces of a day", icon: Camera, className: "home-object-photo" },
+  { id: "diary" as const, title: "The diary", note: "a page for what happened", icon: BookOpen, className: "home-object-diary" },
+  { id: "music" as const, title: "The record player", note: "something in the background", icon: Music2, className: "home-object-music" },
+];
+
+export function HomeExperienceScreen({ time, onOpen }: Props) {
+  const light = time.homeLight;
+  const sceneStyle = {
+    "--home-shadow-position": String(light.shadowPosition * 100) + "%",
+    "--home-natural-light": light.naturalLight,
+    "--home-warmth": light.warmth,
+    "--home-night-depth": light.nightDepth,
+  } as CSSProperties;
+
+  return (
+    <section className="home-experience-screen visual-polished">
+      <header className="home-experience-heading">
+        <p className="type-overline">OUR LITTLE WORLD · {time.dateLabel}</p>
+        <div className="home-heading-row">
+          <div><p className="home-greeting type-handwritten">{time.greeting}</p><h1>A place to come back to.</h1></div>
+          <span className="home-time-stamp">{time.timeLabel}</span>
+        </div>
+        <p className="home-intro-copy">{time.homeLine}</p>
+      </header>
+
+      <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
+        <div className="home-scene-sky" />
+        <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
+        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight }} />
+        <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
+        <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
+        <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
+        <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
+        <div className="home-scene-caption"><span className="type-overline">AT HOME · {time.timeLabel}</span><p>The light changes. This place stays ours.</p></div>
+        <div className="home-scene-hotspots" aria-label="Objects in the home">
+          {objects.map(({ id, title, icon: Icon, className }) => (
+            <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /></button>
+          ))}
+        </div>
+      </div>
+
+      <section className="home-object-index" aria-label="Things around the home">
+        <div className="home-section-heading"><div><span className="type-overline">AROUND THE HOUSE</span><h2>Things to return to</h2></div><Sparkles size={18} /></div>
+        <div className="home-object-grid">
+          {objects.map(({ id, title, note, icon: Icon }) => (
+            <button key={id} type="button" className="home-object-link" onClick={() => onOpen(id)}>
+              <span className="home-object-icon"><Icon size={18} /></span>
+              <span><strong>{title}</strong><small>{note}</small></span><ArrowUpRight size={15} />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="home-next-steps">
+        <button type="button" className="home-world-link" onClick={() => onOpen("world")}>
+          <span className="home-world-link-icon"><Compass size={20} /></span>
+          <span><small>WHENEVER YOU FEEL LIKE GOING OUT</small><strong>Explore the city</strong></span><ArrowUpRight size={17} />
+        </button>
+        <div className="home-quick-links">
+          <button type="button" onClick={() => onOpen("dates")}><CalendarDays size={16} /> Dates</button>
+          <button type="button" onClick={() => onOpen("diary")}><BookOpen size={16} /> Diary</button>
+          <button type="button" onClick={() => onOpen("more")}><ArrowUpRight size={16} /> More of us</button>
+        </div>
+      </section>
+    </section>
+  );
+}
