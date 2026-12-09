@@ -219,17 +219,15 @@ function createOpportunityTime(
  * repeated scheduler runs idempotent: a quiet day stays quiet instead of
  * rerolling zero into opportunities on the next cron tick.
  *
- * Weighted distribution: 0 (12%), 1 (23%), 2 (30%), 3 (22%), 4 (10%), 5 (3%).
- * These are opportunities, never guaranteed messages; Brain 2.0 still decides.
+ * Weighted distribution: 0 (12%), 1 (23%), 2 (35%), 3 (30%).
+ * The brain has a matching hard ceiling of three paid generic initiatives/day.
  */
 function chooseOpportunityCount(seed: string) {
   const draw = createSeededRandom(`${seed}:daily-count`)();
   if (draw < 0.12) return 0;
   if (draw < 0.35) return 1;
-  if (draw < 0.65) return 2;
-  if (draw < 0.87) return 3;
-  if (draw < 0.97) return 4;
-  return 5;
+  if (draw < 0.70) return 2;
+  return 3;
 }
 
 Deno.serve(async (req) => {
