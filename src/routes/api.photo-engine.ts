@@ -335,14 +335,14 @@ function buildPrompt(
     "NO TEXT OVERLAY: Never add a title, signature, fake source, artist credit, website, date, timestamp, watermark, decorative lettering or caption onto the photo. A REAL saved garment's printed graphic or text is the ONLY allowed exception; keep that fabric print accurate.",
     "EXACT HOME LIGHT: reproduce the actual attached room's light and ordinary handheld phone exposure. No lifted shadowless HDR, perfect beauty fill, professional softboxes, artificial window glow or cinematic grading.",
     "",
-    "IDENTITY FIDELITY FOR EACH PERSON — Alloah's face is as important as Dominic's",
+    request.subject_type === "me" ? "IDENTITY FIDELITY — Alloah's recognizable face is the only identity to preserve." : "IDENTITY FIDELITY FOR EACH PERSON — Alloah's face is as important as Dominic's",
     subjectDescription(request.subject_type),
     request.subject_type === "me" ? "DOMINIC EXCLUSION: Dominic must not appear anywhere in this image, including in the background, reflection, screen, or as a second person. Alloah is the only depicted person." : null,
     request.subject_type === "me"
       ? "Protect Alloah's distinct recognizable face from her real saved identity photo anchors. Never substitute a different woman's eyes, nose, lips, cheekbones or face shape to improve fashion, setting or pose."
       : "Protect each subject's distinct recognizable face from their real saved identity photo anchors.",
-    "Only Alloah identity references depict Alloah; only Dominic identity references depict Dominic. Those images show each subject at different times, angles, expressions and styling.",
-    "Use identity images of Alloah and Dominic to preserve each person's recognizable facial geometry and proportions: face shape, eyes, nose, lips, jaw, cheekbones, hair, skin, body proportions, tattoos, piercings and persistent marks.",
+    request.subject_type === "me" ? "Only Alloah identity references are relevant to this image. Do not depict Dominic or use Dominic as a visual subject." : "Only Alloah identity references depict Alloah; only Dominic identity references depict Dominic. Those images show each subject at different times, angles, expressions and styling.",
+    request.subject_type === "me" ? "Use Alloah identity images only to preserve her recognizable facial geometry and proportions: face shape, eyes, nose, lips, jaw, cheekbones, hair, skin, body proportions and persistent marks." : "Use identity images of Alloah and Dominic to preserve each person's recognizable facial geometry and proportions: face shape, eyes, nose, lips, jaw, cheekbones, hair, skin, body proportions, tattoos, piercings and persistent marks.",
     "Do NOT invent a merely similar attractive person. Do NOT beautify the face into a generic AI model. Do NOT average the references into a new face.",
     "If identity references vary in styling, infer the stable identity. Hair from Identity references is the default; only an explicitly saved current Hair photo represents a change. Makeup, clothing, jewelry and accessories can be temporary.",
     "HAIR DEFAULT AND CHANGES: " + hairRules.join(" "),
