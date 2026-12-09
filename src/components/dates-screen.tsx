@@ -101,6 +101,7 @@ type DateView =
   | "ideas";
 
 type DateOpenScreen =
+  | "world"
   | "wardrobe"
   | "gallery"
   | "music"
@@ -590,7 +591,8 @@ export function DatesExperienceScreen({
 }: {
   onOpen?: (
     screen:
-      DateOpenScreen
+      DateOpenScreen,
+    targetId?: string
   ) => void;
   initialDateId?: string | null;
   onInitialDateHandled?: () => void;
@@ -2135,13 +2137,15 @@ export function DatesExperienceScreen({
           </h1>
 
           {typeof selectedDate.data?.world_place_id === "string" && (
-            <p className="date-world-origin">
+            <div className="date-world-origin">
               <span>FROM THE WORLD</span>
-              {typeof selectedDate.data?.world_neighborhood === "string"
+              <p>{typeof selectedDate.data?.world_neighborhood === "string"
                 ? selectedDate.data.world_neighborhood
-                : "City exploration"}
-              {place ? " · " + place : ""}
-            </p>
+                : "City exploration"}{place ? " · " + place : ""}</p>
+              <button type="button" onClick={() => onOpen?.("world", selectedDate.data?.world_place_id as string)}>
+                Return to this place
+              </button>
+            </div>
           )}
 
           <div className="date-flow-actions">
