@@ -11,6 +11,8 @@ on:
       - maintenance/phase-1-foundation-final-20261207
       - feat/phase1-global-visual-foundation-20261208
       - feat/phase2-world-home-foundation-20261209
+      - feat/phase3-playable-date-scenes-20261209
+      - feat/phase4-photo-engine-manual-previews-20261209
   workflow_dispatch:
 
 jobs:
@@ -39,6 +41,8 @@ jobs:
         run: bun test tests/dominic-date-invitations.test.ts tests/dominic-daily-outfits.test.ts tests/wardrobe-selection.test.ts
       - name: Check photo worker acknowledgements without image charges
         run: bun test tests/photo-worker-response.test.ts
+      - name: Check direct manual Photo Engine previews without image charges
+        run: bun test tests/photo-engine-manual-generation.test.ts
       - name: Verify deployed Edge Function source inventory
         run: bun test tests/deployed-edge-function-inventory.test.ts
       - name: Type-check mirrored Edge Functions
