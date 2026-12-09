@@ -120,6 +120,8 @@ jobs:
         run: bun test tests/dominic-chat-state-refresh.test.ts tests/home-dominic-state.test.ts tests/dominic-world-location.test.ts
       - name: Verify Dominic shared music on Home
         run: bun test tests/home-shared-music.test.ts
+      - name: Verify Dominic natural letter initiative and delivery
+        run: bun test tests/dominic-natural-letter-initiative.test.ts
       - name: Verify ChatGPT photo-context handoff and identity references
         run: bun test tests/photo-generation-disabled.test.ts
       - name: Verify promise follow-through state and idempotency
