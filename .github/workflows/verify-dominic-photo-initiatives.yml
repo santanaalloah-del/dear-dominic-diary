@@ -7,12 +7,15 @@ on:
       - feat/phase2-brain2-chat-bridge-20261208
       - feat/phase3-lived-continuity-bridge-20261209
       - feat/phase3-integrated-world-experience-20261209
+      - feat/phase4-integrated-letter-experience-20261209
   pull_request:
     branches:
       - main
       - maintenance/phase-1-foundation-final-20261207
       - feat/phase1-global-visual-foundation-20261208
       - feat/phase2-world-home-foundation-20261209
+      - feat/phase3-integrated-world-experience-20261209
+      - feat/phase4-integrated-letter-experience-20261209
   workflow_dispatch:
 
 jobs:
@@ -91,13 +94,13 @@ jobs:
         run: bun test tests/date-chat-observation.test.ts tests/date-chat-menu.test.ts tests/date-fictional-menu.test.ts
       - name: Verify shared visual foundation and continuous time mood
         run: bun test tests/visual-system.test.ts tests/time-mood-continuity.test.ts tests/wardrobe-contrast.test.ts
-      - name: Verify fictional world catalog integrity
-        run: bun test tests/fictional-world.test.ts
       - name: Verify factual Diary context and lived-versus-planned boundaries
         run: bun test tests/diario-world-context.test.ts
       - name: Verify deterministic world-action cost gate
         run: bun test tests/dominic-action-prefilter.test.ts
       - name: Verify playable Date scenes and persisted moments
         run: bun test tests/fictional-world.test.ts
+      - name: Verify letter inbox delivery states
+        run: bun test tests/letter-inbox.test.ts
       - name: Build
         run: bun run build
