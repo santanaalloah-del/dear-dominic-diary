@@ -43,14 +43,14 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
 describe("Dominic spontaneous opportunity scheduling", () => {
  const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url),"utf8");
  const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),"utf8");
- test("uses a variable weighted daily count rather than a fixed three",()=>{
+ test("uses a variable weighted daily count capped at three",()=>{
    expect(scheduler).toContain("function chooseOpportunityCount(seed: string)");
    expect(scheduler).toContain("if (draw < 0.12) return 0");
    expect(scheduler).toContain("if (draw < 0.35) return 1");
-   expect(scheduler).toContain("if (draw < 0.65) return 2");
-   expect(scheduler).toContain("if (draw < 0.87) return 3");
-   expect(scheduler).toContain("if (draw < 0.97) return 4");
-   expect(scheduler).not.toContain("return 3;\n}");
+   expect(scheduler).toContain("if (draw < 0.70) return 2");
+   expect(scheduler).toContain("return 3;");
+   expect(scheduler).not.toContain("return 4;");
+   expect(scheduler).not.toContain("return 5;");
  });
  test("keeps the daily draw stable across scheduler retries and prevents over-scheduling",()=>{
    expect(scheduler).toContain('const dailySeed = `${userId}:${targetDateKey}`');
