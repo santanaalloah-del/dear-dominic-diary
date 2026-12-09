@@ -40,6 +40,9 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("quero que você crie uma lembrança", ["Vou pensar nisso."])).toBe(true);
     expect(shouldInterpretDominicActions("olha na mesa", ["I left a note for you on the kitchen table."])).toBe(true);
     expect(shouldInterpretDominicActions("a gente devia sair", ["I want to take you to dinner Friday."])).toBe(true);
+    expect(shouldInterpretDominicActions("como foi seu dia?", ["Vou escrever uma carta pra você hoje."])).toBe(true);
+    expect(shouldInterpretDominicActions("olha o que eu pensei", ["Vou te convidar pra um encontro que estou planejando."])).toBe(true);
+    expect(shouldInterpretDominicActions("estou com saudade", ["I will write you a letter tonight."])).toBe(true);
   });
 
 });
