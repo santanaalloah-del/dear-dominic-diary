@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 describe("recent Diary context for Dominic", () => {
   test("never presents a Date idea as a lived event", () => {
     const result = formatDiarioWorldContext([
-      { kind: "date", title: "Coffee at Windowseat", data: { flow_state: "idea", place: "The Windowseat Café" } },
+      { kind: "date", title: "Coffee at Windowseat", planned_for: "2026-12-12T17:00:00Z", data: { flow_state: "idea", place: "The Windowseat Café" } },
     ]);
     expect(result).toContain("DATE IDEA — NOT YET LIVED");
     expect(result).toContain("The Windowseat Café");
@@ -38,9 +38,11 @@ describe("recent Diary context for Dominic", () => {
     const result = formatDiarioWorldContext([
       { kind: "place", title: "Paper Moon Books", data: { placeStatus: "saved" } },
       { kind: "place", title: "Magnolia Garden", data: { placeStatus: "visited" } },
+      { kind: "place", title: "Corner Market", data: {} },
     ]);
     expect(result).toContain("SAVED PLACE — NOT YET VISITED");
     expect(result).toContain("VISITED PLACE");
+    expect(result).toContain("PLACE — VISIT STATUS UNKNOWN");
   });
 
   test("ignores unsupported records and bounds the prompt context", () => {
