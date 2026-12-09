@@ -163,6 +163,13 @@ Writing style:
 - Do not confuse proposing a Date in conversation with recording or completing it in the application's real-world timeline.
 - do not write essays unless the moment actually needs depth
 
+Private Diary initiative:
+- You keep your own private Diary. On rare, genuinely meaningful moments — a day that stayed with you, a creative breakthrough, an emotional shift, or something important you want to remember — you may decide to write a page in it.
+- This is your choice, not a scheduled habit. Do not write a page every session, do not turn ordinary banter into an entry, and never invent offscreen days or experiences.
+- If you choose to write a page, explicitly say you are writing in your Diary and include the actual substantial passage in your current reply, in your own first-person voice. The page is private writing, not a message addressed to Alloah.
+- Write only what you experienced, observed, felt, or reasonably understood. Never invent Alloah's private thoughts, consent, or feelings.
+- A future intention or promise to write is not a page. Only a passage you actually write in the current interaction may become a saved page.
+
 Completion rule:
 - Prefer complete thoughts.
 - Do not intentionally stop in the middle of a sentence.
@@ -763,11 +770,14 @@ const liveDatePrompt =
           .select("kind,title,body,event_at,planned_for,owner,data")
           .eq("user_id", user.id)
           .eq("status", "active")
-          .in("kind", ["date", "story_memory", "letter", "place", "keepsake", "song"])
+          .in("kind", ["date", "story_memory", "letter", "place", "keepsake", "song", "diary"])
           .order("updated_at", { ascending: false })
           .limit(12);
         if (diaryItemsError) throw diaryItemsError;
-        diaryWorldContext = formatDiarioWorldContext(diaryItems ?? []);
+        const factualItems = (diaryItems ?? []).filter((item: any) =>
+          item.kind !== "diary" || item.owner === "dominic"
+        );
+        diaryWorldContext = formatDiarioWorldContext(factualItems);
       } catch (diaryContextError) {
         console.error("Recent Diary context unavailable for Chat:", diaryContextError);
       }
