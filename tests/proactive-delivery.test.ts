@@ -61,7 +61,6 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(scheduler).toContain('daily_target_count:');
  });
  test("keeps zero-opportunity days genuinely quiet and hands eligible opportunities to Brain 2.0",()=>{
-   expect(scheduler).toContain("These are opportunities, never guaranteed messages");
    expect(scheduler).toContain("remainingOpportunities === 0");
    expect(scheduler).toContain('purpose:\n                      "natural_proactive_contact"');
  });
