@@ -2193,6 +2193,12 @@ export const Route =
               } catch (pendingThreadError) {
                 console.warn("Pending commitments unavailable for action interpretation:", pendingThreadError);
               }
+              let relationshipThreads: RelationshipThreadRecord[] = [];
+              try {
+                relationshipThreads = await loadRelationshipThreads(supabaseUrl, serviceRoleKey, verified.id);
+              } catch (relationshipThreadError) {
+                console.warn("Relationship threads unavailable for action interpretation:", relationshipThreadError);
+              }
               let actions: DominicWorldAction[];
               try {
                 actions = await interpretActions({
@@ -2209,6 +2215,8 @@ export const Route =
                       : [],
 
                   pendingThreads,
+
+                  relationshipThreads,
 
                   liveDateContext:
   body.liveDateContext ?? null,
@@ -2248,6 +2256,35 @@ export const Route =
                 }
                 if (action.type === "complete_pending_thread") {
                   await completePendingThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "create_relationship_thread") {
+                  await persistRelationshipThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    userMessage,
+                    replies,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "develop_relationship_thread") {
+                  await updateRelationshipThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "resolve_relationship_thread") {
+                  await resolveRelationshipThread({
                     supabaseUrl,
                     serviceKey: serviceRoleKey,
                     userId: verified.id,
