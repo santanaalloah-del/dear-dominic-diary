@@ -1,6 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
-import { nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -487,45 +486,8 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   let savedMessage = existingMessages?.[0] ?? null;
 
   if (!savedMessage) {
-    const { data: latestMessage, error: latestError } = await supabase.from("messages")
-      .select("id,created_at").eq("user_id", userId).eq("conversation_id", conversationId)
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    if (latestError) throw latestError;
-    const candidateCreatedAt = Date.parse(String(event.created_at ?? ""));
-    const latestCreatedAt = Date.parse(String(latestMessage?.created_at ?? ""));
-    if (Number.isFinite(candidateCreatedAt) && Number.isFinite(latestCreatedAt) && latestCreatedAt > candidateCreatedAt) {
-      const { error } = await supabase.from("proactive_events").update({
-        status: "skipped", processed_at: new Date().toISOString(),
-        decision_reason: "chat_continued_after_followup_was_prepared",
-      }).eq("id", event.id).eq("status", "processing");
-      if (error) throw error;
-      return { processed: true, decision: "skip", reason: "chat_continued", cost_usd: 0 };
-    }
-
-    const allowedAt = nextProactiveDeliveryTime(new Date());
-    if (allowedAt.getTime() > Date.now() + 1_000) {
-      const { error } = await supabase.from("proactive_events").update({
-        status: "pending", scheduled_for: allowedAt.toISOString(), processed_at: null,
-        decision_reason: "prepared_followup_deferred_during_quiet_hours",
-      }).eq("id", event.id).eq("status", "processing");
-      if (error) throw error;
-      return { processed: false, decision: "reschedule", reason: "quiet_hours", scheduled_for: allowedAt.toISOString(), cost_usd: 0 };
-    }
-
-    const cooldownSince = new Date(Date.now() - 3 * 60 * 60_000).toISOString();
-    const { data: recentSent, error: cooldownError } = await supabase.from("proactive_events")
-      .select("id").eq("user_id", userId).eq("status", "sent")
-      .gte("processed_at", cooldownSince).neq("id", event.id).limit(1);
-    if (cooldownError) throw cooldownError;
-    if (recentSent?.length) {
-      const retryAt = new Date(Date.now() + 30 * 60_000).toISOString();
-      const { error } = await supabase.from("proactive_events").update({
-        status: "pending", scheduled_for: retryAt, processed_at: null,
-        decision_reason: "prepared_followup_waiting_for_proactive_cooldown",
-      }).eq("id", event.id).eq("status", "processing");
-      if (error) throw error;
-      return { processed: false, decision: "reschedule", scheduled_for: retryAt, cost_usd: 0 };
-    }
+    // Once Dominic has prepared a message, deliver it. No send/skip
+    // classifier, quiet-hour deferral, or cooldown gate can suppress it.
 
     const { data: inserted, error: insertError } = await supabase.from("messages").insert({
       user_id: userId, conversation_id: conversationId, role: "assistant",
@@ -742,20 +704,29 @@ Deno.serve(async (req) => {
     let persistedMessageId: number | null = null;
 
     try {
-      // Generic scheduler opportunities are no longer sent through a second
-      // paid "should I text?" model call. Contextual candidates are drafted
-      // inside the normal Chat completion and delivered above without AI.
-      if (event.context?.generated_by === "proactive-scheduler") {
-        const { error: legacyError } = await supabase.from("proactive_events").update({
-          status: "skipped", processed_at: new Date().toISOString(),
-          decision_reason: "legacy_paid_generic_proactive_disabled",
-        }).eq("id", event.id).eq("status", "processing");
-        if (legacyError) throw legacyError;
-        return jsonResponse({ ok: true, processed: true, decision: "skip", cost_usd: 0 });
-      }
-
       if (event.event_type === "chat_followup") {
         const result = await deliverPreparedChatFollowup(supabase, event, userId);
+        return jsonResponse({ ok: true, event_id: event.id, ...result });
+      }
+
+      // A scheduled initiative is already Dominic choosing to reach out.
+      // Deliver a varied opener directly; never ask another model whether to send.
+      if (event.context?.generated_by === "proactive-scheduler") {
+        const { data: conversation, error: conversationError } = await supabase
+          .from("conversations").select("id").eq("user_id", userId)
+          .eq("title", "Dominic").maybeSingle();
+        if (conversationError) throw conversationError;
+        if (!conversation) throw new Error("Dominic conversation not found.");
+        const directEvent = {
+          ...event,
+          context: {
+            ...event.context,
+            conversation_id: conversation.id,
+            message: genericInitiativeFallback(String(event.id)),
+            reason: "Dominic chose to reach out on his own.",
+          },
+        };
+        const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
         return jsonResponse({ ok: true, event_id: event.id, ...result });
       }
 
