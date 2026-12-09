@@ -54,6 +54,8 @@ jobs:
           deno check --no-lock --node-modules-dir=auto supabase/functions/push-dispatcher/index.ts
           deno check --no-lock --node-modules-dir=auto supabase/functions/dominic-photo-autonomy/index.ts
           deno check --no-lock --node-modules-dir=auto supabase/functions/photo-background-worker/index.ts
+      - name: Verify Dominic Chat advances its current world state without AI calls
+        run: bun test tests/dominic-chat-state-refresh.test.ts
       - name: Check silent OneSignal device registration refresh
         run: bun test tests/push-device-refresh.test.ts
       - name: Check empty Supabase budget RPC responses without AI calls
