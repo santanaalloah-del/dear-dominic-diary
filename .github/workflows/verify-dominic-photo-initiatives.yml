@@ -11,6 +11,7 @@ on:
       - feat/phase5-dominic-diary-pages-20261209
       - feat/phase6-promise-follow-through-20261209
       - feat/phase7-relational-thread-continuity-20261209
+      - feat/phase8-continuity-dashboard-20261209
   pull_request:
     branches:
       - main

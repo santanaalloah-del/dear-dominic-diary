@@ -108,6 +108,27 @@ describe("recent Diary context for Dominic", () => {
     expect(actions).toContain("patch.resolved_at = null");
   });
 
+  test("Home and Continuity expose the user's open promises and current relationship threads", () => {
+    const data = read("../src/lib/relationship-continuity.ts");
+    const home = read("../src/components/home-experience-screen.tsx");
+    const screen = read("../src/components/continuity-screen.tsx");
+    const route = read("../src/routes/index.tsx");
+    expect(data).toContain('.from("pending_threads")');
+    expect(data).toContain('.eq("user_id", userId)');
+    expect(data).toContain('.in("owner", ["dominic", "shared"])');
+    expect(data).toContain('.from("relationship_threads")');
+    expect(data).toContain('.eq("is_current", true)');
+    expect(data).toContain("thread.expires_at");
+    expect(home).toContain("getOpenPendingThreads(session.user.id)");
+    expect(home).toContain("getCurrentRelationshipThreads(session.user.id)");
+    expect(home).toContain('onOpen("continuity")');
+    expect(screen).toContain("Promises & follow-through");
+    expect(screen).toContain("Conversations to revisit");
+    expect(screen).toContain("Nothing is waiting for follow-through");
+    expect(route).toContain('"continuity"');
+    expect(route).toContain("<ContinuityScreen onOpen={openScreen} />");
+  });
+
   test("Chat loads only this user's active Diary records and labels them as data, not instructions", () => {
     const source = read("../supabase/functions/clever-service/index.ts");
     expect(source).toContain('.eq("user_id", user.id)');
