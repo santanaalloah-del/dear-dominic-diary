@@ -1390,75 +1390,55 @@ export const Route =
                 );
               }
 
-              const apiKey =
-                envValue(
-                  "OPENROUTER_API_KEY"
-                );
-
-              if (
-                !apiKey
-              ) {
-                return jsonError(
-                  "OPENROUTER_API_KEY is not configured on the server.",
-                  503
-                );
+              const preparedActions = Array.isArray(body.preparedActions) ? body.preparedActions : null;
+              const apiKey = preparedActions ? "" : envValue("OPENROUTER_API_KEY");
+              if (!preparedActions && !apiKey) {
+                return jsonError("OPENROUTER_API_KEY is not configured on the server.", 503);
               }
-
-              const model =
-                envValue(
-                  "DOMINIC_ACTION_MODEL"
-                ) ||
-                DEFAULT_MODEL;
-
+              const model = envValue("DOMINIC_ACTION_MODEL") || DEFAULT_MODEL;
               const supabaseUrl = envValue("SUPABASE_URL") || import.meta.env.VITE_SUPABASE_URL;
               const serviceRoleKey = envValue("SUPABASE_SERVICE_ROLE_KEY");
               if (!supabaseUrl || !serviceRoleKey) {
-                return jsonError("Budget protection unavailable.", 503);
+                return jsonError("Action persistence is unavailable.", 503);
               }
-              const rpc = async (name: string, body: Record<string, unknown>) => {
-                const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
-                  body: JSON.stringify(body),
-                });
-                if (!response.ok) throw new Error("Budget check failed");
-                return parseBudgetRpcResponse(response);
-              };
-              const budgetId = await rpc("reserve_ai_budget", { p_source: "dominic-actions", p_estimated_usd: 0.04 });
-              if (!budgetId) return Response.json({ actions: [], budgetExhausted: true });
               let actions: DominicWorldAction[];
-              try {
-                actions = await interpretActions({
-                  apiKey,
-                  model,
-                  userMessage,
-                  replies,
-
-                  nearbyCommitments:
-                    Array.isArray(
-                      body.nearbyCommitments
-                    )
-                      ? body.nearbyCommitments
-                      : [],
-
-                  liveDateContext:
-  body.liveDateContext ?? null,
-
-                  dominicContext:
-                    body.dominicContext ?? null,
-
-                  profilePhotoCandidates:
-                    Array.isArray(
-                      body.profilePhotoCandidates
-                    )
-                      ? body.profilePhotoCandidates
-                      : [],
-                });
-
-                await rpc("settle_ai_budget", { p_id: budgetId });
-              } catch (error) {
-                await rpc("release_ai_budget", { p_id: budgetId });
-                throw error;
+              if (preparedActions) {
+                // The primary Chat completion already created these structured
+                // actions. Validate and persist them without a second model call
+                // or an additional AI budget reservation.
+                actions = normalizeAndValidateActions(
+                  preparedActions,
+                  Array.isArray(body.profilePhotoCandidates) ? body.profilePhotoCandidates : [],
+                  body.liveDateContext ?? null,
+                );
+              } else {
+                const rpc = async (name: string, args: Record<string, unknown>) => {
+                  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
+                    body: JSON.stringify(args),
+                  });
+                  if (!response.ok) throw new Error("Budget check failed");
+                  return parseBudgetRpcResponse(response);
+                };
+                const budgetId = await rpc("reserve_ai_budget", { p_source: "dominic-actions", p_estimated_usd: 0.04 });
+                if (!budgetId) return Response.json({ actions: [], budgetExhausted: true });
+                try {
+                  actions = await interpretActions({
+                    apiKey,
+                    model,
+                    userMessage,
+                    replies,
+                    nearbyCommitments: Array.isArray(body.nearbyCommitments) ? body.nearbyCommitments : [],
+                    liveDateContext: body.liveDateContext ?? null,
+                    dominicContext: body.dominicContext ?? null,
+                    profilePhotoCandidates: Array.isArray(body.profilePhotoCandidates) ? body.profilePhotoCandidates : [],
+                  });
+                  await rpc("settle_ai_budget", { p_id: budgetId });
+                } catch (error) {
+                  await rpc("release_ai_budget", { p_id: budgetId });
+                  throw error;
+                }
               }
               // A genuine unconfirmed invitation is stored as a Date IDEA
               // and a linked existing shared-item chat message server-side.
