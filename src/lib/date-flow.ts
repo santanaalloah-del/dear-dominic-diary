@@ -8,7 +8,7 @@ import {
 } from "@/lib/diario-world";
 
 import { isPendingDominicInvitation, pendingInvitationHasAgreedDetails } from "@/lib/date-invitation-guard";
-import { getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
+import { buildDateMemoryBody, getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
 
 const db =
   supabase as any;
@@ -1458,17 +1458,15 @@ export async function createMemoryFromDate({
   }
 
   const summary =
-    cleanString(
-      date.data
-        ?.summary
-    ) ||
-    cleanString(
-      date.data
-        ?.live_note
-    ) ||
-    cleanString(
-      date.body
-    );
+    cleanString(date.data?.summary) ||
+    cleanString(date.data?.live_note) ||
+    cleanString(date.body);
+
+  const memoryBody = buildDateMemoryBody({
+    summary,
+    place: cleanString(date.data?.place),
+    moments: date.data?.scene_moments,
+  });
 
   const memory =
     await createMemory({
@@ -1479,14 +1477,7 @@ export async function createMemoryFromDate({
         "Our Date",
 
       body:
-        summary ||
-        `A Date at ${
-          cleanString(
-            date.data
-              ?.place
-          ) ||
-          "somewhere together"
-        }.`,
+        memoryBody,
 
       eventAt:
         date.event_at ??
