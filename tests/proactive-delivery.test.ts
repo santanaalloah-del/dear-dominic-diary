@@ -42,6 +42,7 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
 
 describe("Dominic spontaneous opportunity scheduling", () => {
  const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url),"utf8");
+ const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),"utf8");
  test("uses a variable weighted daily count rather than a fixed three",()=>{
    expect(scheduler).toContain("function chooseOpportunityCount(seed: string)");
    expect(scheduler).toContain("if (draw < 0.12) return 0");
@@ -63,5 +64,22 @@ describe("Dominic spontaneous opportunity scheduling", () => {
    expect(scheduler).toContain("These are opportunities, never guaranteed messages");
    expect(scheduler).toContain("remainingOpportunities === 0");
    expect(scheduler).toContain('purpose:\n                      "natural_proactive_contact"');
+ });
+});
+
+describe("proactive AI spend is tied to a deliverable chat initiative", () => {
+ const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),"utf8");
+ test("preflights an existing quiet conversation and recent proactive spacing before reserving AI budget",()=>{
+   expect(brain).toContain("recent_active_conversation");
+   expect(brain).toContain("deferred_after_recent_proactive_message");
+   expect(brain.indexOf("recent_proactive_message")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
+ });
+ test("does not pay for a generic opportunity and then silently skip it",()=>{
+   expect(brain).toContain("genericInitiativeFallback(String(event.id))");
+   expect(brain).toContain("decision: \"send\"");
+   expect(brain).toContain("prequalified_generic_initiative");
+ });
+ test("retains the three paid generic initiative ceiling",()=>{
+   expect(brain).toContain("proactivePaidToday >= 3");
  });
 });
