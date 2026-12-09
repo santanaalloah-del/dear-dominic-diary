@@ -56,6 +56,8 @@ import "@/components/world-objects-interaction.css";
 import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
 import { HomeExperienceScreen } from "@/components/home-experience-screen";
+import { ContinuityScreen } from "@/components/continuity-screen";
+import "@/components/continuity-screen.css";
 import { WorldExperienceScreen } from "@/components/world-experience-screen";
 import "@/components/world-experience.css";
 import {
@@ -157,6 +159,7 @@ import {
 type Screen =
   | "chat"
   | "home"
+  | "continuity"
   | "world"
   | "diary"
   | "more"
@@ -513,6 +516,10 @@ function DiarioApp() {
 
           {screen === "home" && (
             <HomeExperienceScreen time={time} onOpen={openScreen} />
+          )}
+
+          {screen === "continuity" && (
+            <ContinuityScreen onOpen={openScreen} />
           )}
 
           {screen === "world" && (
