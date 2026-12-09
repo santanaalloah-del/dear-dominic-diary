@@ -160,8 +160,37 @@ Deno.serve(async (req: Request) => {
     };
   }
 
+  // Also deliver due generic initiatives that the scheduler pre-created.
+  // The brain's scheduled-only mode sends directly and cannot reserve AI budget.
+  let scheduledInitiatives: unknown = null;
+  try {
+    const initiativeResponse = await fetch(`${supabaseUrl}/functions/v1/proactive-brain`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        apikey: serviceRoleKey,
+        "x-push-dispatch-secret": dispatchSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ source: "push-dispatcher", only_scheduled_initiatives: true }),
+    });
+    scheduledInitiatives = {
+      status: initiativeResponse.status,
+      body: (await initiativeResponse.text()).slice(0, 800),
+    };
+  } catch (initiativeError) {
+    scheduledInitiatives = {
+      error: initiativeError instanceof Error ? initiativeError.message : String(initiativeError),
+    };
+  }
+
   if (!ONESIGNAL_KEY) {
-    return json({ ok: false, error: "onesignal_rest_api_key_missing", prepared_followups: preparedFollowups }, 503);
+    return json({
+      ok: false,
+      error: "onesignal_rest_api_key_missing",
+      prepared_followups: preparedFollowups,
+      scheduled_initiatives: scheduledInitiatives,
+    }, 503);
   }
 
   // A previous interrupted invocation may have left a claimed row behind.
@@ -322,5 +351,5 @@ Deno.serve(async (req: Request) => {
     sent++;
   }
 
-  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred, prepared_followups: preparedFollowups });
+  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred, prepared_followups: preparedFollowups, scheduled_initiatives: scheduledInitiatives });
 });
