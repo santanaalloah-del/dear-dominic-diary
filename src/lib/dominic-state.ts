@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isDominicStateCurrent, isPresenceFresh, normalizeDominicStateTimes, DOMINIC_PRESENCE_MAX_AGE_MS, getDominicLocalHour } from "@/lib/dominic-state-freshness";
 import {
   syncDominicWardrobeAutonomy,
 } from "@/lib/dominic-wardrobe-autonomy";
@@ -229,20 +230,22 @@ export async function loadDominicState(
       DOMINIC_ACTIVITIES.some((item) => item.activity === activity) &&
       ["living", "bedroom", "kitchen", "bathroom", "hall", "out"].includes(location)
     ) {
-      const startedAt =
+      const startedAtCandidate =
         typeof raw.startedAt === "string"
           ? raw.startedAt
           : typeof raw.updated_at === "string"
             ? raw.updated_at
             : lifeContext.last_activity_at;
-      const nextChangeAt =
+      const nextChangeCandidate =
         typeof raw.next_change_at === "string"
           ? raw.next_change_at
           : typeof raw.nextChangeAt === "string"
             ? raw.nextChangeAt
-            : new Date(
-                new Date(startedAt).getTime() + 20 * 60 * 1000
-              ).toISOString();
+            : null;
+      const { startedAt, nextChangeAt } = normalizeDominicStateTimes(
+        startedAtCandidate,
+        nextChangeCandidate,
+      );
 
       const current: DominicState = {
         activity,
@@ -255,11 +258,11 @@ export async function loadDominicState(
           ? "autonomous"
           : "event",
       };
-      // The chat uses loadDominicState rather than getCurrentDominicState,
-      // so its previous wardrobe hook never fired. Keep clothing in sync
-      // before Chat reads the Currently Wearing label.
-      await syncDominicWardrobeAutonomy({ userId, state: current })
-        .catch(error => console.error("Dominic daily outfit sync:", error));
+      // Do not apply an expired outfit context before the state engine resumes.
+      if (isDominicStateCurrent(current)) {
+        await syncDominicWardrobeAutonomy({ userId, state: current })
+          .catch(error => console.error("Dominic daily outfit sync:", error));
+      }
       return current;
     }
   }
@@ -290,11 +293,19 @@ export async function loadDominicState(
       | DominicState
       | undefined;
 
-  if (saved) {
-    await syncDominicWardrobeAutonomy({ userId, state: saved })
+  if (!saved) return null;
+  const normalizedTimes = normalizeDominicStateTimes(
+    saved.startedAt,
+    saved.nextChangeAt,
+  );
+  const normalizedState = { ...saved, ...normalizedTimes };
+  if (isDominicStateCurrent(normalizedState)) {
+    // Rehydrate the canonical active_context row when recovering from home_state.
+    await syncDominicActiveContext(userId, normalizedState);
+    await syncDominicWardrobeAutonomy({ userId, state: normalizedState })
       .catch(error => console.error("Dominic daily outfit sync:", error));
   }
-  return saved ?? null;
+  return normalizedState;
 }
 
 export async function saveDominicState(
@@ -380,7 +391,7 @@ export async function syncDominicActiveContext(
   }
 
   const presence =
-    await resolveDominicPresence(userId);
+    await resolveDominicPresence(userId, state);
 
   const payload = {
     activity: state.activity,
@@ -532,7 +543,7 @@ export async function loadAlloahPresence(
       | "out"
       | null;
 
-  if (!location) return null;
+  if (!location || !isPresenceFresh(data.last_activity_at)) return null;
 
   return {
     location,
@@ -554,7 +565,8 @@ export type DominicPresence = {
 };
 
 export async function resolveDominicPresence(
-  userId: string
+  userId: string,
+  currentState?: DominicState,
 ): Promise<DominicPresence> {
   const { data: liveDates, error: dateError } =
     await supabase
@@ -632,13 +644,15 @@ export async function resolveDominicPresence(
     await loadAlloahPresence(userId);
 
   const dominicState =
-    await loadDominicState(userId);
+    currentState ?? await loadDominicState(userId);
 
   // Legacy room-level presence may establish a shared scene only when the
   // manual broad state is Home. Never infer a room from Home itself.
   if (
     alloahBroadLocation === "home" &&
     alloahPresence?.atHome &&
+    isPresenceFresh(alloahPresence.updatedAt) &&
+    isDominicStateCurrent(dominicState) &&
     dominicState &&
     dominicState.location !== "out" &&
     alloahPresence.location === dominicState.location
@@ -658,6 +672,7 @@ export async function resolveDominicPresence(
       .eq("user_id", userId)
       .eq("status", "active")
       .eq("together_now", true)
+      .gte("last_activity_at", new Date(Date.now() - DOMINIC_PRESENCE_MAX_AGE_MS).toISOString())
       .neq("source_id", "dominic")
       .order("last_activity_at", {
         ascending: false,
@@ -718,7 +733,8 @@ export async function loadDominicWorldContext(
   return (data ?? [])
     .filter(
       (item) =>
-        item.source_id !== "dominic"
+        item.source_id !== "dominic" &&
+        (item.together_now !== true || isPresenceFresh(item.last_activity_at))
     )
     .map((item) => ({
       activity: item.activity,
@@ -891,7 +907,7 @@ export function decideDominicStateCheckIn(input: {
   now?: Date;
 }): DominicProactiveDecision {
   const now = input.now ?? new Date();
-  const hour = now.getHours();
+  const hour = getDominicLocalHour(now);
 
   if (input.state.activity === "sleeping") {
     return {
@@ -1114,15 +1130,6 @@ export async function recordDominicAction(
 
   if (error) throw error;
 
-  await scheduleDominicStateCheckIn(
-    userId,
-    state
-  ).catch((checkInError) => {
-    console.error(
-      "Could not schedule Dominic state check-in:",
-      checkInError
-    );
-  });
 }
 
 export type DominicRecentAction = {
@@ -2246,7 +2253,7 @@ const candidate = weightedPick(
           applyRecentPenalty(
             candidatesAfter(
               previous,
-              at.getHours()
+              getDominicLocalHour(at)
             ),
             previous
           ),
@@ -2294,7 +2301,7 @@ const candidate = weightedPick(
   evolveInternalState(
     previous,
     candidate.activity,
-    at.getHours()
+    getDominicLocalHour(at)
   );
 
   return {
@@ -2401,10 +2408,13 @@ export async function applyDominicWorldStateAction({
 }
 
 export async function getCurrentDominicState(
-  userId: string
+  userId: string,
+  initialState?: DominicState | null,
 ): Promise<DominicState> {
   let state =
-    await loadDominicState(userId);
+    initialState === undefined
+      ? await loadDominicState(userId)
+      : initialState;
 
   const now = new Date();
 
@@ -2535,4 +2545,16 @@ await syncDominicWardrobeAutonomy({
 });
 
 return state;
+}
+
+
+/**
+ * Load the persisted state and advance it only when its next transition is due.
+ * This is a deterministic, database-only update: it never calls an AI provider
+ * or schedules a background check-in.
+ */
+export async function refreshDominicStateIfDue(userId: string): Promise<DominicState> {
+  const state = await loadDominicState(userId);
+  if (state && isDominicStateCurrent(state)) return state;
+  return getCurrentDominicState(userId, state);
 }
