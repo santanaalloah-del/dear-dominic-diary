@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { selectedMine, currentOutfit, currentOutfitInstructions } from "./wearing-context.ts";
 import { formatDiarioWorldContext, formatPendingThreadsContext, formatRelationshipThreadsContext } from "../_shared/diario-world-context.ts";
+import { extractProactiveFollowup, nextProactiveDeliveryTime } from "../_shared/proactive-followup.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -166,7 +167,10 @@ Writing style:
 Completion rule:
 - Prefer complete thoughts.
 - Do not intentionally stop in the middle of a sentence.
-- If you are writing something longer, such as a letter, make sure the important thought is actually completed.
+- If you decide to write a letter, leave a note, preserve a memory, or invite Alloah somewhere, do not replace the action with an empty promise to do it later.
+- Complete the meaningful part in this interaction: include the actual words of a letter or note, or make a concrete Date invitation with the details you genuinely know. The app records the action from what you actually did in the reply.
+- Never claim a letter, gift, invitation, booking, or memory was saved unless the corresponding action is actually represented in your reply and the app can persist it.
+- If a real detail is missing, make an honest proposal or ask one natural question rather than inventing it.
 - Do not make every casual text formal just to satisfy punctuation rules.
 
 Voice modality:
@@ -875,6 +879,18 @@ const liveDatePrompt =
 - INTOXICATION BOUNDARY: If Alloah says she is drunk, high, impaired, or cannot remember what happened, do not initiate or escalate sexual activity and never treat intoxication as consent. You may stay affectionate, gently playful and caring, help her feel safe, and leave more intense intimacy for when she is sober. A little teasing is okay; pressure or escalation is not.`;
 
 
+    const proactiveFollowupInstructions = `PROACTIVE FOLLOW-UP OUTPUT (same response, no extra model call):
+- After your visible reply, you may optionally append exactly one hidden marker:
+  <PROACTIVE_FOLLOWUP>{"message":"...","reason":"...","delay_minutes":240}</PROACTIVE_FOLLOWUP>
+- The marker is private app metadata and will be removed before Alloah sees the reply.
+- Use it only when this conversation contains a specific meaningful thread worth naturally returning to later: something she is doing, making, waiting for, worried about, excited about, a concrete promise, or a shared plan.
+- Examples: ask later how the pudding turned out, whether an appointment went well, how a work presentation went, or whether she enjoyed something she mentioned.
+- Do not use it for generic greetings, filler, routine "I miss you" messages, ordinary flirting, or topics that do not need a follow-up.
+- The follow-up must be a complete natural message in your own voice, not an explanation or a summary.
+- Wait at least 60 minutes. Choose a sensible delay between 60 and 1440 minutes based on the actual topic.
+- If nothing genuinely deserves a later follow-up, do not emit the marker at all.
+- Never emit more than one marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>.`;
+    
     const messages = [
       {
         role: "system",
@@ -884,6 +900,8 @@ ${identityPrompt}
 ${SYSTEM_PROMPT}
 
 ${agencyOverrides}
+
+${proactiveFollowupInstructions}
 
 BRAIN 2.0 CANONICAL CHARACTER AND WORLD LAYER:
 The following Brain 2.0 modules are the shared canonical character constitution, behavior, world and safety rules used by Dominic's autonomous life engine. Apply them alongside the Chat-specific protocol above. If an older Chat-only personality sentence conflicts with an explicit Brain 2.0 canon fact, the verified current relationship state below, or the authoritative overrides that follow, prefer the verified fact and authoritative override. Do not treat this as permission to invent memories or events.
@@ -1327,6 +1345,12 @@ Reality and privacy rules:
     }
 
 
+    // Extract a contextual follow-up candidate from this SAME completion.
+    // It is delivered later by deterministic rules; no second AI request is made.
+    const followupExtraction = extractProactiveFollowup(rawReply);
+    rawReply = followupExtraction.cleanReply;
+    const proactiveFollowup = followupExtraction.candidate;
+
     // Extract a complementary spoken thought from this SAME completion.
     // No additional LLM request is made; the existing TTS character budget applies.
     const voiceNoteMatch = rawReply.match(/<VOICE_NOTE>([\s\S]*?)<\/VOICE_NOTE>/i);
@@ -1530,6 +1554,30 @@ Reality and privacy rules:
         .eq("client_send_id",clientSendId)
         .eq("status","processing");
       if (receiptError) console.error("Could not finalize chat receipt:",receiptError);
+    }
+
+    // Save an optional follow-up drafted inside the primary Chat completion.
+    // This creates no second AI request; delivery is handled by the deterministic
+    // proactive handler only if Alloah has not continued the conversation.
+    if (proactiveFollowup) {
+      try {
+        const { error: followupError } = await supabase.from("proactive_events").insert({
+          user_id: user.id,
+          event_type: "chat_followup",
+          status: "pending",
+          scheduled_for: nextProactiveDeliveryTime(new Date(Date.now() + proactiveFollowup.delayMinutes * 60_000)).toISOString(),
+          context: {
+            generated_by: "chat-same-completion",
+            message: proactiveFollowup.message,
+            reason: proactiveFollowup.reason,
+            conversation_id: conversation.id,
+            source_user_message_id: savedUserMessage.id,
+          },
+        });
+        if (followupError) throw followupError;
+      } catch (followupError) {
+        console.error("Could not save same-completion proactive follow-up:", followupError);
+      }
     }
 
     /*
