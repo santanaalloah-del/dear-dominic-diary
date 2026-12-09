@@ -90,17 +90,25 @@ describe("same-completion follow-up integration", () => {
     expect(chat.slice(start, end)).not.toContain("paidFetch(");
   });
 
-  test("delivers prepared follow-ups and spontaneous initiatives without send/skip gates", () => {
+  test("delivers prepared follow-ups through deterministic safety checks without a paid classifier", () => {
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).toContain("/functions/v1/proactive-brain");
-    expect(brain).not.toContain("prepared_followup_deferred_during_quiet_hours");
-    expect(brain).not.toContain("prepared_followup_waiting_for_proactive_cooldown");
+    expect(brain).toContain("prepared_followup_deferred_during_quiet_hours");
+    expect(brain).toContain("prepared_followup_waiting_for_proactive_cooldown");
+    expect(brain).toContain("chat_continued_after_followup_was_prepared");
+    expect(brain).toContain("prepared_followup_deferred_after_recent_chat");
     expect(dispatcher).toContain("x-push-dispatch-secret");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(brain).toContain("only_prepared_followups");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
     expect(brain).toContain('event.context?.generated_by === "proactive-scheduler"');
     expect(brain).toContain("genericInitiativeFallback(String(event.id))");
+    const deliveryStart = brain.indexOf("async function deliverPreparedChatFollowup");
+    const deliveryEnd = brain.indexOf("Deno.serve(async (req) => {", deliveryStart);
+    const delivery = brain.slice(deliveryStart, deliveryEnd);
+    expect(delivery).not.toContain("callGemini(");
+    expect(delivery).not.toContain("reserve_ai_budget");
+    expect(delivery).toContain("nextProactiveDeliveryTime(now)");
     expect(dispatcher).not.toContain("openrouter.ai");
   });
 });
