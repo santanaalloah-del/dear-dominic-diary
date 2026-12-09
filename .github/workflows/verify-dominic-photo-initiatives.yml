@@ -8,6 +8,8 @@ on:
       - feat/phase3-lived-continuity-bridge-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-photo-engine-readability-20261209
   pull_request:
     branches:
       - main
