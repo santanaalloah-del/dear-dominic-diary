@@ -8,13 +8,14 @@ export function extractProactiveFollowup(reply: string): {
   cleanReply: string;
   candidate: ProactiveFollowupCandidate | null;
 } {
-  const pattern = /<PROACTIVE_FOLLOWUP>([\s\S]*?)<\/PROACTIVE_FOLLOWUP>/i;
-  const match = reply.match(pattern);
-  if (!match) return { cleanReply: reply.trim(), candidate: null };
+  const pattern = /<PROACTIVE_FOLLOWUP>([\s\S]*?)<\/PROACTIVE_FOLLOWUP>/gi;
+  const matches = [...reply.matchAll(pattern)];
+  if (!matches.length) return { cleanReply: reply.trim(), candidate: null };
 
+  // Remove every private marker, but accept at most the first candidate.
   const cleanReply = reply.replace(pattern, "").trim();
   try {
-    const parsed = JSON.parse(match[1]) as Record<string, unknown>;
+    const parsed = JSON.parse(matches[0][1]) as Record<string, unknown>;
     const message = typeof parsed.message === "string" ? parsed.message.trim() : "";
     const reason = typeof parsed.reason === "string" ? parsed.reason.trim() : "";
     const delay = typeof parsed.delay_minutes === "number" ? parsed.delay_minutes : 240;
