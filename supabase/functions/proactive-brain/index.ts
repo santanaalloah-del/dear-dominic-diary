@@ -780,6 +780,8 @@ Deno.serve(async (req) => {
         recentSentResult,
         profileResult,
         physicalGesturesResult,
+        musicLibraryResult,
+        livedEventsResult,
       ] = await Promise.all([
         supabase
           .from("messages")
@@ -838,6 +840,25 @@ Deno.serve(async (req) => {
           .in("kind", ["letter", "keepsake"])
           .order("created_at", { ascending: false })
           .limit(12),
+
+        // Read-only continuity context: saved songs and lived events are
+        // already persisted world facts. These reads do not invoke an AI model.
+        supabase
+          .from("diario_items")
+          .select("title,body,created_at,owner,data")
+          .eq("user_id", userId)
+          .eq("kind", "song")
+          .eq("status", "active")
+          .in("owner", ["dominic", "shared"])
+          .order("created_at", { ascending: false })
+          .limit(8),
+
+        supabase
+          .from("lived_events")
+          .select("occurred_at,summary")
+          .eq("user_id", userId)
+          .order("occurred_at", { ascending: false })
+          .limit(8),
       ]);
 
       if (messagesResult.error) {
@@ -854,6 +875,8 @@ Deno.serve(async (req) => {
       if (physicalGesturesResult.error) {
         throw physicalGesturesResult.error;
       }
+      if (musicLibraryResult.error) throw musicLibraryResult.error;
+      if (livedEventsResult.error) throw livedEventsResult.error;
 
       const history = [
         ...(messagesResult.data ?? []),
@@ -864,6 +887,17 @@ Deno.serve(async (req) => {
 
       const profile =
         profileResult.data;
+      const recentDominicMusic = (musicLibraryResult.data ?? []).slice(0, 8).map((item: any) => ({
+        title: item.title,
+        artist: typeof item.data?.artist === "string" ? item.data.artist : null,
+        note: item.body ?? null,
+        saved_at: item.created_at,
+        favorite: item.data?.favorite === true,
+      }));
+      const recentLivedEvents = (livedEventsResult.data ?? []).slice(0, 8).map((item: any) => ({
+        occurred_at: item.occurred_at,
+        summary: typeof item.summary === "string" ? item.summary.slice(0, 500) : "",
+      })).filter((item: any) => item.summary);
       const recentPhysicalGestures = (physicalGesturesResult.data ?? [])
         .filter((item: any) => item.kind === "letter"
           ? item.owner === "dominic"
@@ -1088,11 +1122,25 @@ ${formatRecentProactive(
   recentSent,
 )}
 
+DOMINIC'S SAVED MUSIC
+
+These are songs actually saved in Dominic's Diary. They are part of his established musical taste,
+but do not imply he is listening to them right now or that Alloah has heard them.
+${JSON.stringify(recentDominicMusic, null, 2)}
+
+RECENT RECORDED LIFE EVENTS
+
+These are persisted events, not guesses about his current location or activity.
+You may naturally refer back to one when relevant, but never claim an old event is happening now.
+${JSON.stringify(recentLivedEvents, null, 2)}
+
 RECENT LETTERS AND GIFTS FROM DOMINIC
 
 ${JSON.stringify(recentPhysicalGestures, null, 2)}
 
 Do not repeat a recent gift, note, or letter. Choose a physical gesture only when it has a fresh, personal reason in the current context.
+Use saved music and recorded life events as optional continuity, not a checklist or a requirement to send.
+Do not invent studio sessions, rehearsals, friends, work shifts, or completed activities that are not in recorded context.
 
 Decide whether Dominic naturally initiates contact now.
 `.trim();
