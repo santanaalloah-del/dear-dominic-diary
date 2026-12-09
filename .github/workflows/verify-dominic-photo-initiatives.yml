@@ -9,6 +9,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-integrated-diary-photo-20261209
+      - feat/phase7-integrated-relational-continuity-20261209
   pull_request:
     branches:
       - main
@@ -17,6 +18,7 @@ on:
       - feat/phase2-world-home-foundation-20261209
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
+      - feat/phase5-integrated-diary-photo-20261209
   workflow_dispatch:
 
 jobs:
@@ -111,5 +113,9 @@ jobs:
         run: bun test tests/photo-engine-chatgpt-handoff.test.ts
       - name: Verify Photo Engine contrast across time themes
         run: bun test tests/photo-engine-contrast.test.ts
+      - name: Verify promise follow-through state and idempotency
+        run: bun test tests/pending-threads.test.ts
+      - name: Verify balanced relationship threads and repair boundaries
+        run: bun test tests/relationship-threads.test.ts
       - name: Build
         run: bun run build
