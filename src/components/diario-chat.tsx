@@ -786,7 +786,6 @@ onOpen: (
     | "letters"
     | "music"
     | "dates"
-    | "photo-engine"
     | "gallery"
     | "memories"
     | "wardrobe"
@@ -4936,14 +4935,70 @@ const inviteToListenTogether = () => {
   );
 };
 
-  const openAlloahPhotoEngine = () => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(
-        "diario-photo-engine-draft-v1",
-        JSON.stringify({ mode: "request", subjectType: "me", sourceContext: "chat" }),
-      );
+  const copyDominicPhotoContext = async () => {
+    const recentConversation = messages
+      .slice(-14)
+      .map((message) => {
+        const speaker = message.role === "user" ? preferredName || "Alloah" : "Dominic";
+        return `${speaker}: ${message.content}`;
+      })
+      .filter((line) => line.trim().length > 0)
+      .join("\\n");
+
+    const currentState = dominicState
+      ? [
+          `Activity: ${dominicState.activity || "not recorded"}`,
+          `In-app location: ${dominicState.location || "not recorded"}`,
+          `Mood: ${dominicState.mood || "not recorded"}`,
+          `Energy: ${dominicState.energy || "not recorded"}`,
+          dominicState.detail ? `Current detail: ${dominicState.detail}` : null,
+          dominicWearingLabel ? `Clothing: ${dominicWearingLabel}` : null,
+        ].filter(Boolean).join("\\n")
+      : "No current in-app state is available. Do not invent a specific activity or location.";
+
+    const prompt = [
+      "Create a photorealistic, natural personal photo of Dominic for the Dear Dominic Diary world.",
+      "",
+      "IDENTITY AND REFERENCES",
+      "- I will attach Dominic's saved identity reference photos separately. Treat those images as the primary and authoritative source for his face, hair, skin, body proportions and recognizable identity.",
+      "- Keep him recognizably the same person. Do not beautify, average, redesign or replace his face.",
+      "- Do not include Alloah or any other person unless the latest request explicitly asks for them.",
+      "- If a detail is not present in the references or context below, do not fabricate a specific permanent trait.",
+      "",
+      "CURRENT APP CONTEXT (fictional in-app continuity; not real-world location tracking)",
+      `App time: ${time.timeLabel || "not available"}; time mood: ${time.mood || "not available"}.`,
+      currentState,
+      dominicProfile?.bio ? `Saved profile notes: ${dominicProfile.bio}` : "No additional saved profile notes.",
+      "",
+      "RECENT CONVERSATION — use this to understand the intended moment, not as text to render:",
+      recentConversation || "No recent conversation context is available.",
+      "",
+      "PHOTO DIRECTION",
+      "- Make the result feel like an authentic everyday phone photograph, with believable framing, ordinary lighting, natural skin texture and small imperfections.",
+      "- Respect the current state and conversation. Do not turn an idea or plan into an event that has already happened.",
+      "- Do not add captions, text, watermarks, timestamps, borders or UI overlays.",
+      "- Keep the scene coherent with the supplied reference images. Ask me only if an essential visual choice is genuinely missing.",
+    ].join("\\n");
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(prompt);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = prompt;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard access unavailable");
+      }
+      setVoiceNotice("Dominic's photo context copied. Paste it into ChatGPT and attach his identity reference photos.");
+    } catch (error) {
+      console.error("Could not copy Dominic photo context:", error);
+      setVoiceNotice("I couldn't access the clipboard. Please allow clipboard access and try again.");
     }
-    onOpen("photo-engine");
   };
 
   const alloahProfile =
@@ -5801,7 +5856,7 @@ const inviteToListenTogether = () => {
   onSearch={() =>
     setSearchOpen(true)
   }
-  onPhotoMe={openAlloahPhotoEngine}
+  onPhotoContext={copyDominicPhotoContext}
 />
               </Sheet>
 <Button
@@ -7004,7 +7059,7 @@ function ChatActionsSheet({
   onLetter,
   onDate,
   onSearch,
-  onPhotoMe,
+  onPhotoContext,
 }: {
   onPhotos: () => void;
   onCamera: () => void;
@@ -7013,7 +7068,7 @@ function ChatActionsSheet({
   onLetter: () => void;
   onDate: () => void;
   onSearch: () => void;
-  onPhotoMe: () => void;
+  onPhotoContext: () => void;
 }) {
 const actions = [
   {
@@ -7053,10 +7108,10 @@ const actions = [
     action: onDate,
   },
   {
-    label: "Photo · Me",
-    note: "create an Alloah-only image",
+    label: "Photo context · Dominic",
+    note: "copy a prompt for ChatGPT image generation",
     icon: <Image />,
-    action: onPhotoMe,
+    action: onPhotoContext,
   },
   {
     label: "Search",
