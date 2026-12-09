@@ -1,5 +1,6 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
 import { shouldInterpretDominicActions } from "@/lib/dominic-action-prefilter";
+import { appendDominicDiaryEntry } from "@/lib/dominic-diary";
 import { syncDateFromConversation } from "@/lib/date-chat-continuity";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chatCalendarDayKey, chatDayHeading } from "@/lib/chat-day-heading";
@@ -113,6 +114,7 @@ import dominic from "@/assets/dominic-candid.jpg";
 type DominicActionType =
   | "create_date"
   | "create_letter"
+  | "create_diary_entry"
   | "give_gift"
   | "create_memory"
   | "create_place"
@@ -151,6 +153,11 @@ type DominicWorldAction =
       presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
 
       deliveryLocation?: string;
+    }
+  | {
+      type: "create_diary_entry";
+      title: string;
+      body: string;
     }
   | {
       type: "give_gift";
@@ -490,6 +497,10 @@ function dominicActionLabel(
     "create_letter"
   ) {
     return "Dominic left a Letter";
+  }
+
+  if (type === "create_diary_entry") {
+    return "Dominic wrote in his Diary";
   }
 
   if (type === "give_gift") {
@@ -2481,6 +2492,11 @@ async function applyDominicAction(
         presentation: action.presentation,
         deliveryLocation: action.deliveryLocation,
       });
+  } else if (action.type === "create_diary_entry") {
+    created = await appendDominicDiaryEntry({
+      userId: session.user.id,
+      body: action.body,
+    });
   } else if (action.type === "give_gift") {
     created = await createKeepsake({
       userId: session.user.id,
