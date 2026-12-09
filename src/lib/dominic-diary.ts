@@ -29,9 +29,7 @@ export async function appendDominicDiaryEntry({
     typeof todayPage?.data?.entry_count === "number" &&
     Number.isFinite(todayPage.data.entry_count)
       ? Math.max(1, Math.floor(todayPage.data.entry_count))
-      : todayPage
-        ? 1
-        : 0;
+      : 0;
 
   const bodyWithEntry = appendDiaryPageBody(todayPage?.body, cleanBody);
   if (bodyWithEntry === (todayPage?.body ?? "").trim() && todayPage) {
