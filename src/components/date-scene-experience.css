@@ -31,3 +31,9 @@
 .date-scene-memory small { display: inline-flex; align-items: center; gap: 4px; color: var(--visual-muted, #81736a); font-size: 10px; }
 .date-scene-error { margin: 0; color: #a0443d; font-size: 12px; }
 @media (max-width: 560px) { .date-scene-experience { padding: 15px; border-radius: 18px; } .date-scene-options { grid-template-columns: 1fr; } }
+
+.date-scene-progress { display: grid; gap: 8px; }
+.date-scene-progress-copy { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--visual-muted, #81736a); font-size: 11px; }
+.date-scene-progress-copy strong { color: var(--visual-accent, #80624e); font-variant-numeric: tabular-nums; }
+.date-scene-progress-track { height: 5px; overflow: hidden; border-radius: 999px; background: rgba(105,84,70,.12); }
+.date-scene-progress-track span { display: block; height: 100%; border-radius: inherit; background: var(--visual-accent, #98745d); transition: width .25s ease; }
