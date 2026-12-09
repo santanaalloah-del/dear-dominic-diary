@@ -809,7 +809,7 @@ export async function recordDateSceneMoment({
       await markWorldPlaceVisited({
         userId,
         worldPlaceId,
-        title: worldPlace?.name ?? cleanString(current.data?.place) || current.title || "A place in our city",
+        title: worldPlace?.name ?? (cleanString(current.data?.place) || current.title || "A place in our city"),
         neighborhood:
           cleanString(current.data?.world_neighborhood) ||
           (worldPlace ? getWorldDistrict(worldPlace.districtId).name : undefined),
