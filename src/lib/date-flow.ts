@@ -750,27 +750,32 @@ export async function recordDateSceneMoment({
   userId,
   dateId,
   optionId,
-  title,
   note,
 }: {
   userId: string;
   dateId: string;
   optionId: string;
-  title: string;
   note?: string;
 }): Promise<DiarioItem> {
   const current = await getDateItem({ userId, dateId });
-  if (getDateFlowState(current) !== "live") {
+  if (getDateFlowState(current) !== "live" || current.status !== "active") {
     throw new Error("Only an active Date can receive a new scene moment.");
   }
 
-  const existing = Array.isArray(current.data?.scene_moments)
-    ? current.data.scene_moments.filter((entry: unknown) => Boolean(entry) && typeof entry === "object")
-    : [];
+  const { getDateSceneOptions, readDateSceneMoments } = await import("@/lib/date-scene");
+  const worldPlaceId = typeof current.data?.world_place_id === "string" ? current.data.world_place_id : null;
+  const option = getDateSceneOptions(worldPlaceId).find((entry) => entry.id === cleanString(optionId));
+  if (!option) throw new Error("That activity is not part of this Date.");
+
+  const existing = readDateSceneMoments(current.data?.scene_moments);
+  if (existing.some((moment) => moment.optionId === option.id)) {
+    throw new Error("That activity has already been saved.");
+  }
+
   const moment = {
     id: crypto.randomUUID(),
-    optionId: cleanString(optionId),
-    title: cleanString(title).slice(0, 120),
+    optionId: option.id,
+    title: option.title,
     note: cleanString(note).slice(0, 500) || null,
     happenedAt: new Date().toISOString(),
   };
@@ -786,11 +791,15 @@ export async function recordDateSceneMoment({
     .eq("user_id", userId)
     .eq("id", dateId)
     .eq("kind", "date")
-    .select("*")
-    .single();
+    .eq("status", "active")
+    .eq("updated_at", current.updated_at)
+    .select("*");
 
   if (error) throw error;
-  return data as DiarioItem;
+  if (!data || data.length !== 1) {
+    throw new Error("This Date changed while saving. Refresh and try again.");
+  }
+  return data[0] as DiarioItem;
 }
 
 export async function finishDate({
