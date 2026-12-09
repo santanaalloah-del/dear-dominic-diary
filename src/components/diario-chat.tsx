@@ -5,7 +5,6 @@ import { syncDateFromConversation } from "@/lib/date-chat-continuity";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chatCalendarDayKey, chatDayHeading } from "@/lib/chat-day-heading";
 import { firstVisibleChatTimestamp } from "@/lib/chat-visible-day";
-import { SpontaneousPhotoOpportunity, SpontaneousPhotoPreferencesPanel } from "@/components/spontaneous-photo-opportunity";
 import { DateModeChatBridge } from "@/components/date-mode-chat-bridge";
 import "@/components/date-mode-chat-context.css";
 import "@/components/diario-chat-world.css";
@@ -56,6 +55,7 @@ import { usePrivateDiario } from "@/components/private-diario";
 import { ConnectedObjectDetailScreen } from "@/components/connected-object-detail-screen";
 import {
   applyDominicWorldStateAction,
+  getCurrentDominicState,
   loadDominicState,
   resolveDominicPresence,
   type DominicPresence,
@@ -799,7 +799,6 @@ onOpen: (
     | "letters"
     | "music"
     | "dates"
-    | "photo-engine"
     | "gallery"
     | "memories"
     | "wardrobe"
@@ -1086,6 +1085,7 @@ const photoInputRef =
 
   const [searchOpen, setSearchOpen] =
     useState(false);
+  const [chatActionsOpen, setChatActionsOpen] = useState(false);
 
   const [searchTerm, setSearchTerm] =
     useState("");
@@ -1240,8 +1240,10 @@ useEffect(() => {
   const refreshDominicState =
     async () => {
       try {
+        // Advance Dominic from the persisted state when its planned transition
+        // is due. This is deterministic local state work, not an AI generation call.
         const state =
-          await loadDominicState(
+          await getCurrentDominicState(
             session.user.id
           );
 
@@ -1380,7 +1382,7 @@ useEffect(() => {
   const timer =
     window.setInterval(
       refreshDominicState,
-      60_000
+      5 * 60_000
     );
 
   return () => {
@@ -4955,59 +4957,113 @@ const inviteToListenTogether = () => {
   );
 };
 
-  const openPhotoEngine = (
-  draft: {
-    mode?: "request" | "surprise" | "chat_context" | "chat_photo" | "memory" | "daily_life" | "spontaneous" | "adjust";
-    subjectType?: "me" | "dominic" | "both";
-    scene?: string;
-    mood?: string;
-    conversationSummary?: string;
-    photoStyle?: "natural_iphone" | "candid" | "mirror" | "selfie";
-    sourceContext?: "chat";
-    spontaneousIdeaId?: string;
-  }
-) => {
-  // Every photo request launched from Chat inherits the current conversation,
-  // not only the dedicated "photo from conversation" action. An explicitly
-  // supplied summary (for example a saved spontaneous idea) remains preferred.
-  const currentConversation = messages
-    .slice(-12)
-    .map((message) =>
-      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
-    )
-    .filter((line) => line.trim().length > 0)
-    .join("\n");
-  const conversationSummary =
-    draft.conversationSummary?.trim() || currentConversation;
-  const photoDraft = conversationSummary
-    ? { ...draft, conversationSummary }
-    : draft;
+  const copyPhotoContextForChatGPT = async () => {
+    const recentConversation = messages
+      .slice(-20)
+      .map((message) => {
+        const speaker = message.role === "user"
+          ? preferredName || "Alloah"
+          : "Dominic";
+        return `${speaker}: ${message.content}`;
+      })
+      .filter((line) => line.trim().length > 0)
+      .join("\n");
 
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      "diario-photo-engine-draft-v1",
-      JSON.stringify(photoDraft)
-    );
-  }
+    const currentState = dominicState
+      ? [
+          `Activity: ${dominicState.activity || "not recorded"}`,
+          `In-app location: ${dominicState.location || "not recorded"}`,
+          `Mood: ${dominicState.mood || "not recorded"}`,
+          `Energy: ${dominicState.energy || "not recorded"}`,
+          dominicState.detail ? `Current detail: ${dominicState.detail}` : null,
+          dominicWearingLabel ? `Clothing: ${dominicWearingLabel}` : null,
+        ].filter(Boolean).join("\n")
+      : "No current in-app state is available. Do not invent a specific activity or location.";
 
-  onOpen("photo-engine");
-};
+    const sceneCommitments = nearbyCommitments
+      .slice(0, 8)
+      .map((item) => [
+        item.kind,
+        item.title,
+        item.plannedFor ? `planned for ${item.plannedFor}` : null,
+        item.note,
+      ].filter(Boolean).join(" — "))
+      .filter(Boolean);
 
-const recentConversationForPhoto = () =>
-  messages
-    .slice(-12)
-    .map((message) =>
-      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
-    )
-    .filter((line) => line.trim().length > 0)
-    .join("\n");
-  
-  const dominicProfile =
-    chatProfiles?.dominic ??
-    null;
+    const prompt = [
+      "Help me create a photo for my Dear Dominic Diary world. I will describe the exact image I want after this context, or ask you to choose a believable image from the current scene.",
+      "",
+      "HOW TO USE THIS CONTEXT",
+      "- Treat the app details as fictional story continuity, not real-world location tracking.",
+      "- The latest request I write after this context controls the subject, composition, style and purpose of the image.",
+      "- The image may be of Dominic, Alloah, both of them, an object, a place, a date scene, a keepsake, or another subject I explicitly request.",
+      "- Do not force Dominic or any person into the image if my request is about an object, place or environment.",
+      "- Do not turn a plan or future commitment into an event that has already happened.",
+      "",
+      "IDENTITY AND VISUAL REFERENCES — IMPORTANT",
+      "- The app's private image storage is NOT automatically attached to this ChatGPT conversation. I must attach the actual reference image files here before generation.",
+      "- To get them, open References > Identity in the app, select Alloah or Dominic, and use the Download face reference button. The enlarged reference viewer also offers Download for ChatGPT for any additional angle I choose.",
+      "- Download Alloah's and Dominic's identity references separately, then attach both image files to this ChatGPT message when both people appear. Do not rely only on a couple photo.",
+      "- The app's download action is user-controlled; it does not send the photos to ChatGPT or any image provider automatically.",
+      "- Prefer one clear, well-lit face reference per person, ideally front-facing or three-quarter view. A second angle is helpful when available; more references are not automatically better.",
+      "- Treat each person's primary identity reference as the source of truth for facial structure, eyes, nose, mouth, skin tone, hairline and recognizable identity. Never blend the two faces or transfer traits between them.",
+      "- Current-look references are secondary and temporary: use them for the selected hairstyle, makeup, clothing, accessories or nails only when relevant. They must not override the person's facial identity.",
+      "- Scene, pose, mood and style references guide composition only; they must not change either person's face.",
+      "- Preserve natural facial proportions and recognizable details. Do not beautify, average, redesign, age-shift or replace either identity.",
+      "- If a person has no attached identity reference, do not invent precise permanent facial traits. Ask me for that person's reference if exact likeness is essential.",
+      "- Before generating a scene with both people, check that both identity references are attached in this chat. If one is missing, do not silently guess that face.",
+      "",
+      "CURRENT APP CONTEXT (fictional in-app continuity)",
+      `App time: ${time.timeLabel || "not available"}; time mood: ${time.mood || "not available"}.`,
+      currentState,
+      dominicProfile?.bio ? `Dominic profile notes: ${dominicProfile.bio}` : null,
+      alloahProfile?.bio ? `Alloah profile notes: ${alloahProfile.bio}` : null,
+      sceneCommitments.length
+        ? `Relevant saved/planned dates and world items:\n${sceneCommitments.join("\n")}`
+        : "No relevant saved/planned date details are currently available.",
+      "",
+      "RECENT CONVERSATION — understand what is happening; do not print this text into the image:",
+      recentConversation || "No recent conversation context is available.",
+      "",
+      "PHOTO QUALITY",
+      "- Make photographs feel like believable personal-camera images unless I request another visual style.",
+      "- Preserve continuity with the supplied identity references and the current scene.",
+      "- Do not add captions, text, watermarks, timestamps, borders or UI overlays unless I explicitly request them.",
+      "- If I ask for an image to be saved in the Gallery, compose the image itself; do not simulate a Gallery interface or claim it was saved automatically.",
+      "- Ask only if an essential detail is genuinely missing; otherwise use creative judgment and follow my exact request.",
+      "",
+      "MY PHOTO REQUEST:",
+      "[I will write the exact image I want here.]",
+    ].filter((value) => value !== null).join("\n");
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(prompt);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = prompt;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard access unavailable");
+      }
+      setVoiceNotice("Photo context copied. Paste it into ChatGPT, add your exact photo request, and attach any identity references you want used.");
+      setChatActionsOpen(false);
+    } catch (error) {
+      console.error("Could not copy photo context:", error);
+      setVoiceNotice("I couldn't access the clipboard. Please allow clipboard access and try again.");
+    }
+  };
 
   const alloahProfile =
     chatProfiles?.alloah ??
+    null;
+
+  const dominicProfile =
+    chatProfiles?.dominic ??
     null;
 
   const dominicAvatar =
@@ -5235,8 +5291,6 @@ const recentConversationForPhoto = () =>
             <ChatAppearanceSheet
               preferences={preferences}
               onChange={setPreferences}
-              userId={session.user.id}
-              onOpenPhoto={openPhotoEngine}
             />
           </Sheet>
 
@@ -5739,12 +5793,6 @@ const recentConversationForPhoto = () =>
               </Fragment>
             ))
           )}
-          <SpontaneousPhotoOpportunity
-            userId={session.user.id}
-            dominicState={dominicState}
-            conversationSummary={recentConversationForPhoto()}
-            onOpenPhoto={openPhotoEngine}
-          />
           {sending && (
             <Message from="assistant" className="diario-message messenger-message typing-message">
               <MessageContent className="diario-message-content messenger-bubble">
@@ -5837,7 +5885,7 @@ const recentConversationForPhoto = () =>
 />
           <PromptInputFooter>
             <PromptInputTools>
-              <Sheet>
+              <Sheet open={chatActionsOpen} onOpenChange={setChatActionsOpen}>
                 <SheetTrigger asChild>
                   <Button type="button" size="icon" variant="ghost" aria-label="Open chat actions" className="composer-plus">
                     <Plus />
@@ -5865,37 +5913,7 @@ const recentConversationForPhoto = () =>
   onSearch={() =>
     setSearchOpen(true)
   }
-  onPhotoDominic={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "dominic",
-  })
-}
-onPhotoMe={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "me",
-  })
-}
-onPhotoUs={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "both",
-  })
-}
-onPhotoSurprise={() =>
-  openPhotoEngine({
-    mode: "surprise",
-    subjectType: "both",
-  })
-}
-onPhotoFromConversation={() =>
-  openPhotoEngine({
-    mode: "chat_context",
-    subjectType: "both",
-    conversationSummary: recentConversationForPhoto(),
-  })
-}
+  onPhotoContext={copyPhotoContextForChatGPT}
 />
               </Sheet>
 <Button
@@ -6360,7 +6378,6 @@ function ChatProfileSheet({
         | "letters"
         | "music"
         | "dates"
-        | "photo-engine"
         | "gallery"
         | "memories"
         | "wardrobe"
@@ -7042,22 +7059,9 @@ function ChatProfileSheet({
 function ChatAppearanceSheet({
   preferences,
   onChange,
-  userId,
-  onOpenPhoto,
 }: {
   preferences: ChatPreferences;
   onChange: (value: ChatPreferences) => void;
-  userId: string;
-  onOpenPhoto: (draft: {
-    mode?: "request";
-    subjectType?: "dominic" | "both";
-    scene?: string;
-    mood?: string;
-    photoStyle?: "natural_iphone" | "candid" | "mirror" | "selfie";
-    sourceContext?: "chat";
-    spontaneousIdeaId?: string;
-    conversationSummary?: string;
-  }) => void;
 }) {
   function patch(next: Partial<ChatPreferences>) {
     onChange({ ...preferences, ...next });
@@ -7100,10 +7104,6 @@ function ChatAppearanceSheet({
         <label><span><strong>Show timestamps</strong><small>time + read state</small></span><Switch checked={preferences.showTimestamps} onCheckedChange={(checked) => patch({ showTimestamps: checked })} /></label>
         <label><span><strong>Show Dominic's avatar</strong><small>beside his messages</small></span><Switch checked={preferences.showDominicAvatar} onCheckedChange={(checked) => patch({ showDominicAvatar: checked })} /></label>
       </section>
-      <section className="settings-section">
-        <div className="settings-row-title"><strong>Dominic's photo ideas</strong><small>private preferences and saved ideas</small></div>
-        <SpontaneousPhotoPreferencesPanel userId={userId} onOpenPhoto={onOpenPhoto} />
-      </section>
     </SheetContent>
   );
 }
@@ -7116,11 +7116,7 @@ function ChatActionsSheet({
   onLetter,
   onDate,
   onSearch,
-  onPhotoDominic,
-  onPhotoMe,
-  onPhotoUs,
-  onPhotoSurprise,
-  onPhotoFromConversation,
+  onPhotoContext,
 }: {
   onPhotos: () => void;
   onCamera: () => void;
@@ -7129,11 +7125,7 @@ function ChatActionsSheet({
   onLetter: () => void;
   onDate: () => void;
   onSearch: () => void;
-  onPhotoDominic: () => void;
-onPhotoMe: () => void;
-onPhotoUs: () => void;
-onPhotoSurprise: () => void;
-onPhotoFromConversation: () => void;
+  onPhotoContext: () => void;
 }) {
 const actions = [
   {
@@ -7172,36 +7164,12 @@ const actions = [
     icon: <Heart />,
     action: onDate,
   },
-{
-  label: "Photo · From conversation",
-  note: "uses what you were just talking about",
-  icon: <MessageCircle />,
-  action: onPhotoFromConversation,
-},
-{
-  label: "Photo · Dominic",
-  note: "ask him for a photo",
-  icon: <Camera />,
-  action: onPhotoDominic,
-},
-{
-  label: "Photo · Me",
-  note: "generate Alloah",
-  icon: <Image />,
-  action: onPhotoMe,
-},
-{
-  label: "Photo · Us",
-  note: "a shared moment",
-  icon: <Heart />,
-  action: onPhotoUs,
-},
-{
-  label: "Photo · Surprise",
-  note: "let the moment choose itself",
-  icon: <Sparkles />,
-  action: onPhotoSurprise,
-},
+  {
+    label: "Prepare photo for ChatGPT",
+    note: "bring this chat and scene context here",
+    icon: <Image />,
+    action: onPhotoContext,
+  },
   {
     label: "Search",
     note:
