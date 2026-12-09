@@ -1,10 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "bun install",
-  "crons": [
-    {
-      "path": "/api/dominic-photo-ideas",
-      "schedule": "0 14 * * *"
-    }
-  ]
+  "installCommand": "bun install"
 }
