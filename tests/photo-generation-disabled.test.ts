@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 const api = readFileSync(new URL("../src/routes/api.photo-engine.ts", import.meta.url), "utf8");
+const photoIdeas = readFileSync(new URL("../src/routes/api.dominic-photo-ideas.ts", import.meta.url), "utf8");
+const vercel = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../supabase/functions/photo-background-worker/index.ts", import.meta.url), "utf8");
 const route = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
@@ -13,6 +15,14 @@ describe("photo generation retirement", () => {
     expect(api).not.toContain("OPENROUTER_API_KEY");
     expect(api).not.toContain("fetch(");
     expect(api).not.toContain("reserve_ai_budget");
+  });
+
+  test("legacy spontaneous photo idea endpoint is disabled and no longer scheduled", () => {
+    expect(photoIdeas).toContain("disabled: true");
+    expect(photoIdeas).toContain("status: 410");
+    expect(photoIdeas).not.toContain("upsert_spontaneous_photo_state");
+    expect(vercel).not.toContain("dominic-photo-ideas");
+    expect(vercel).not.toContain("\"crons\"");
   });
 
   test("Supabase photo worker cannot claim, generate, save or retry jobs", () => {
