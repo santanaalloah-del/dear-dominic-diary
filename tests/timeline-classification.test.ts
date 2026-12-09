@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import {
   getTimelineDisposition,
   getTimelineTimestamp,
+  isTimelineActionReceipt,
 } from "../src/lib/timeline-classification";
 
 describe("Timeline classification preserves what actually happened", () => {
@@ -75,5 +76,44 @@ describe("Timeline keeps saved records visible without rewriting their meaning",
     expect(source).toContain('"kept"');
     expect(source).toContain('disposition === "kept"');
     expect(source).toContain('timeZone:');
+  });
+});
+
+
+describe("Timeline keeps Chat action receipts attached to their real object", () => {
+  test("hides an agent-action receipt when its target Diary object is present", () => {
+    expect(isTimelineActionReceipt({
+      kind: "chat_media",
+      data: {
+        media_type: "agent_action",
+        target_item_id: "diary-page-123",
+      },
+    })).toBe(true);
+  });
+
+  test("does not hide ordinary Chat media or incomplete receipts", () => {
+    expect(isTimelineActionReceipt({
+      kind: "chat_media",
+      data: { media_type: "voice" },
+    })).toBe(false);
+    expect(isTimelineActionReceipt({
+      kind: "chat_media",
+      data: { media_type: "agent_action" },
+    })).toBe(false);
+    expect(isTimelineActionReceipt({
+      kind: "diary",
+      data: { media_type: "agent_action", target_item_id: "diary-page-123" },
+    })).toBe(false);
+  });
+
+  test("filters action receipts before hydration and Date moment collection", () => {
+    const source = readFileSync(
+      new URL("../src/components/connected-timeline-screen.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(source).toContain("loaded.filter(");
+    expect(source).toContain("!isTimelineActionReceipt(item)");
+    expect(source).toContain("hydrateDiaryItems(\n              timelineItems");
+    expect(source).toContain("collectDateConnectedMoments(\n              timelineItems.filter(");
   });
 });
