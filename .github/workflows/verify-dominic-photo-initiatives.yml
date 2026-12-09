@@ -10,6 +10,7 @@ on:
       - main
       - maintenance/phase-1-foundation-final-20261207
       - feat/phase1-global-visual-foundation-20261208
+      - feat/phase2-world-home-foundation-20261209
   workflow_dispatch:
 
 jobs:
