@@ -47,6 +47,13 @@ export function WorldExperienceScreen({ onOpen }: { onOpen: (screen: Destination
     if (savedCatalogIds.has(place.id)) return;
     setBusyAction("save"); setError(null); setNotice(null);
     try {
+      const latestPlaces = await getPlaces(session.user.id);
+      const alreadySaved = latestPlaces.find((item) => item.data?.world?.catalogId === place.id);
+      if (alreadySaved) {
+        setSavedPlaces(latestPlaces.filter((item) => Boolean(item.data?.world?.catalogId)));
+        setNotice("This place is already in your Places collection.");
+        return;
+      }
       const saved = await createPlace({
         userId: session.user.id, title: place.name, neighborhood: district.name,
         placeType: place.category, placeStatus: "saved", note: place.description,
