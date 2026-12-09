@@ -54,7 +54,7 @@ describe("Dominic promise follow-through", () => {
     const source = read("../src/routes/api.dominic-actions.ts");
     expect(source).toContain('"create_pending_thread"');
     expect(source).toContain('"complete_pending_thread"');
-    expect(source).toContain("source_type: \"chat_action\"");
+    expect(source).toContain('source_type: "chat_action"');
     expect(source).toContain("source_id: sourceId");
     expect(source).toContain("pendingThreads.some");
     expect(source).toContain('status: "completed"');

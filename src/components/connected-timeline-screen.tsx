@@ -25,6 +25,11 @@ import {
 } from "@/lib/diario-world";
 
 import {
+  getTimelineDisposition,
+  getTimelineTimestamp,
+} from "@/lib/timeline-classification";
+
+import {
   collectDateConnectedMoments,
   type DateConnectedMoment,
 } from "@/lib/date-connected-moments";
@@ -44,7 +49,8 @@ import "./date-connected-moments.css";
 type TimelineView =
   | "all"
   | "lived"
-  | "planned";
+  | "planned"
+  | "kept";
 
 type TimelineEntry =
   | {
@@ -329,34 +335,24 @@ export function ConnectedTimelineScreen() {
               ({
                 item,
               }) => {
-                const planned =
-                  !item.event_at &&
-                  Boolean(
-                    item.planned_for
-                  );
+                const disposition =
+                  getTimelineDisposition(item);
 
-                if (
-                  view ===
-                  "planned"
-                ) {
-                  return planned;
+                if (!disposition) {
+                  return false;
                 }
 
                 if (
-                  view ===
-                  "lived" &&
-                  planned
+                  view !== "all" &&
+                  disposition !== view
                 ) {
                   return false;
                 }
 
                 if (
-                  item.kind ===
-                    "date" &&
-                  !planned &&
-                  dateIdsWithMoments.has(
-                    item.id
-                  )
+                  item.kind === "date" &&
+                  disposition === "lived" &&
+                  dateIdsWithMoments.has(item.id)
                 ) {
                   return false;
                 }
@@ -373,17 +369,15 @@ export function ConnectedTimelineScreen() {
                 key:
                   `object:${entry.item.id}`,
                 happenedAt:
-                  connectedMoment(
-                    entry.item
-                  ),
+                  getTimelineTimestamp(entry.item) ??
+                  connectedMoment(entry.item),
                 view:
                   entry,
               })
             );
 
         const momentEntries =
-          view ===
-          "planned"
+          view === "planned" || view === "kept"
             ? []
             : dateMoments.map(
                 (
@@ -451,7 +445,7 @@ export function ConnectedTimelineScreen() {
   }
 
   return (
-    <section className="connected-timeline-screen">
+    <section className="connected-timeline-screen visual-polished">
       <header className="connected-screen-intro">
         <small>
           THE CONTINUOUS STORY
@@ -462,10 +456,7 @@ export function ConnectedTimelineScreen() {
         </h1>
 
         <p>
-          Original objects stay
-          original. A Date can unfold
-          here as real moments read
-          from that same Date record.
+          Real moments, upcoming plans and saved pieces of our world stay distinct here. A Date unfolds as moments read from that same Date record.
         </p>
       </header>
 
@@ -478,6 +469,7 @@ export function ConnectedTimelineScreen() {
             "all",
             "lived",
             "planned",
+            "kept",
           ] as TimelineView[]
         ).map(
           (

@@ -13,6 +13,12 @@ type ActionType =
   | "create_date"
   | "propose_date"
   | "create_letter"
+  | "create_diary_entry"
+  | "create_pending_thread"
+  | "complete_pending_thread"
+  | "create_relationship_thread"
+  | "develop_relationship_thread"
+  | "resolve_relationship_thread"
   | "give_gift"
   | "create_memory"
   | "create_place"
@@ -42,6 +48,48 @@ type DominicWorldAction =
       body: string;
       presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
       deliveryLocation?: string;
+    }
+  | {
+      type: "create_diary_entry";
+      title: string;
+      body: string;
+    }
+  | {
+      type: "create_pending_thread";
+      title: string;
+      body: string;
+      threadType: "promise" | "plan" | "intention" | "relational" | "unresolved_thought" | "want" | "other";
+      relevantAfter?: string;
+      priority: number;
+    }
+  | {
+      type: "complete_pending_thread";
+      pendingThreadId: string;
+      completionNote?: string;
+    }
+  | {
+      type: "create_relationship_thread";
+      title: string;
+      threadType: "conflict" | "disagreement" | "misunderstanding" | "boundary" | "repair" | "trust" | "closeness" | "distance" | "shared_decision" | "ongoing_conversation" | "other";
+      dominicPosition: string;
+      alloahPosition: string;
+      sharedUnderstanding?: string;
+      unresolvedPoints: string[];
+    }
+  | {
+      type: "develop_relationship_thread";
+      relationshipThreadId: string;
+      dominicPosition?: string;
+      alloahPosition?: string;
+      sharedUnderstanding?: string;
+      unresolvedPoints?: string[];
+      threadStatus?: "active" | "paused" | "partially_repaired";
+    }
+  | {
+      type: "resolve_relationship_thread";
+      relationshipThreadId: string;
+      resolutionStatus: "resolved" | "accepted_disagreement" | "lingering_effect";
+      resolutionNote?: string;
     }
   | {
       type: "give_gift";
@@ -146,6 +194,20 @@ const ACTION_ITEM_SCHEMA = {
     "keepsakeLocation",
     "origin",
     "room",
+    "threadType",
+    "pendingThreadId",
+    "relevantAfter",
+    "priority",
+    "completionNote",
+    "relationshipThreadId",
+    "relationshipThreadType",
+    "dominicPosition",
+    "alloahPosition",
+    "sharedUnderstanding",
+    "unresolvedPoints",
+    "threadStatus",
+    "resolutionStatus",
+    "resolutionNote",
   ],
 
   properties: {
@@ -156,6 +218,12 @@ const ACTION_ITEM_SCHEMA = {
         "create_date",
         "propose_date",
         "create_letter",
+        "create_diary_entry",
+        "create_pending_thread",
+        "complete_pending_thread",
+        "create_relationship_thread",
+        "develop_relationship_thread",
+        "resolve_relationship_thread",
         "give_gift",
         "create_memory",
         "create_place",
@@ -258,6 +326,50 @@ body:
     },
     origin: nullableStringSchema,
     room: nullableStringSchema,
+    threadType: {
+      anyOf: [
+        { type: "string", enum: ["promise", "plan", "intention", "relational", "unresolved_thought", "want", "other"] },
+        { type: "null" },
+      ],
+    },
+    pendingThreadId: nullableStringSchema,
+    relevantAfter: nullableStringSchema,
+    priority: {
+      anyOf: [
+        { type: "integer", minimum: 0, maximum: 100 },
+        { type: "null" },
+      ],
+    },
+    completionNote: nullableStringSchema,
+    relationshipThreadId: nullableStringSchema,
+    relationshipThreadType: {
+      anyOf: [
+        { type: "string", enum: ["conflict", "disagreement", "misunderstanding", "boundary", "repair", "trust", "closeness", "distance", "shared_decision", "ongoing_conversation", "other"] },
+        { type: "null" },
+      ],
+    },
+    dominicPosition: nullableStringSchema,
+    alloahPosition: nullableStringSchema,
+    sharedUnderstanding: nullableStringSchema,
+    unresolvedPoints: {
+      anyOf: [
+        { type: "array", items: { type: "string" }, maxItems: 4 },
+        { type: "null" },
+      ],
+    },
+    threadStatus: {
+      anyOf: [
+        { type: "string", enum: ["active", "paused", "partially_repaired"] },
+        { type: "null" },
+      ],
+    },
+    resolutionStatus: {
+      anyOf: [
+        { type: "string", enum: ["resolved", "accepted_disagreement", "lingering_effect"] },
+        { type: "null" },
+      ],
+    },
+    resolutionNote: nullableStringSchema,
     activity: {
       anyOf: [
         {
@@ -590,6 +702,50 @@ if (
   };
 }
 
+if (type === "complete_pending_thread") {
+  const pendingThreadId = cleanString(raw.pendingThreadId);
+  if (!pendingThreadId) return null;
+  return {
+    type,
+    pendingThreadId,
+    completionNote: cleanString(raw.completionNote) ?? undefined,
+  };
+}
+
+if (type === "develop_relationship_thread") {
+  const relationshipThreadId = cleanString(raw.relationshipThreadId);
+  if (!relationshipThreadId) return null;
+  const threadStatus = cleanString(raw.threadStatus);
+  const allowedStatuses = ["active", "paused", "partially_repaired"];
+  const unresolvedPoints = Array.isArray(raw.unresolvedPoints)
+    ? raw.unresolvedPoints.filter((value): value is string => typeof value === "string" && value.trim()).map((value) => value.trim()).slice(0, 4)
+    : undefined;
+  return {
+    type,
+    relationshipThreadId,
+    dominicPosition: cleanString(raw.dominicPosition) ?? undefined,
+    alloahPosition: cleanString(raw.alloahPosition) ?? undefined,
+    sharedUnderstanding: cleanString(raw.sharedUnderstanding) ?? undefined,
+    unresolvedPoints,
+    threadStatus: threadStatus && allowedStatuses.includes(threadStatus)
+      ? threadStatus as "active" | "paused" | "partially_repaired"
+      : undefined,
+  };
+}
+
+if (type === "resolve_relationship_thread") {
+  const relationshipThreadId = cleanString(raw.relationshipThreadId);
+  const resolutionStatus = cleanString(raw.resolutionStatus);
+  const allowedStatuses = ["resolved", "accepted_disagreement", "lingering_effect"];
+  if (!relationshipThreadId || !resolutionStatus || !allowedStatuses.includes(resolutionStatus)) return null;
+  return {
+    type,
+    relationshipThreadId,
+    resolutionStatus: resolutionStatus as "resolved" | "accepted_disagreement" | "lingering_effect",
+    resolutionNote: cleanString(raw.resolutionNote) ?? undefined,
+  };
+}
+
 const title =
   cleanString(
     raw.title
@@ -597,6 +753,45 @@ const title =
 
 if (!title) {
   return null;
+}
+
+if (type === "create_relationship_thread") {
+  const threadType = cleanString(raw.relationshipThreadType);
+  const allowedTypes = ["conflict", "disagreement", "misunderstanding", "boundary", "repair", "trust", "closeness", "distance", "shared_decision", "ongoing_conversation", "other"];
+  const dominicPosition = cleanString(raw.dominicPosition);
+  const alloahPosition = cleanString(raw.alloahPosition);
+  const unresolvedPoints = Array.isArray(raw.unresolvedPoints)
+    ? raw.unresolvedPoints.filter((value): value is string => typeof value === "string" && value.trim()).map((value) => value.trim()).slice(0, 4)
+    : [];
+  if (!threadType || !allowedTypes.includes(threadType) || !dominicPosition || !alloahPosition || unresolvedPoints.length === 0) return null;
+  return {
+    type,
+    title,
+    threadType: threadType as "conflict" | "disagreement" | "misunderstanding" | "boundary" | "repair" | "trust" | "closeness" | "distance" | "shared_decision" | "ongoing_conversation" | "other",
+    dominicPosition,
+    alloahPosition,
+    sharedUnderstanding: cleanString(raw.sharedUnderstanding) ?? undefined,
+    unresolvedPoints,
+  };
+}
+
+if (type === "create_pending_thread") {
+  const body = cleanString(raw.body);
+  const threadType = cleanString(raw.threadType);
+  const allowedTypes = ["promise", "plan", "intention", "relational", "unresolved_thought", "want", "other"];
+  const relevantAfter = cleanString(raw.relevantAfter);
+  const priorityValue = typeof raw.priority === "number" && Number.isFinite(raw.priority)
+    ? Math.max(0, Math.min(100, Math.round(raw.priority)))
+    : 65;
+  if (!body || !threadType || !allowedTypes.includes(threadType)) return null;
+  return {
+    type,
+    title,
+    body,
+    threadType: threadType as "promise" | "plan" | "intention" | "relational" | "unresolved_thought" | "want" | "other",
+    relevantAfter: relevantAfter && validDate(relevantAfter) ? relevantAfter : undefined,
+    priority: priorityValue,
+  };
 }
   if (type === "propose_date") {
     return {
@@ -671,6 +866,16 @@ if (!title) {
         ? presentation as "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"
         : "envelope",
       deliveryLocation: cleanString(raw.deliveryLocation) ?? undefined,
+    };
+  }
+
+  if (type === "create_diary_entry") {
+    const body = cleanString(raw.body);
+    if (!body) return null;
+    return {
+      type,
+      title,
+      body,
     };
   }
 
@@ -878,13 +1083,399 @@ async function verifyUser(
   };
 }
 
+type PendingThreadRecord = {
+  id: string;
+  owner: string;
+  thread_type: string;
+  title: string;
+  details: Record<string, unknown>;
+  status: string;
+  priority: number;
+  relevant_after: string | null;
+  expires_at: string | null;
+};
+
+function serviceHeaders(serviceKey: string, extra: Record<string, string> = {}) {
+  return {
+    apikey: serviceKey,
+    Authorization: "Bearer " + serviceKey,
+    "Content-Type": "application/json",
+    ...extra,
+  };
+}
+
+async function loadPendingThreads(
+  supabaseUrl: string,
+  serviceKey: string,
+  userId: string,
+): Promise<PendingThreadRecord[]> {
+  const url = new URL("/rest/v1/pending_threads", supabaseUrl);
+  url.searchParams.set("select", "id,owner,thread_type,title,details,status,priority,relevant_after,expires_at");
+  url.searchParams.set("user_id", "eq." + userId);
+  url.searchParams.set("owner", "in.(dominic,shared)");
+  url.searchParams.set("status", "in.(forming,active,delayed,blocked,revived)");
+  url.searchParams.set("order", "priority.desc,updated_at.desc");
+  url.searchParams.set("limit", "10");
+  const response = await fetch(url, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    throw new Error("Could not load Dominic's pending commitments.");
+  }
+  const data = await response.json();
+  return Array.isArray(data) ? data as PendingThreadRecord[] : [];
+}
+
+async function stableSourceId(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function persistPendingThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  userMessage,
+  replies,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  userMessage: string;
+  replies: string[];
+  action: Extract<DominicWorldAction, { type: "create_pending_thread" }>;
+}): Promise<void> {
+  const sourceId = await stableSourceId(JSON.stringify({
+    userId,
+    userMessage,
+    replies,
+    threadType: action.threadType,
+    title: action.title,
+    body: action.body,
+  }));
+  const lookup = new URL("/rest/v1/pending_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id");
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("source_type", "eq.chat_action");
+  lookup.searchParams.set("source_id", "eq." + sourceId);
+  lookup.searchParams.set("limit", "1");
+  const existingResponse = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!existingResponse.ok) throw new Error("Could not check for an existing pending commitment.");
+  const existing = await existingResponse.json();
+  if (Array.isArray(existing) && existing.length > 0) return;
+
+  const insertResponse = await fetch(new URL("/rest/v1/pending_threads", supabaseUrl), {
+    method: "POST",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      user_id: userId,
+      owner: "dominic",
+      thread_type: action.threadType,
+      title: action.title,
+      details: {
+        summary: action.body,
+        commitment: action.body,
+        recorded_from: "chat_action",
+      },
+      status: action.threadType === "promise" ? "active" : "forming",
+      priority: action.priority,
+      source_type: "chat_action",
+      source_id: sourceId,
+      relevant_after: action.relevantAfter ?? null,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!insertResponse.ok) {
+    const detail = await insertResponse.text().catch(() => "");
+    throw new Error("Could not save Dominic's pending commitment: " + detail.slice(0, 300));
+  }
+}
+
+async function completePendingThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  action: Extract<DominicWorldAction, { type: "complete_pending_thread" }>;
+}): Promise<void> {
+  const lookup = new URL("/rest/v1/pending_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id,details");
+  lookup.searchParams.set("id", "eq." + action.pendingThreadId);
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("owner", "in.(dominic,shared)");
+  lookup.searchParams.set("status", "in.(forming,active,delayed,blocked,revived)");
+  lookup.searchParams.set("limit", "1");
+  const response = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not verify the pending commitment to complete.");
+  const rows = await response.json();
+  const row = Array.isArray(rows) ? rows[0] as { id?: string; details?: unknown } | undefined : undefined;
+  if (!row?.id || row.id !== action.pendingThreadId) return;
+  const details = row.details && typeof row.details === "object" && !Array.isArray(row.details)
+    ? row.details as Record<string, unknown>
+    : {};
+  const now = new Date().toISOString();
+  const update = new URL("/rest/v1/pending_threads", supabaseUrl);
+  update.searchParams.set("id", "eq." + action.pendingThreadId);
+  update.searchParams.set("user_id", "eq." + userId);
+  update.searchParams.set("owner", "in.(dominic,shared)");
+  update.searchParams.set("status", "in.(forming,active,delayed,blocked,revived)");
+  const updateResponse = await fetch(update, {
+    method: "PATCH",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      status: "completed",
+      completed_at: now,
+      updated_at: now,
+      status_reason: "fulfilled_in_chat",
+      details: {
+        ...details,
+        completion_note: action.completionNote ?? "Dominic confirmed that he fulfilled this commitment in Chat.",
+        completed_in_chat_at: now,
+      },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!updateResponse.ok) {
+    const detail = await updateResponse.text().catch(() => "");
+    throw new Error("Could not complete Dominic's pending commitment: " + detail.slice(0, 300));
+  }
+}
+
+type RelationshipThreadRecord = {
+  id: string;
+  thread_type: string;
+  title: string;
+  details: Record<string, unknown>;
+  status: string;
+  dominic_position: unknown;
+  alloah_position: unknown;
+  shared_understanding: unknown;
+  unresolved_points: unknown;
+  is_current: boolean;
+};
+
+async function loadRelationshipThreads(
+  supabaseUrl: string,
+  serviceKey: string,
+  userId: string,
+): Promise<RelationshipThreadRecord[]> {
+  const url = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  url.searchParams.set("select", "id,thread_type,title,details,status,dominic_position,alloah_position,shared_understanding,unresolved_points,is_current");
+  url.searchParams.set("user_id", "eq." + userId);
+  url.searchParams.set("is_current", "eq.true");
+  url.searchParams.set("status", "in.(emerging,active,paused,partially_repaired,accepted_disagreement,lingering_effect)");
+  url.searchParams.set("order", "updated_at.desc");
+  url.searchParams.set("limit", "8");
+  const response = await fetch(url, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not load current relationship threads.");
+  const data = await response.json();
+  return Array.isArray(data) ? data as RelationshipThreadRecord[] : [];
+}
+
+async function persistRelationshipThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  userMessage,
+  replies,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  userMessage: string;
+  replies: string[];
+  action: Extract<DominicWorldAction, { type: "create_relationship_thread" }>;
+}): Promise<void> {
+  const sourceId = await stableSourceId(JSON.stringify({
+    userId,
+    userMessage,
+    replies,
+    threadType: action.threadType,
+    title: action.title,
+    dominicPosition: action.dominicPosition,
+    alloahPosition: action.alloahPosition,
+    unresolvedPoints: action.unresolvedPoints,
+  }));
+  const lookup = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id");
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("source_type", "eq.chat_action");
+  lookup.searchParams.set("source_id", "eq." + sourceId);
+  lookup.searchParams.set("limit", "1");
+  const existingResponse = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!existingResponse.ok) throw new Error("Could not check for an existing relationship thread.");
+  const existing = await existingResponse.json();
+  if (Array.isArray(existing) && existing.length > 0) return;
+
+  const response = await fetch(new URL("/rest/v1/relationship_threads", supabaseUrl), {
+    method: "POST",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      user_id: userId,
+      thread_type: action.threadType,
+      title: action.title,
+      details: {
+        summary: "A real relationship topic recorded from Chat.",
+        recorded_from: "chat_action",
+      },
+      status: "emerging",
+      dominic_position: { summary: action.dominicPosition },
+      alloah_position: { summary: action.alloahPosition },
+      shared_understanding: action.sharedUnderstanding
+        ? { summary: action.sharedUnderstanding }
+        : {},
+      unresolved_points: action.unresolvedPoints,
+      source_type: "chat_action",
+      source_id: sourceId,
+      is_current: true,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("Could not save the relationship thread: " + detail.slice(0, 300));
+  }
+}
+
+async function updateRelationshipThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  action: Extract<DominicWorldAction, { type: "develop_relationship_thread" }>;
+}): Promise<void> {
+  const lookup = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id");
+  lookup.searchParams.set("id", "eq." + action.relationshipThreadId);
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("is_current", "eq.true");
+  const response = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not verify the relationship thread to update.");
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.length === 0) return;
+
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (action.dominicPosition) patch.dominic_position = { summary: action.dominicPosition };
+  if (action.alloahPosition) patch.alloah_position = { summary: action.alloahPosition };
+  if (action.sharedUnderstanding) patch.shared_understanding = { summary: action.sharedUnderstanding };
+  if (action.unresolvedPoints) patch.unresolved_points = action.unresolvedPoints;
+  if (action.threadStatus) {
+    patch.status = action.threadStatus;
+    patch.resolved_at = null;
+    patch.is_current = true;
+  }
+
+  const update = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  update.searchParams.set("id", "eq." + action.relationshipThreadId);
+  update.searchParams.set("user_id", "eq." + userId);
+  update.searchParams.set("is_current", "eq.true");
+  const updateResponse = await fetch(update, {
+    method: "PATCH",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify(patch),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!updateResponse.ok) {
+    const detail = await updateResponse.text().catch(() => "");
+    throw new Error("Could not update the relationship thread: " + detail.slice(0, 300));
+  }
+}
+
+async function resolveRelationshipThread({
+  supabaseUrl,
+  serviceKey,
+  userId,
+  action,
+}: {
+  supabaseUrl: string;
+  serviceKey: string;
+  userId: string;
+  action: Extract<DominicWorldAction, { type: "resolve_relationship_thread" }>;
+}): Promise<void> {
+  const lookup = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  lookup.searchParams.set("select", "id,details,shared_understanding");
+  lookup.searchParams.set("id", "eq." + action.relationshipThreadId);
+  lookup.searchParams.set("user_id", "eq." + userId);
+  lookup.searchParams.set("is_current", "eq.true");
+  const response = await fetch(lookup, {
+    headers: serviceHeaders(serviceKey),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error("Could not verify the relationship thread to resolve.");
+  const rows = await response.json();
+  const row = Array.isArray(rows) ? rows[0] as { id?: string; details?: unknown; shared_understanding?: unknown } | undefined : undefined;
+  if (!row?.id || row.id !== action.relationshipThreadId) return;
+
+  const details = row.details && typeof row.details === "object" && !Array.isArray(row.details)
+    ? row.details as Record<string, unknown>
+    : {};
+  const now = new Date().toISOString();
+  const shared = action.resolutionNote
+    ? { summary: action.resolutionNote }
+    : row.shared_understanding ?? {};
+  const update = new URL("/rest/v1/relationship_threads", supabaseUrl);
+  update.searchParams.set("id", "eq." + action.relationshipThreadId);
+  update.searchParams.set("user_id", "eq." + userId);
+  update.searchParams.set("is_current", "eq.true");
+  const updateResponse = await fetch(update, {
+    method: "PATCH",
+    headers: serviceHeaders(serviceKey, { Prefer: "return=minimal" }),
+    body: JSON.stringify({
+      status: action.resolutionStatus,
+      resolved_at: now,
+      is_current: action.resolutionStatus !== "resolved",
+      updated_at: now,
+      shared_understanding: shared,
+      unresolved_points: [],
+      details: {
+        ...details,
+        resolution_note: action.resolutionNote ?? "The conversation reached a recorded outcome.",
+        resolved_in_chat_at: now,
+      },
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!updateResponse.ok) {
+    const detail = await updateResponse.text().catch(() => "");
+    throw new Error("Could not resolve the relationship thread: " + detail.slice(0, 300));
+  }
+}
+
 async function interpretActions({
   apiKey,
   model,
   userMessage,
   replies,
   nearbyCommitments,
-    liveDateContext,
+  pendingThreads,
+  relationshipThreads,
+  liveDateContext,
   dominicContext,
   profilePhotoCandidates,
 }: {
@@ -893,7 +1484,9 @@ async function interpretActions({
   userMessage: string;
   replies: string[];
   nearbyCommitments: unknown[];
-   liveDateContext: unknown;
+  pendingThreads: unknown[];
+  relationshipThreads: unknown[];
+  liveDateContext: unknown;
   dominicContext: unknown;
   profilePhotoCandidates: unknown[];
 }): Promise<
@@ -984,7 +1577,8 @@ You inspect:
 1. the user's actual message;
 2. Dominic's actual reply;
 3. nearby existing commitments;
-4. Dominic's current live state, location, availability, outfit and listening context.
+4. the existing open pending threads (their ids are authoritative only for exact completion);
+5. Dominic's current live state, location, availability, outfit and listening context.
 
 Then decide whether Dominic clearly made something real in their shared diary world.
 
@@ -1039,6 +1633,58 @@ Choose presentation from the concrete scene: "napkin_note" for a note written on
 Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
+
+create_relationship_thread
+
+Use only when a real, meaningful relational issue remains unresolved after this exchange: a genuine disagreement, misunderstanding, boundary, trust issue, shared decision, or an ongoing conversation that both sides have actually engaged in.
+- Do NOT create one for playful teasing, a difference in taste, a passing annoyance, ordinary flirting, or a disagreement that was already resolved in the same exchange.
+- Both dominicPosition and alloahPosition must fairly represent what each person actually said; never invent Alloah's position or put words in her mouth.
+- sharedUnderstanding may be null if they have not reached one. unresolvedPoints must contain only what is genuinely still open.
+- Use the narrowest accurate threadType. Keep the title neutral and non-accusatory.
+- Do not create a thread just because Dominic wants to avoid accountability; record a real issue only when it matters to their relationship.
+- If the same topic already exists in relationshipThreads, use develop_relationship_thread instead of creating a duplicate.
+
+develop_relationship_thread
+
+Use only when the current exchange genuinely develops an existing relationship thread supplied in relationshipThreads.
+- relationshipThreadId MUST exactly match an existing supplied id.
+- Update both positions only when new words actually clarify them; do not rewrite history.
+- Use partially_repaired only when a real repair has begun but an important point remains open. Use paused only when they mutually pause the topic. Otherwise keep active.
+- Keep unresolvedPoints accurate and concise.
+
+resolve_relationship_thread
+
+Use only when an existing relationship thread supplied in relationshipThreads has genuinely reached a clear outcome.
+- relationshipThreadId MUST exactly match a supplied id.
+- resolutionStatus must be resolved only after a real mutual repair/understanding; accepted_disagreement when they explicitly accept a lasting difference; lingering_effect when the main issue is addressed but an emotional effect remains.
+- resolutionNote must describe what actually changed. Do not erase a boundary, pretend a hurt disappeared, or mark a thread resolved merely because the conversation became affectionate.
+
+create_pending_thread
+
+Use only for a concrete, meaningful commitment or follow-through item that Dominic has actually made in his reply and that remains open.
+- Good examples: a specific promise to bring something, tell Alloah something later, follow up on a meaningful conversation, or carry out a mutually agreed plan.
+- Do NOT create one for generic affection, "always" promises, vague wishes, casual "we should", ordinary questions, or a plan already stored as a Date.
+- title: a concise name for the actual commitment; body: faithful detail of what Dominic committed to.
+- threadType must be one of promise, plan, intention, relational, unresolved_thought, want, other. Prefer promise only when he explicitly commits; prefer plan/intention when it is a concrete next step but not a promise.
+- relevantAfter is an ISO date-time ONLY when a real follow-up time was explicitly established; otherwise null. Never invent a deadline.
+- priority is an integer from 0 to 100; use 65 for meaningful commitments and higher only when genuinely important.
+- The owner is always Dominic. Do not create the same open commitment again if it already appears in the supplied pending threads.
+
+complete_pending_thread
+
+Use only when Dominic's actual reply clearly fulfills a specific open item supplied in pendingThreads.
+- pendingThreadId MUST exactly match an existing supplied id. Never invent an id.
+- completionNote briefly states what was actually done. Do not complete a thread because Alloah merely hopes it happened, because Dominic says "soon", or because a plan was discussed.
+- If the commitment is delayed or not yet fulfilled, leave it open; do not complete it.
+
+create_diary_entry
+
+Use when Dominic chooses to preserve a meaningful moment or reflection in his own Diary.
+- The body is a first-person private journal entry in Dominic's voice, grounded only in events and feelings supported by this conversation and his established context.
+- It may be a natural, personal reflection rather than a verbatim quote from Chat, but never invent off-screen events, private facts, or feelings unsupported by the exchange.
+- Use only for a genuinely meaningful moment he is choosing to write down now, not every ordinary reply, casual affection, or a generic promise to remember.
+- Do not use it for future plans or invitations. Keep the entry concise but substantial enough to feel like a real page.
+- Append to today's existing Dominic Diary page; do not replace earlier writing.
 
 give_gift
 
@@ -1147,7 +1793,9 @@ ${currentTime}`,
                         replies,
 
                       nearbyCommitments,
-                      
+                      pendingThreads,
+                      relationshipThreads,
+
                       liveDateContext,
 
                       dominicContext,
@@ -1298,6 +1946,27 @@ ${currentTime}`,
                 ).id ===
                   action.photoId
             )
+          );
+        }
+
+        if (action.type === "complete_pending_thread") {
+          return pendingThreads.some((thread) =>
+            thread &&
+            typeof thread === "object" &&
+            !Array.isArray(thread) &&
+            (thread as Record<string, unknown>).id === action.pendingThreadId
+          );
+        }
+
+        if (
+          action.type === "develop_relationship_thread" ||
+          action.type === "resolve_relationship_thread"
+        ) {
+          return relationshipThreads.some((thread) =>
+            thread &&
+            typeof thread === "object" &&
+            !Array.isArray(thread) &&
+            (thread as Record<string, unknown>).id === action.relationshipThreadId
           );
         }
 
@@ -1523,6 +2192,18 @@ export const Route =
               };
               const budgetId = await rpc("reserve_ai_budget", { p_source: "dominic-actions", p_estimated_usd: 0.04 });
               if (!budgetId) return Response.json({ actions: [], budgetExhausted: true });
+              let pendingThreads: PendingThreadRecord[] = [];
+              try {
+                pendingThreads = await loadPendingThreads(supabaseUrl, serviceRoleKey, verified.id);
+              } catch (pendingThreadError) {
+                console.warn("Pending commitments unavailable for action interpretation:", pendingThreadError);
+              }
+              let relationshipThreads: RelationshipThreadRecord[] = [];
+              try {
+                relationshipThreads = await loadRelationshipThreads(supabaseUrl, serviceRoleKey, verified.id);
+              } catch (relationshipThreadError) {
+                console.warn("Relationship threads unavailable for action interpretation:", relationshipThreadError);
+              }
               let actions: DominicWorldAction[];
               try {
                 actions = await interpretActions({
@@ -1537,6 +2218,10 @@ export const Route =
                     )
                       ? body.nearbyCommitments
                       : [],
+
+                  pendingThreads,
+
+                  relationshipThreads,
 
                   liveDateContext:
   body.liveDateContext ?? null,
@@ -1563,6 +2248,55 @@ export const Route =
               // never send an unrecognized "propose_date" down to it.
               const remainingActions: DominicWorldAction[] = [];
               for (const action of actions) {
+                if (action.type === "create_pending_thread") {
+                  await persistPendingThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    userMessage,
+                    replies,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "complete_pending_thread") {
+                  await completePendingThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "create_relationship_thread") {
+                  await persistRelationshipThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    userMessage,
+                    replies,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "develop_relationship_thread") {
+                  await updateRelationshipThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    action,
+                  });
+                  continue;
+                }
+                if (action.type === "resolve_relationship_thread") {
+                  await resolveRelationshipThread({
+                    supabaseUrl,
+                    serviceKey: serviceRoleKey,
+                    userId: verified.id,
+                    action,
+                  });
+                  continue;
+                }
                 if (action.type === "propose_date") {
                   await persistDominicDateProposal({
                     userId: verified.id,

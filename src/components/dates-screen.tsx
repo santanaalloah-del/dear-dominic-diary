@@ -32,6 +32,7 @@ import {
 } from "@/components/date-history-panel";
 
 import { DateHerePanel } from "@/components/date-here-panel";
+import { DateSceneExperience } from "@/components/date-scene-experience";
 
 import "@/components/date-movement-controls.css";
 
@@ -101,6 +102,7 @@ type DateView =
   | "ideas";
 
 type DateOpenScreen =
+  | "world"
   | "wardrobe"
   | "gallery"
   | "music"
@@ -585,11 +587,16 @@ function purchaseKindIcon(
 
 export function DatesExperienceScreen({
   onOpen,
+  initialDateId,
+  onInitialDateHandled,
 }: {
   onOpen?: (
     screen:
-      DateOpenScreen
+      DateOpenScreen,
+    targetId?: string
   ) => void;
+  initialDateId?: string | null;
+  onInitialDateHandled?: () => void;
 }) {
   const {
     session,
@@ -804,24 +811,7 @@ export function DatesExperienceScreen({
     Record<string, string>
   >({});
 
-  const [
-    purchaseVisualBusy,
-    setPurchaseVisualBusy,
-  ] = useState<
-    Record<string, boolean>
-  >({});
-
-  const purchaseVisualInFlight =
-    useRef(
-      new Set<string>()
-    );
-
-  const purchaseVisualFailed =
-    useRef(
-      new Set<string>()
-    );
-
-  const selectedDate =
+const selectedDate =
     dates.find(
       (
         date
@@ -938,6 +928,26 @@ export function DatesExperienceScreen({
   ]);
 
   useEffect(() => {
+    if (!initialDateId || loading || handledInitialDateId.current === initialDateId) {
+      return;
+    }
+
+    const targetDate = dates.find((date) => date.id === initialDateId);
+    handledInitialDateId.current = initialDateId;
+
+    if (!targetDate) {
+      setError("The Date idea was created, but it could not be reopened. You can find it in Ideas.");
+      onInitialDateHandled?.();
+      return;
+    }
+
+    const state = getDateFlowState(targetDate);
+    setView(state === "past" ? "past" : state === "idea" ? "ideas" : "upcoming");
+    setSelectedDateId(targetDate.id);
+    onInitialDateHandled?.();
+  }, [initialDateId, loading, dates, onInitialDateHandled]);
+
+  useEffect(() => {
   const returnDateId =
     consumeDatePlaceReturnId();
 
@@ -951,35 +961,62 @@ export function DatesExperienceScreen({
 }, []);
 
   useEffect(() => {
-    if (
-      !selectedDateId
-    ) {
+    if (!selectedDate) {
+      setPurchaseVisualUrls({});
       return;
     }
 
-    void loadDateExtras(
-      selectedDateId
+    let cancelled = false;
+
+    const purchases =
+      readDateVenueWorld(
+        selectedDate
+      ).purchases;
+
+    void Promise.all(
+      purchases.map(
+        async (purchase) => {
+          if (
+            !purchase.visualStoragePath ||
+            purchaseVisualUrls[
+              purchase.id
+            ]
+          ) {
+            return;
+          }
+
+          const url =
+            await signedObjectVisualUrl({
+              storageBucket:
+                purchase.visualStorageBucket ??
+                "diario-media",
+              storagePath:
+                purchase.visualStoragePath,
+            });
+
+          if (
+            !cancelled &&
+            url
+          ) {
+            setPurchaseVisualUrls(
+              (current) => ({
+                ...current,
+                [purchase.id]:
+                  url,
+              })
+            );
+          }
+        }
+      )
     );
+
+    return () => {
+      cancelled = true;
+    };
   }, [
-    selectedDateId,
-    session.user.id,
+    selectedDate?.id,
+    selectedDate?.data?.venueWorld,
   ]);
-
-  useEffect(() => {
-    const timer =
-      window.setInterval(
-        () =>
-          setLifecycleNow(
-            new Date()
-          ),
-        30_000
-      );
-
-    return () =>
-      window.clearInterval(
-        timer
-      );
-  }, []);
 
   useEffect(() => {
     if (!selectedDate) {
@@ -1158,6 +1195,96 @@ export function DatesExperienceScreen({
     selectedDate?.id,
     selectedDate?.data?.venueWorld,
     session.user.id,
+  ]);
+
+
+  useEffect(() => {
+    if (
+      !selectedDateId
+    ) {
+      return;
+    }
+
+    void loadDateExtras(
+      selectedDateId
+    );
+  }, [
+    selectedDateId,
+    session.user.id,
+  ]);
+
+  useEffect(() => {
+    const timer =
+      window.setInterval(
+        () =>
+          setLifecycleNow(
+            new Date()
+          ),
+        30_000
+      );
+
+    return () =>
+      window.clearInterval(
+        timer
+      );
+  }, []);
+
+  useEffect(() => {
+    if (!selectedDate) {
+      setPurchaseVisualUrls({});
+      return;
+    }
+
+    let cancelled = false;
+
+    const purchases =
+      readDateVenueWorld(
+        selectedDate
+      ).purchases;
+
+    void Promise.all(
+      purchases.map(
+        async (purchase) => {
+          if (
+            !purchase.visualStoragePath ||
+            purchaseVisualUrls[
+              purchase.id
+            ]
+          ) {
+            return;
+          }
+
+          const url =
+            await signedObjectVisualUrl({
+              storageBucket:
+                purchase.visualStorageBucket ??
+                "diario-media",
+              storagePath:
+                purchase.visualStoragePath,
+            });
+
+          if (
+            !cancelled &&
+            url
+          ) {
+            setPurchaseVisualUrls(
+              (current) => ({
+                ...current,
+                [purchase.id]:
+                  url,
+              })
+            );
+          }
+        }
+      )
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    selectedDate?.id,
+    selectedDate?.data?.venueWorld,
   ]);
 
   useEffect(() => {
@@ -2072,7 +2199,7 @@ export function DatesExperienceScreen({
       );
 
     return (
-      <section className="dates-experience">
+      <section className="dates-experience visual-polished">
         <button
           type="button"
           className="date-flow-back"
@@ -2109,6 +2236,18 @@ export function DatesExperienceScreen({
             {selectedDate.title ??
               "Untitled Date"}
           </h1>
+
+          {typeof selectedDate.data?.world_place_id === "string" && (
+            <div className="date-world-origin">
+              <span>FROM THE WORLD</span>
+              <p>{typeof selectedDate.data?.world_neighborhood === "string"
+                ? selectedDate.data.world_neighborhood
+                : "City exploration"}{place ? " · " + place : ""}</p>
+              <button type="button" onClick={() => onOpen?.("world", selectedDate.data?.world_place_id as string)}>
+                Return to this place
+              </button>
+            </div>
+          )}
 
           <div className="date-flow-actions">
             <button
@@ -2700,6 +2839,13 @@ export function DatesExperienceScreen({
                 : "What happened"}
             </h2>
 
+            <DateSceneExperience
+              userId={session.user.id}
+              date={selectedDate}
+              readOnly={state === "past"}
+              onDateUpdated={replaceDate}
+            />
+
             {state ===
               "live" && (
               <>
@@ -2826,9 +2972,7 @@ export function DatesExperienceScreen({
                         >
                           <div
                             className={
-                              purchaseVisualUrls[
-                                purchase.id
-                              ]
+                              purchaseVisualUrls[purchase.id]
                                 ? "date-object-visual has-image"
                                 : purchaseVisualBusy[
                                       purchase.id
@@ -2855,7 +2999,6 @@ export function DatesExperienceScreen({
                                 {purchaseKindIcon(
                                   purchase
                                 )}
-
                                 {purchaseVisualBusy[
                                   purchase.id
                                 ] && (
@@ -2930,11 +3073,7 @@ export function DatesExperienceScreen({
                                 purchase.id
                               ]
                                 ? "date-object-visual has-image"
-                                : purchaseVisualBusy[
-                                      purchase.id
-                                    ]
-                                  ? "date-object-visual generating"
-                                  : "date-object-visual"
+                                : "date-object-visual"
                             }
                           >
                             {purchaseVisualUrls[
@@ -2954,14 +3093,6 @@ export function DatesExperienceScreen({
                               <>
                                 {purchaseKindIcon(
                                   purchase
-                                )}
-
-                                {purchaseVisualBusy[
-                                  purchase.id
-                                ] && (
-                                  <small>
-                                    developing…
-                                  </small>
                                 )}
                               </>
                             )}
@@ -3394,7 +3525,7 @@ export function DatesExperienceScreen({
     });
 
   return (
-    <section className="dates-experience">
+    <section className="dates-experience visual-polished">
       <header className="date-flow-intro">
         <p className="date-flow-eyebrow">
           Plans · getting ready · lived days

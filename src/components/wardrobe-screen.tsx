@@ -1772,7 +1772,7 @@ export function WardrobeExperienceScreen() {
   }
   
   return (
-    <section className="wardrobe-screen wardrobe-live">
+    <section className="wardrobe-screen wardrobe-live visual-polished">
       <header className="screen-intro">
         <p className="eyebrow">
           Clothes · looks · getting ready
@@ -2475,11 +2475,6 @@ export function WardrobeExperienceScreen() {
                 )}
               </div>
 
-              <p className="wardrobe-photo-engine-note">
-                This active outfit is now
-                available to the Photo Engine
-                whenever Current Look is enabled.
-              </p>
             </>
           )}
         </section>

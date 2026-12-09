@@ -693,15 +693,13 @@ function DiarioApp() {
             <WardrobeExperienceScreen />
           )}
 
+          {screen === "photo-engine" && <PhotoEngineScreen />}
+
           {screen ===
             "references" && (
             <VisualReferencesScreen />
           )}
 
-          {screen ===
-            "photo-engine" && (
-            <PhotoEngineScreen />
-          )}
 
           {screen ===
             "settings" && (
@@ -1712,7 +1710,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const entries: { name: string; note: string; target: Screen; icon: ReactNode }[] = [
     { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart /> },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon /> },
-    { name: "Photo Engine", note: "me, Dominic, us & daily life", target: "photo-engine", icon: <ImageIcon /> },
+    { name: "Photo Engine", note: "Alloah-only photos", target: "photo-engine", icon: <ImageIcon /> },
     { name: "References", note: "faces, poses, places & visual canon", target: "references", icon: <ImageIcon /> },
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail /> },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon /> },

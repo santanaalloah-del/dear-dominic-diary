@@ -4,7 +4,7 @@ import { appendDiaryPageBody } from "../src/lib/dominic-diary";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-describe("Dominic diary page continuity", () => {
+describe("Dominic Diary page continuity", () => {
   test("starts a page with the first real entry", () => {
     expect(appendDiaryPageBody(null, "I kept thinking about today.")).toBe("I kept thinking about today.");
   });
@@ -21,14 +21,21 @@ describe("Dominic diary page continuity", () => {
     expect(appendDiaryPageBody("Existing.", "   ")).toBe("Existing.");
   });
 
-  test("writes through the existing Dominic Diary page model", () => {
-    const source = read("../src/lib/dominic-diary.ts");
+  test("connects the interpreter, Chat action and existing Diary page", () => {
+    const writer = read("../src/lib/dominic-diary.ts");
     const screen = read("../src/routes/index.tsx");
-    expect(source).toContain('getDiaryPages(userId, "dominic")');
-    expect(source).toContain('owner: "dominic"');
-    expect(source).toContain("saveDiaryPage({");
-    expect(source).toContain("localDate");
+    const chat = read("../src/components/diario-chat.tsx");
+    const interpreter = read("../src/routes/api.dominic-actions.ts");
+    expect(writer).toContain('getDiaryPages(userId, "dominic")');
+    expect(writer).toContain('owner: "dominic"');
+    expect(writer).toContain("saveDiaryPage({");
+    expect(writer).toContain("entry_count");
     expect(screen).toContain('getDiaryPages(\n      session.user.id,\n      owner');
     expect(screen).toContain('owner === "dominic"');
+    expect(chat).toContain('import { appendDominicDiaryEntry }');
+    expect(chat).toContain('action.type === "create_diary_entry"');
+    expect(chat).toContain('value ===\n      "create_diary_entry"');
+    expect(interpreter).toContain('"create_diary_entry"');
+    expect(interpreter).toContain("create_diary_entry\n\nUse when Dominic chooses");
   });
 });

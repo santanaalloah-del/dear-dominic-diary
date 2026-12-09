@@ -1523,3 +1523,7 @@
 .messenger-message .diario-message-content p {
   white-space: pre-wrap;
 }
+
+.letters-unread-count{display:inline-grid;min-width:17px;height:17px;place-items:center;margin-left:4px;padding:0 4px;border-radius:99px;background:var(--accent-soft);color:var(--interactive);font-size:9px;font-variant-numeric:tabular-nums}
+.letter-delivery-location{display:block;margin-top:3px;color:var(--interactive)!important;font-size:9px!important;letter-spacing:.02em}
+.letters-filter [aria-selected="true"] .letters-unread-count{background:var(--surface-raised)}
