@@ -6,10 +6,8 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 describe("Date photo memories", () => {
   test("loads only photos explicitly connected to the selected Date", () => {
     const scene = read("../src/components/date-scene-experience.tsx");
-    expect(scene).toContain("getConnectedDiaryRelations({ userId, itemId: date.id })");
-    expect(scene).toContain('relation.relation === "has_photo"');
-    expect(scene).toContain('relation.view.item.kind === "photo"');
-    expect(scene).toContain("relation.view");
+    expect(scene).toContain("getConnectedDiaryPhotos({ userId, dateId: date.id })");
+    expect(scene).toContain("setDatePhotos(photos)");
   });
 
   test("renders signed Gallery media URLs inside the Date scene", () => {
@@ -23,8 +21,11 @@ describe("Date photo memories", () => {
 
   test("the shared diary relation loader hydrates private storage media", () => {
     const connected = read("../src/lib/connected-diary.ts");
-    expect(connected).toContain("getConnectedDiaryRelations");
-    expect(connected).toContain("hydrateDiaryItems(relatedItems)");
+    expect(connected).toContain("export async function getConnectedDiaryPhotos");
+    expect(connected).toContain('.eq("source_item_id", dateId)');
+    expect(connected).toContain('.eq("relation", "has_photo")');
+    expect(connected).toContain('item.kind === "photo"');
+    expect(connected).toContain("hydrateDiaryItems(items.filter((item) => item.kind === \"photo\"))");
     expect(connected).toContain("getCachedSignedUrl(storage.bucket, storage.path");
   });
 
