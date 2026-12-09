@@ -918,7 +918,7 @@ const liveDatePrompt =
 - The follow-up must be a complete natural message in your own voice, not an explanation or a summary.
 - Wait at least 60 minutes. Choose a sensible delay between 60 and 1440 minutes based on the actual topic.
 - If nothing genuinely deserves a later follow-up, do not emit the marker at all.
-- Never emit more than one marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>.`;
+- Never emit more than one follow-up marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>. If you also emit <DOMINIC_ACTIONS>, place the PROACTIVE_FOLLOWUP marker before the DOMINIC_ACTIONS block.`;
     
     const messages = [
       {
