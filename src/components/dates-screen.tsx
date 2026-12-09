@@ -32,6 +32,7 @@ import {
 } from "@/components/date-history-panel";
 
 import { DateHerePanel } from "@/components/date-here-panel";
+import { DateSceneExperience } from "@/components/date-scene-experience";
 
 import "@/components/date-movement-controls.css";
 
@@ -2741,6 +2742,13 @@ export function DatesExperienceScreen({
             {state ===
               "live" && (
               <>
+<DateSceneExperience
+  userId={session.user.id}
+  date={selectedDate}
+  readOnly={state === "past"}
+  onDateUpdated={replaceDate}
+/>
+
 <DateHerePanel
   userId={session.user.id}
   date={selectedDate}
