@@ -8,6 +8,7 @@ import {
 } from "@/lib/diario-world";
 
 import { isPendingDominicInvitation, pendingInvitationHasAgreedDetails } from "@/lib/date-invitation-guard";
+import { getDateSceneOptions, readDateSceneMoments } from "@/lib/date-scene";
 
 const db =
   supabase as any;
@@ -762,7 +763,6 @@ export async function recordDateSceneMoment({
     throw new Error("Only an active Date can receive a new scene moment.");
   }
 
-  const { getDateSceneOptions, readDateSceneMoments } = await import("@/lib/date-scene");
   const worldPlaceId = typeof current.data?.world_place_id === "string" ? current.data.world_place_id : null;
   const option = getDateSceneOptions(worldPlaceId).find((entry) => entry.id === cleanString(optionId));
   if (!option) throw new Error("That activity is not part of this Date.");
