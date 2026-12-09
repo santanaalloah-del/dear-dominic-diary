@@ -1385,7 +1385,11 @@ async function updateRelationshipThread({
   if (action.alloahPosition) patch.alloah_position = { summary: action.alloahPosition };
   if (action.sharedUnderstanding) patch.shared_understanding = { summary: action.sharedUnderstanding };
   if (action.unresolvedPoints) patch.unresolved_points = action.unresolvedPoints;
-  if (action.threadStatus) patch.status = action.threadStatus;
+  if (action.threadStatus) {
+    patch.status = action.threadStatus;
+    patch.resolved_at = null;
+    patch.is_current = true;
+  }
 
   const update = new URL("/rest/v1/relationship_threads", supabaseUrl);
   update.searchParams.set("id", "eq." + action.relationshipThreadId);
