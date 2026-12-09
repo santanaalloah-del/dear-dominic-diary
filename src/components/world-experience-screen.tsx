@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, C
 import { usePrivateDiario } from "@/components/private-diario";
 import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-world";
 import { createContextualDate } from "@/lib/date-flow";
-import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldDistrict, getWorldPlacesInDistrict, type WorldPlace, type WorldDistrictId } from "@/lib/fictional-world";
+import { WORLD_DISTRICTS, WORLD_PLACES, getWorldDistrict, getWorldPlacesInDistrict, type WorldPlace, type WorldDistrictId } from "@/lib/fictional-world";
 
 type Destination = "dates";
 const categoryIcons: Record<string, typeof Coffee> = {
