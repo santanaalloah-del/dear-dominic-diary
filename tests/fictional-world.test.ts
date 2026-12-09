@@ -21,6 +21,13 @@ describe("Dear Dominic fictional world catalog", () => {
       expect(place.activities.length).toBeGreaterThan(0);
     }
   });
+  test("keeps fictional places independent of real-world coordinates", () => {
+    for (const place of WORLD_PLACES) {
+      expect("latitude" in place).toBe(false);
+      expect("longitude" in place).toBe(false);
+      expect("coordinates" in place).toBe(false);
+    }
+  });
   test("every district has discoverable places", () => {
     for (const district of WORLD_DISTRICTS) {
       expect(getWorldPlacesInDistrict(district.id).length).toBeGreaterThan(0);
