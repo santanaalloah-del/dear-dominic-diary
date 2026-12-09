@@ -1,4 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 import {
   getTimelineDisposition,
   getTimelineTimestamp,
@@ -105,5 +108,15 @@ describe("Timeline classification preserves what actually happened", () => {
       planned_for: null,
       created_at: "2026-12-09T12:00:00Z",
     })).toBe("2026-12-09T12:00:00Z");
+  });
+
+  test("loads kept records and exposes a separate Kept Timeline filter", () => {
+    const world = read("../src/lib/diario-world.ts");
+    const screen = read("../src/components/connected-timeline-screen.tsx");
+    expect(world).toContain("kind.in.(place,album,letter,photo,video,song,story_memory,diary,keepsake,note,clothing,look,home_object,home_change)");
+    expect(world).toContain("getTimelineDisposition(item) !== null");
+    expect(screen).toContain('disposition !== view');
+    expect(screen).toContain('"kept"');
+    expect(screen).toContain('view === "planned" || view === "kept"');
   });
 });
