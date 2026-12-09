@@ -31,7 +31,7 @@ import {
   getCurrentLook,
   setCurrentLook,
   updatePhotoReference,
-} from "@/lib/photo-engine";
+} from "@/lib/visual-reference-engine";
 import { createPortal } from "react-dom";
 import "../photo-references.css";
 

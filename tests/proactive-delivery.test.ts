@@ -11,6 +11,13 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
    expect(s.indexOf('persistedMessageId = insertedMessage.id;')).toBeLessThan(s.indexOf('record_brain2_message_event'));
    expect(s.indexOf('message_id: insertedMessage.id,')).toBeLessThan(s.indexOf('.from("push_outbox")'));
  });
+ test("expires stale opportunities before claiming or spending AI budget",()=>{
+   expect(s).toContain("MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000");
+   expect(s).toContain('decision_reason: "opportunity_expired_before_processing"');
+   expect(s).toContain('decision: "expired"');
+   expect(s.indexOf("opportunity_expired_before_processing")).toBeLessThan(s.indexOf("Atomic-ish claim"));
+   expect(s.indexOf("opportunity_expired_before_processing")).toBeLessThan(s.indexOf('await supabase.rpc("reserve_ai_budget"'));
+ });
  test("outbox errors no longer trigger resends, billing or fake unsent status",()=>{
    expect(s).toContain('if (persistedMessageId !== null)');
    expect(s).toContain('recovered_after_message_persisted');
