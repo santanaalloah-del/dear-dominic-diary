@@ -347,7 +347,7 @@ export async function saveDominicState(
       .insert({
         user_id: userId,
         home_name: "Our Apartment",
-        city: "New York",
+        city: "Rio de Janeiro",
         current_room: state.location,
         metadata,
       });
@@ -883,6 +883,18 @@ export type DominicProactiveDecision = {
   rescheduleFor: string | null;
 };
 
+// Dominic's fictional daily rhythm always follows the Diary's Brazil clock,
+// regardless of the browser, server or CI runner timezone.
+export function getBrazilHour(at: Date = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at)
+  );
+}
+
 export function decideDominicStateCheckIn(input: {
   state: DominicState;
   presence: DominicPresence;
@@ -891,7 +903,7 @@ export function decideDominicStateCheckIn(input: {
   now?: Date;
 }): DominicProactiveDecision {
   const now = input.now ?? new Date();
-  const hour = now.getHours();
+  const hour = getBrazilHour(now);
 
   if (input.state.activity === "sleeping") {
     return {
@@ -2246,7 +2258,7 @@ const candidate = weightedPick(
           applyRecentPenalty(
             candidatesAfter(
               previous,
-              at.getHours()
+              getBrazilHour(at)
             ),
             previous
           ),
@@ -2294,7 +2306,7 @@ const candidate = weightedPick(
   evolveInternalState(
     previous,
     candidate.activity,
-    at.getHours()
+    getBrazilHour(at)
   );
 
   return {
@@ -2462,54 +2474,19 @@ if (!state) {
   
   let changes = 0;
 
-  // After long offline gaps, do not manufacture dozens of historical actions.
-  // Resume from the current clock with one plausible state transition instead.
-  if (new Date(state.nextChangeAt).getTime() < now.getTime() - 3 * 60 * 60_000) {
-    state = createNextDominicState(state, now, worldContext, recentActions, commitments);
+  // The app cannot observe Dominic while it is closed. When his saved activity
+  // has expired, resume from the current clock with one plausible transition.
+  // Do not backfill fictional activities at timestamps nobody actually observed.
+  if (new Date(state.nextChangeAt).getTime() <= now.getTime()) {
+    state = createNextDominicState(
+      state,
+      now,
+      worldContext,
+      recentActions,
+      commitments
+    );
     await recordDominicAction(userId, state);
     changes = 1;
-  }
-
-  while (
-    new Date(
-      state.nextChangeAt
-    ).getTime() <= now.getTime() &&
-    changes < 48
-  ) {
-    const transitionTime =
-      new Date(
-        state.nextChangeAt
-      );
-
-   state =
-createNextDominicState(
-  state,
-  transitionTime,
-  worldContext,
-  recentActions,
-  commitments
-);
-await recordDominicAction(
-  userId,
-  state
-);
-
-recentActions.unshift({
-  activity: state.activity,
-  startedAt: state.startedAt,
-  completedAt: null,
-  status: "active",
-  payload: {
-    location: state.location,
-    mood: state.mood ?? null,
-    energy: state.energy ?? null,
-    nextChangeAt: state.nextChangeAt,
-  },
-});
-
-recentActions.splice(40);
-
-changes += 1;
   }
 
  if (changes > 0) {
