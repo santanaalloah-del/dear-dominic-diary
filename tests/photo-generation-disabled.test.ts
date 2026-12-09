@@ -19,14 +19,18 @@ describe("ChatGPT-based photo workflow", () => {
     expect(chat).not.toContain("openAlloahPhotoEngine");
   });
 
-  test("Chat offers a Dominic context prompt without calling an image provider", () => {
-    expect(chat).toContain("copyDominicPhotoContext");
-    expect(chat).toContain("Photo context · Dominic");
+  test("Chat offers a general photo context prompt without calling an image provider", () => {
+    expect(chat).toContain("copyPhotoContextForChatGPT");
+    expect(chat).toContain("Prepare photo for ChatGPT");
     expect(chat).toContain("navigator.clipboard");
     expect(chat).toContain("recentConversation");
     expect(chat).toContain("dominicState");
-    expect(chat).toContain("identity reference photos");
-    expect(chat).toContain("onPhotoContext={copyDominicPhotoContext}");
+    expect(chat).toContain("identity/reference photos");
+    expect(chat).toContain("alloahProfile?.bio");
+    expect(chat).toContain("sceneCommitments");
+    expect(chat).toContain("MY PHOTO REQUEST:");
+    expect(chat).toContain("object, a place, a date scene, a keepsake");
+    expect(chat).toContain("onPhotoContext={copyPhotoContextForChatGPT}");
     expect(chat).not.toContain('onOpen("photo-engine")');
   });
 
