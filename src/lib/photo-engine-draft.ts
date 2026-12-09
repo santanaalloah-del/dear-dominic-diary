@@ -18,6 +18,7 @@ export type PhotoEngineDraft = {
   sourceContext?: PhotoSourceContext;
   memoryId?: string;
   dateId?: string;
+  placeId?: string;
   worldPlaceId?: string;
   worldNeighborhood?: string;
 };
@@ -62,6 +63,7 @@ export function readPhotoEngineDraft(): PhotoEngineDraft | null {
       sourceContext: sources.has(parsed.sourceContext as PhotoSourceContext) ? parsed.sourceContext as PhotoSourceContext : undefined,
       memoryId: optionalText(parsed.memoryId, 128),
       dateId: optionalText(parsed.dateId, 128),
+      placeId: optionalText(parsed.placeId, 128),
       worldPlaceId: optionalText(parsed.worldPlaceId, 128),
       worldNeighborhood: optionalText(parsed.worldNeighborhood, 100),
     };
