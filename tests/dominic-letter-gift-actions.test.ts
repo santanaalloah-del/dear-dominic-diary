@@ -40,6 +40,7 @@ describe("Dominic letter and gift world actions", () => {
   test("lets Dominic write an actual private diary page from his reply", () => {
     expect(actions).toContain('"create_diary_entry"');
     expect(actions).toContain("Use only when Dominic actually writes a meaningful page in his own Diary");
+    expect(actions).toContain("Do not create a page for casual mentions of journaling, a future intention to write, a promise, or a hypothetical.");
     expect(chat).toContain("appendDiaryEntry(todayPage?.body ?? \"\", action.body)");
     expect(chat).toContain('owner: "dominic"');
     expect(world).toContain("export async function getDiaryPages");
