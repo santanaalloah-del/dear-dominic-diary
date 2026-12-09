@@ -518,10 +518,16 @@ const liveDatePrompt =
           const replies = previous.replies.filter((text: unknown): text is string => typeof text === "string");
           let worldActions: unknown[] = [];
           if (previous.user_message_id) {
-            const { data: actionRows } = await receiptDb.from("messages")
+            const { data: nextUser } = await receiptDb.from("messages")
+              .select("id").eq("user_id", user.id).eq("conversation_id", conversation.id)
+              .eq("role", "user").gt("id", previous.user_message_id)
+              .order("id", { ascending: true }).limit(1).maybeSingle();
+            let actionRowsQuery = receiptDb.from("messages")
               .select("attachment_context").eq("user_id", user.id)
               .eq("conversation_id", conversation.id).eq("role", "assistant")
               .gt("id", previous.user_message_id).order("id", { ascending: true }).limit(8);
+            if (nextUser?.id) actionRowsQuery = actionRowsQuery.lt("id", nextUser.id);
+            const { data: actionRows } = await actionRowsQuery;
             worldActions = (actionRows ?? []).flatMap((row: any) =>
               Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
             ).slice(0, 2);
