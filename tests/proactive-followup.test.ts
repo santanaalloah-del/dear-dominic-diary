@@ -18,6 +18,14 @@ describe("no-cost proactive follow-ups", () => {
     });
   });
 
+  test("removes duplicate hidden markers while accepting only the first candidate", () => {
+    const result = extractProactiveFollowup(
+      'Visible <PROACTIVE_FOLLOWUP>{"message":"First follow-up","reason":"specific thread","delay_minutes":90}</PROACTIVE_FOLLOWUP> <PROACTIVE_FOLLOWUP>{"message":"Second follow-up","reason":"another thread","delay_minutes":120}</PROACTIVE_FOLLOWUP>',
+    );
+    expect(result.cleanReply).toBe("Visible");
+    expect(result.candidate?.message).toBe("First follow-up");
+  });
+
   test("does not create a candidate when the model omits the marker", () => {
     expect(extractProactiveFollowup("Good night, love.")).toEqual({
       cleanReply: "Good night, love.",
@@ -82,7 +90,7 @@ describe("same-completion follow-up integration", () => {
     expect(chat.slice(start, end)).not.toContain("paidFetch(");
   });
 
-  test("delivers candidates deterministically without calling the proactive AI brain", () => {
+  test("delivers candidates through the prepared-only no-AI brain mode", () => {
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).toContain("/functions/v1/proactive-brain");
     expect(brain).toContain("prepared_followup_deferred_during_quiet_hours");
