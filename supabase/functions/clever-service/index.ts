@@ -516,9 +516,20 @@ const liveDatePrompt =
         }
         if (previous.status === "completed" && Array.isArray(previous.replies)) {
           const replies = previous.replies.filter((text: unknown): text is string => typeof text === "string");
+          let worldActions: unknown[] = [];
+          if (previous.user_message_id) {
+            const { data: actionRows } = await receiptDb.from("messages")
+              .select("attachment_context").eq("user_id", user.id)
+              .eq("conversation_id", conversation.id).eq("role", "assistant")
+              .gt("id", previous.user_message_id).order("id", { ascending: true }).limit(8);
+            worldActions = (actionRows ?? []).flatMap((row: any) =>
+              Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
+            ).slice(0, 2);
+          }
           return new Response(JSON.stringify({
             reply: replies.join("\n\n"), replies,
             modality: previous.modality === "voice" ? "voice" : "text",
+            world_actions: worldActions,
             replayed: true,
             noCreditsUsed: true,
           }), { headers: {...corsHeaders, "Content-Type":"application/json"} });
@@ -541,7 +552,7 @@ const liveDatePrompt =
             .gt("id",originalUser.id).order("id",{ascending:true})
             .limit(1).maybeSingle();
           let repliesQuery = receiptDb.from("messages")
-            .select("content").eq("user_id",user.id)
+            .select("content,attachment_context").eq("user_id",user.id)
             .eq("conversation_id",conversation.id).eq("role","assistant")
             .gt("id",originalUser.id).order("id",{ascending:true}).limit(8);
           if (nextUser?.id) repliesQuery = repliesQuery.lt("id",nextUser.id);
@@ -549,13 +560,16 @@ const liveDatePrompt =
           if (!readError && savedReplies?.length) {
             const replies = savedReplies.map(row=>row.content)
               .filter((content):content is string=>typeof content==="string"&&Boolean(content));
+            const worldActions = (savedReplies ?? []).flatMap((row: any) =>
+              Array.isArray(row.attachment_context?.world_actions) ? row.attachment_context.world_actions : []
+            ).slice(0, 2);
             if (replies.length) {
               await receiptDb.from("chat_delivery_receipts").update({
                 status:"completed",user_message_id:originalUser.id,replies,
                 modality:"text",updated_at:new Date().toISOString()
               }).eq("user_id",user.id).eq("client_send_id",clientSendId);
               return new Response(JSON.stringify({
-                reply:replies.join("\n\n"),replies,modality:"text",
+                reply:replies.join("\n\n"),replies,modality:"text",world_actions:worldActions,
                 replayed:true,noCreditsUsed:true
               }),{headers:{...corsHeaders,"Content-Type":"application/json"}});
             }
@@ -1494,6 +1508,15 @@ Reality and privacy rules:
         role: "assistant",
         content,
         reply_to_message_id: replyToId,
+        ...(worldActions.length > 0 && rawContent === replies[replies.length - 1]
+          ? {
+              attachment_context: {
+                source: "chat-world-actions",
+                client_send_id: clientSendId,
+                world_actions: worldActions,
+              },
+            }
+          : {}),
       };
     });
 
