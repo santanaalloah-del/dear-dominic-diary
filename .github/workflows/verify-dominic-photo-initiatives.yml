@@ -9,6 +9,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/disable-photo-generation-20261209
+      - feat/retire-all-image-generation-20261209
   pull_request:
     branches:
       - main
