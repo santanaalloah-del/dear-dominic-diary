@@ -74,6 +74,7 @@ describe("Dominic spontaneous opportunity scheduling", () => {
 });
 
 describe("proactive AI spend is tied to a deliverable chat initiative", () => {
+ const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url),"utf8");
  const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),"utf8");
  test("preflights an existing quiet conversation and recent proactive spacing before reserving AI budget",()=>{
    expect(brain).toContain("recent_active_conversation");
