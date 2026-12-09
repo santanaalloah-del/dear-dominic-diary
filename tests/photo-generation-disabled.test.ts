@@ -31,7 +31,7 @@ describe("ChatGPT-based photo workflow", () => {
   });
 
   test("the retired Photo Engine API cannot dispatch provider work or reserve budget", () => {
-    expect(api).toContain("status: 410");
+    expect(api).toContain("{ status: 410 }");
     expect(api).toContain("Photo Engine has been retired");
     expect(api).not.toContain("reserve_ai_budget");
     expect(api).not.toContain("providerResponse");
