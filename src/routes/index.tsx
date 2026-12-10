@@ -2852,6 +2852,38 @@ const [selectedPhotoId, setSelectedPhotoId] =
           </div>
         </div>
       )}
+
+      {confirmDeletePhotos && (
+        <div className="gallery-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="gallery-delete-photos-title">
+          <div className="gallery-confirm-card">
+            <small>gallery</small>
+            <h2 id="gallery-delete-photos-title">Remove {selectedPhotoIds.length} {selectedPhotoIds.length === 1 ? "photo" : "photos"}?</h2>
+            <p>The photos will leave this Gallery view. Original files and their related memories or records will be kept safely.</p>
+            <div>
+              <button type="button" onClick={() => setConfirmDeletePhotos(false)} disabled={bulkBusy}>Cancel</button>
+              <button type="button" onClick={() => void archiveSelectedPhotos()} disabled={bulkBusy}>
+                {bulkBusy ? "Removing…" : "Remove photos"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteAlbum && selectedAlbum && (
+        <div className="gallery-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="gallery-delete-album-title">
+          <div className="gallery-confirm-card">
+            <small>album</small>
+            <h2 id="gallery-delete-album-title">Delete “{selectedAlbum.title}”?</h2>
+            <p>Only this album and its organization links will be removed. Your original photos stay in Gallery.</p>
+            <div>
+              <button type="button" onClick={() => setConfirmDeleteAlbum(false)} disabled={bulkBusy}>Cancel</button>
+              <button type="button" onClick={() => void archiveSelectedAlbum()} disabled={bulkBusy}>
+                {bulkBusy ? "Removing…" : "Delete album"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
   
     </section>
   );
