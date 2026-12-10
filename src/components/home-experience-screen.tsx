@@ -100,7 +100,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
         <div className="home-scene-sky" />
         <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
-        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "sepia(" + String(light.warmth * 0.22) + ")" }} />
+        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
         <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
         <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
         <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
