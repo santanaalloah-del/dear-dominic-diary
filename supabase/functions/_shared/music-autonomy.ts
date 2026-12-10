@@ -160,13 +160,14 @@ export async function prepareMusicShare(
   if (!track) return null;
 
   const { data: songs, error } = await db.from("diario_items")
-    .select("id,title,status,data")
+    .select("id,title,status,data,owner")
     .eq("user_id", userId)
     .eq("kind", "song")
     .limit(200);
   if (error) throw error;
 
   const matchingSongs = (songs ?? []).filter((item: any) =>
+    (item.owner === "dominic" || item.owner === "shared") &&
     normalized(String(item.title ?? "")) === normalized(track.trackName) &&
     normalized(String(item.data?.artist ?? "")) === normalized(track.artistName)
   );
@@ -220,21 +221,25 @@ export async function persistMusicShare(
   let existingSong: any = null;
   if (songItemId) {
     const { data, error } = await db.from("diario_items")
-      .select("id,title,status,data")
+      .select("id,title,status,data,owner")
       .eq("id", songItemId)
       .eq("user_id", userId)
       .maybeSingle();
     if (error) throw error;
     existingSong = data;
-    if (!existingSong) songItemId = null;
+    if (!existingSong || (existingSong.owner !== "dominic" && existingSong.owner !== "shared")) {
+      existingSong = null;
+      songItemId = null;
+    }
   } else {
     const { data: songs, error } = await db.from("diario_items")
-      .select("id,title,status,data")
+      .select("id,title,status,data,owner")
       .eq("user_id", userId)
       .eq("kind", "song")
         .limit(200);
     if (error) throw error;
     const matchingSongs = (songs ?? []).filter((item: any) =>
+      (item.owner === "dominic" || item.owner === "shared") &&
       normalized(String(item.title ?? "")) === normalized(track.trackName) &&
       normalized(String(item.data?.artist ?? "")) === normalized(track.artistName)
     );
