@@ -5945,16 +5945,6 @@ function KeepsakesScreen() {
   const [keepsakeMediaById, setKeepsakeMediaById] =
     useState<Record<string, string>>({});
 
-  const [
-    keepsakeVisualBusy,
-    setKeepsakeVisualBusy,
-  ] = useState<Record<string, boolean>>({});
-
-  const keepsakeVisualInFlight =
-    useRef(new Set<string>());
-
-  const keepsakeVisualFailed =
-    useRef(new Set<string>());
 
 
 
@@ -6685,35 +6675,27 @@ const openConnectionManager =
           </p>
         </ScreenIntro>
 
-        {keepsakeMediaById[
-          selectedKeepsake.id
-        ] && (
-          <button
-            type="button"
-            className="keepsake-detail-visual"
-            onClick={() =>
-              setConnectionDetailId(
-                selectedKeepsake.id
-              )
-            }
-          >
+        <button
+          type="button"
+          className="keepsake-detail-visual"
+          onClick={() =>
+            setConnectionDetailId(
+              selectedKeepsake.id
+            )
+          }
+        >
+          {keepsakeMediaById[selectedKeepsake.id] ? (
             <img
-              src={
-                keepsakeMediaById[
-                  selectedKeepsake.id
-                ]
-              }
-              alt={
-                selectedKeepsake.title ??
-                "Keepsake"
-              }
+              src={keepsakeMediaById[selectedKeepsake.id]}
+              alt={selectedKeepsake.title ?? "Keepsake"}
             />
-
-            <span>
-              view object
-            </span>
-          </button>
-        )}
+          ) : (
+            <KeepsakeIllustration kind={type} />
+          )}
+          <span>
+            {keepsakeMediaById[selectedKeepsake.id] ? "view object" : "illustrated object"}
+          </span>
+        </button>
 
         <section className="date-card keepsake-detail-card">
           <header>
@@ -7686,18 +7668,7 @@ const openConnectionManager =
                         />
                       ) : (
                         <>
-                          <BoxIcon
-                            size={21}
-                            strokeWidth={1.2}
-                          />
-
-                          {keepsakeVisualBusy[
-                            item.id
-                          ] && (
-                            <small>
-                              Preparing preview…
-                            </small>
-                          )}
+                          <KeepsakeIllustration kind={type} />
                         </>
                       )}
                     </div>
