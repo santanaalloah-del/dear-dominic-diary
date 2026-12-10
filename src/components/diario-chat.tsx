@@ -330,6 +330,10 @@ type ChatMedia = {
 
   giftSaved?: boolean;
 
+  giftSaving?: boolean;
+
+  giftError?: string;
+
   physicalAction?:
     string;
 
@@ -5658,16 +5662,20 @@ const inviteToListenTogether = () => {
         className="chat-gift-save"
         onClick={async () => {
           if (!message.diaryItemId) return;
+          setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: true, giftError: undefined } : entry));
           try {
             await saveGiftToKeepsakes({ userId: session.user.id, keepsakeId: message.diaryItemId });
-            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaved: true } : entry));
+            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: false, giftSaved: true, giftError: undefined } : entry));
           } catch (saveError) {
             console.error("Could not save gift to Keepsakes:", saveError);
+            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: false, giftError: "This gift could not be saved yet. Please try again." } : entry));
           }
         }}
+        disabled={message.giftSaving}
       >
-        <Gift size={15} /> Guardar na minha caixinha
+        <Gift size={15} /> {message.giftSaving ? "Guardando…" : "Guardar na minha caixinha"}
       </button>
+      {message.giftError && <small className="chat-gift-error" role="alert">{message.giftError}</small>}
     )}
   </div>
 ) : message.kind ===
