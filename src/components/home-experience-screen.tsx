@@ -89,7 +89,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   return (
     <section className="home-experience-screen visual-polished">
       <header className="home-experience-heading">
-        <p className="type-overline">OUR LITTLE WORLD · {time.dateLabel}</p>
+        <p className="type-overline">OUR APARTMENT · {time.dateLabel}</p>
         <div className="home-heading-row">
           <div><p className="home-greeting type-handwritten">{time.greeting}</p><h1>A place to come back to.</h1></div>
           <span className="home-time-stamp">{time.timeLabel}</span>
@@ -105,10 +105,10 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
         <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
         <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
-        <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p><small className="home-layout-note">Atmosphere study only · the official apartment layout remains untouched.</small></div>
+        <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p></div>
         <div className="home-scene-hotspots" aria-label="Objects in the home">
           {objects.map(({ id, title, icon: Icon, className }) => (
-            <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /></button>
+            <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /><span>{title}</span></button>
           ))}
         </div>
       </div>

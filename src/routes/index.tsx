@@ -197,8 +197,9 @@ export const Route = createFileRoute("/")({
 const navItems: { id: Screen; label: string; icon: typeof Send }[] = [
   { id: "chat", label: "Chat", icon: Send },
   { id: "home", label: "Home", icon: Home },
-  { id: "world", label: "World", icon: MapPin },
+  { id: "world", label: "City", icon: MapPin },
   { id: "diary", label: "Diary", icon: BookOpen },
+  { id: "more", label: "More", icon: Menu },
 ];
 
 const primaryScreens: Screen[] = [
@@ -654,6 +655,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const entries: { name: string; note: string; target: Screen; icon: ReactNode; kind: string }[] = [
     { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart />, kind: "note" },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon />, kind: "photo" },
+    { name: "Music", note: "songs, playlists & the soundtrack of us", target: "music", icon: <Music2 />, kind: "music" },
     { name: "Photo references", note: "identity, poses & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail />, kind: "envelope" },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon />, kind: "calendar" },
@@ -13232,7 +13234,7 @@ function BottomNav({ active, onOpen }: { active: Screen; onOpen: (screen: Screen
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
       {navItems.map(({ id, label, icon: Icon }) => (
-        <button key={id} className={active === id ? "active" : ""} onClick={() => onOpen(id)}>
+        <button key={id} className={active === id ? "active" : ""} aria-current={active === id ? "page" : undefined} onClick={() => onOpen(id)}>
           <Icon size={20} strokeWidth={1.6} />
           <span>{label}</span>
         </button>

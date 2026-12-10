@@ -55,8 +55,8 @@ export function WorldMapIllustration({ selectedDistrict, selectedPlaceId, onSele
     <section className="world-map-card" aria-label="Illustrated map of our fictional city">
       <div className="world-map-card-head">
         <div>
-          <span className="type-overline">A LITTLE CITY OF OUR OWN</span>
-          <h2>Find your way around.</h2>
+          <span className="type-overline">A GUIDE TO OUR CITY</span>
+          <h2>The city at a glance.</h2>
         </div>
         <span className="world-map-compass" aria-hidden="true">N <b>✦</b></span>
       </div>
@@ -178,7 +178,7 @@ export function WorldMapIllustration({ selectedDistrict, selectedPlaceId, onSele
         <span><i className="map-legend-park" /> green spaces</span>
         <span><i className="map-legend-water" /> waterfront</span>
       </div>
-      <p className="world-map-hint">Tap a neighborhood on the map to wander there.</p>
+      <p className="world-map-hint">The map is an overview. Choose a neighborhood above, or tap a pin to open a place.</p>
     </section>
   );
 }

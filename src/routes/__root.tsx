@@ -16,6 +16,7 @@ const ONESIGNAL_SAFARI_WEB_ID = "web.onesignal.auto.44737891-769a-4856-a052-0f3c
 
 import appCss from "../styles.css?url";
 import visualSystemCss from "../visual-system.css?url";
+import artDirectionCss from "../diary-art-direction.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { useTimeMood } from "../lib/time-mood";
 
@@ -100,6 +101,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: visualSystemCss,
+      },
+      {
+        rel: "stylesheet",
+        href: artDirectionCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
