@@ -666,3 +666,140 @@
   .keepsakes-tabs button { font-size: 7px !important; }
   .keepsake-index-card { grid-template-columns: 84px minmax(0, 1fr) !important; }
 }
+
+
+/* PHASE 1 · Keepsakes polish — preserve the box and make its contents feel collectible. */
+.keepsakes-tabs {
+  position: relative;
+  gap: 3px !important;
+  margin: 14px 16px 16px !important;
+  padding: 4px !important;
+  border: 1px solid rgba(105, 55, 62, .16) !important;
+  border-radius: 7px !important;
+  background: linear-gradient(135deg, #f8eee4, #ead9cb) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 4px 12px rgba(67,37,29,.06);
+}
+.keepsakes-tabs button {
+  min-height: 38px !important;
+  padding: 7px 4px !important;
+  border-radius: 4px !important;
+  color: #76505a !important;
+  font: 600 9px/1.1 var(--font-body) !important;
+  letter-spacing: .015em !important;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.keepsakes-tabs button.active {
+  background: linear-gradient(145deg, #824553, #5c2c39) !important;
+  color: #fff5e9 !important;
+  box-shadow: 0 3px 8px rgba(71,23,30,.18), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.keepsakes-summary {
+  gap: 8px !important;
+  margin: 0 16px 18px !important;
+  padding: 11px 10px !important;
+  border: 1px solid rgba(105,55,62,.10);
+  border-radius: 5px 13px 5px 13px !important;
+  background: linear-gradient(135deg, #fbf3e9, #ead8c9) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+}
+.keepsakes-summary > div {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.keepsakes-summary > div + div {
+  border-left: 1px solid rgba(105,55,62,.13);
+}
+.keepsakes-summary span {
+  font-size: 8px !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.keepsakes-summary strong {
+  color: #713b49;
+  font: 22px/1 var(--font-display) !important;
+  font-weight: 500 !important;
+}
+.keepsakes-memory-box {
+  margin: 18px 12px 22px !important;
+  padding: 13px !important;
+  border-radius: 15px 15px 6px 6px !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.28), transparent 42%),
+    linear-gradient(145deg, #ead2bd, #d6b59d 58%, #c99e87) !important;
+  box-shadow: 0 13px 25px rgba(62,35,29,.13), inset 0 1px 0 rgba(255,255,255,.6) !important;
+}
+.keepsakes-memory-box > header {
+  padding: 3px 5px 12px !important;
+}
+.keepsakes-memory-box > header small {
+  color: #86535a !important;
+  font-size: 8px !important;
+  letter-spacing: .18em !important;
+}
+.keepsakes-memory-box > header strong {
+  color: #542b35 !important;
+  font-size: 25px !important;
+}
+.keepsakes-box-tray {
+  padding: 10px !important;
+  border: 1px solid rgba(91,51,42,.2) !important;
+  border-radius: 7px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,244,224,.5), transparent 68%),
+    linear-gradient(145deg, #c69d83, #d8b69d) !important;
+  box-shadow: inset 0 4px 12px rgba(71,39,30,.14), inset 0 1px 0 rgba(255,255,255,.3) !important;
+}
+.keepsakes-archive { gap: 10px !important; }
+.keepsake-index-card {
+  grid-template-columns: 92px minmax(0,1fr) !important;
+  gap: 11px !important;
+  padding: 9px !important;
+  border: 1px solid rgba(104,67,53,.15) !important;
+  border-radius: 5px 12px 5px 12px !important;
+  background: linear-gradient(145deg, #fffaf1, #f1e2d3) !important;
+  box-shadow: 0 4px 10px rgba(68,43,33,.09), inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+.keepsake-index-visual {
+  min-height: 92px !important;
+  border-radius: 4px !important;
+  border-color: rgba(104,67,53,.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.58);
+}
+.keepsake-index-visual img {
+  min-height: 92px !important;
+}
+.keepsake-index-visual.illustrated .keepsake-illustration {
+  width: 84% !important;
+  max-height: 84% !important;
+  filter: drop-shadow(0 5px 4px rgba(62,35,29,.16));
+}
+.keepsake-index-card > header strong {
+  font-size: 19px !important;
+  line-height: 1.08 !important;
+}
+.keepsake-index-card .date-place {
+  align-items: flex-start;
+  line-height: 1.35;
+}
+.keepsake-index-card .keepsake-archive-action {
+  min-height: 29px;
+  padding: 5px 10px;
+  border-radius: 3px;
+  background: rgba(255,250,242,.86);
+  font-size: 8px;
+  letter-spacing: .04em;
+}
+@media (max-width: 390px) {
+  .keepsakes-tabs { margin-inline: 10px !important; }
+  .keepsakes-tabs button { font-size: 8px !important; }
+  .keepsakes-memory-box { margin-inline: 8px !important; padding: 10px !important; }
+  .keepsakes-box-tray { padding: 8px !important; }
+  .keepsake-index-card { grid-template-columns: 78px minmax(0,1fr) !important; gap: 9px !important; }
+  .keepsake-index-visual, .keepsake-index-visual img { min-height: 78px !important; }
+  .keepsake-index-card > header strong { font-size: 17px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .keepsakes-tabs button { transition: none; }
+}
