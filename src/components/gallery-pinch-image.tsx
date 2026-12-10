@@ -9,6 +9,7 @@ const distance = (a: Point, b: Point) =>
 
 export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
   const [transform, setTransform] = useState<Transform>({ scale: 1, x: 0, y: 0 });
+  const viewportRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const gesture = useRef<{
     distance: number;
@@ -22,6 +23,17 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
     setTransform({ scale: 1, x: 0, y: 0 });
     pointers.current.clear();
   }, [src]);
+
+  const clampOffset = (x: number, y: number, scale: number) => {
+    const viewport = viewportRef.current;
+    if (!viewport || scale <= 1) return { x: 0, y: 0 };
+    const maxX = (viewport.clientWidth * (scale - 1)) / 2;
+    const maxY = (viewport.clientHeight * (scale - 1)) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -58,10 +70,14 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
         1,
         Math.min(4, gesture.current.scale * distance(points[0], points[1]) / gesture.current.distance),
       );
+      const offset = clampOffset(
+        gesture.current.x,
+        gesture.current.y,
+        nextScale,
+      );
       setTransform({
         scale: nextScale,
-        x: nextScale === 1 ? 0 : gesture.current.x,
-        y: nextScale === 1 ? 0 : gesture.current.y,
+        ...offset,
       });
       return;
     }
@@ -69,10 +85,14 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
     if (points.length === 1 && transform.scale > 1 && gesture.current.pointer) {
       const deltaX = event.clientX - gesture.current.pointer.x;
       const deltaY = event.clientY - gesture.current.pointer.y;
+      const offset = clampOffset(
+        gesture.current.x + deltaX,
+        gesture.current.y + deltaY,
+        transform.scale,
+      );
       setTransform({
         scale: transform.scale,
-        x: gesture.current.x + deltaX,
-        y: gesture.current.y + deltaY,
+        ...offset,
       });
     }
   };
@@ -98,6 +118,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
 
   return (
     <div
+      ref={viewportRef}
       className="gallery-pinch-viewport"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
