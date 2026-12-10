@@ -359,3 +359,206 @@
   .keepsake-index-card { grid-template-columns: 84px minmax(0, 1fr) !important; }
   .keepsake-index-visual { min-height: 84px; }
 }
+
+/* Vector keepsake art: a consistent illustrated-game language without paid image calls. */
+.keepsake-illustration {
+  display: block;
+  width: min(78%, 86px);
+  height: auto;
+  max-height: 82%;
+  overflow: visible;
+  filter: drop-shadow(0 4px 3px rgb(62 35 29 / 12%));
+}
+.keepsake-index-visual.illustrated {
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 76%), transparent 58%),
+    linear-gradient(145deg, #f1dfd0, #d9b9a6);
+}
+.keepsake-box-object-visual .keepsake-illustration { width: 72%; max-height: 68px; }
+.keepsakes-memory-box > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 4px 13px;
+  color: var(--wine);
+}
+.keepsakes-memory-box > header small { font: 8px var(--font-body); letter-spacing: .15em; }
+.keepsakes-memory-box > header strong { display: block; font: 24px var(--font-display); font-weight: 500; }
+.keepsakes-memory-box > header > span {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  border: 1px solid rgb(104 67 53 / 24%);
+  border-radius: 50%;
+  background: rgb(255 249 239 / 55%);
+  font: 12px var(--font-body);
+}
+.keepsake-index-card[data-keepsake-type="flower"] .keepsake-index-visual { background: linear-gradient(145deg, #f4d8d5, #d8a9a9); color: #8b3949; }
+.keepsake-index-card[data-keepsake-type="ticket"],
+.keepsake-index-card[data-keepsake-type="receipt"] { background: linear-gradient(135deg, #fff8e9, #f1e2c9) !important; }
+.keepsake-index-card[data-keepsake-type="gift"],
+.keepsake-index-card[data-keepsake-type="souvenir"] { background: linear-gradient(135deg, #fff7ed, #f0d8d2) !important; }
+
+/* Timeline is a chronological scrapbook ribbon, not a stack of generic list rows. */
+.connected-timeline-stream {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  padding: 10px 18px 34px 34px;
+}
+.connected-timeline-stream::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 18px;
+  left: 24px;
+  width: 1px;
+  background: color-mix(in oklab, var(--wine) 38%, transparent);
+}
+.connected-timeline-entry {
+  position: relative;
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.connected-timeline-dot {
+  position: absolute;
+  top: 6px;
+  left: -15px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--wine);
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--blush) 38%, transparent);
+}
+.connected-timeline-entry > time {
+  color: var(--cherry);
+  font: 9px var(--font-body);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.connected-timeline-entry > button,
+.date-timeline-moment-button {
+  display: grid;
+  gap: 7px;
+  width: 100%;
+  padding: 15px 16px;
+  border: 1px solid color-mix(in oklab, var(--wine) 18%, var(--border));
+  border-radius: 4px 14px 5px 5px;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--cream) 94%, white), var(--paper));
+  color: var(--brown);
+  text-align: left;
+  box-shadow: 0 7px 18px rgb(56 34 28 / 8%);
+}
+.connected-timeline-entry:nth-child(even) > button { transform: rotate(.25deg); }
+.connected-timeline-entry:nth-child(odd) > button { transform: rotate(-.2deg); }
+.connected-timeline-entry > button > small,
+.date-timeline-moment-button > small {
+  color: var(--cherry);
+  font: 8px var(--font-body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.connected-timeline-entry > button > strong,
+.date-timeline-moment-button > strong {
+  color: var(--wine);
+  font: 22px/1.05 var(--font-display);
+  font-weight: 500;
+}
+.connected-timeline-entry > button > p,
+.date-timeline-moment-button > p {
+  margin: 0;
+  color: var(--brown-soft);
+  font: 11px/1.5 var(--font-body);
+}
+.connected-timeline-expanded { display: grid; gap: 9px; }
+
+/* Calendar gets a legible paper month with equal day cells and a clear selected-day panel. */
+.connected-calendar-month {
+  margin: 12px 16px 18px;
+  padding: 15px;
+  border: 1px solid color-mix(in oklab, var(--wine) 19%, var(--border));
+  border-radius: 15px;
+  background: linear-gradient(145deg, var(--paper), color-mix(in oklab, var(--cream) 82%, var(--blush)));
+  box-shadow: 0 8px 20px rgb(57 34 28 / 7%);
+}
+.connected-calendar-month > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 15px;
+}
+.connected-calendar-month > header strong { color: var(--wine); font: 25px var(--font-display); font-weight: 500; }
+.connected-calendar-month > header button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--cream) 85%, white);
+  color: var(--wine);
+  font: 22px var(--font-display);
+}
+.connected-calendar-weekdays,
+.connected-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.connected-calendar-weekdays { margin-bottom: 7px; }
+.connected-calendar-weekdays span {
+  padding: 4px 0;
+  color: var(--brown-soft);
+  text-align: center;
+  font: 9px var(--font-body);
+}
+.connected-calendar-grid > button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 42px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--cream) 76%, white);
+  color: var(--brown);
+  font: 11px var(--font-body);
+}
+.connected-calendar-grid > button.today { border-color: color-mix(in oklab, var(--cherry) 55%, transparent); }
+.connected-calendar-grid > button.selected { background: var(--wine); color: var(--cream); }
+.connected-calendar-grid > button i {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--blush) 78%, white);
+  color: var(--wine);
+  font: 8px var(--font-body);
+  font-style: normal;
+}
+.connected-calendar-grid > button.selected i { background: var(--cream); }
+.connected-calendar-day {
+  display: grid;
+  gap: 12px;
+  margin: 0 16px 22px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.connected-calendar-day > header { display: grid; gap: 4px; }
+.connected-calendar-day > header small { color: var(--cherry); font: 8px var(--font-body); letter-spacing: .14em; }
+.connected-calendar-day > header strong { color: var(--wine); font: 22px var(--font-display); font-weight: 500; }
+.connected-calendar-day .connected-empty { margin: 0 !important; }
+.date-calendar-moments { margin: 0 16px 18px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: color-mix(in oklab, var(--blush) 14%, var(--paper)); }
+.date-connected-moment-card { display: flex; gap: 12px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--divider); background: transparent; color: inherit; text-align: left; }
+.date-connected-moment-time { min-width: 48px; color: var(--cherry); font: 9px var(--font-body); }
+.date-connected-moment-copy { display: grid; gap: 4px; }
+.date-connected-moment-copy strong { font: 18px var(--font-display); color: var(--wine); }
+.date-connected-moment-copy em { color: var(--brown-soft); font: italic 11px var(--font-display); }
