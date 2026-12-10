@@ -3,7 +3,9 @@ import { WORLD_DISTRICTS, type WorldDistrictId } from "@/lib/fictional-world";
 
 type Props = {
   selectedDistrict: WorldDistrictId;
+  selectedPlaceId: string;
   onSelectDistrict: (district: WorldDistrictId) => void;
+  onSelectPlace: (placeId: string) => void;
 };
 
 const buildings = [
@@ -37,7 +39,18 @@ function activateOnKey(event: KeyboardEvent<SVGGElement>, callback: () => void) 
   }
 }
 
-export function WorldMapIllustration({ selectedDistrict, onSelectDistrict }: Props) {
+const placePins = [
+  { id: "windowseat-cafe", x: 92, y: 132, short: "Café" },
+  { id: "corner-market", x: 224, y: 154, short: "Market" },
+  { id: "paper-moon-books", x: 390, y: 91, short: "Bookshop" },
+  { id: "little-screen-cinema", x: 492, y: 157, short: "Cinema" },
+  { id: "practice-room", x: 148, y: 264, short: "Studio" },
+  { id: "amber-stage", x: 284, y: 306, short: "Stage" },
+  { id: "magnolia-garden", x: 456, y: 292, short: "Garden" },
+  { id: "farol-promenade", x: 614, y: 321, short: "Promenade" },
+] as const;
+
+export function WorldMapIllustration({ selectedDistrict, selectedPlaceId, onSelectDistrict, onSelectPlace }: Props) {
   return (
     <section className="world-map-card" aria-label="Illustrated map of our fictional city">
       <div className="world-map-card-head">
@@ -131,6 +144,27 @@ export function WorldMapIllustration({ selectedDistrict, onSelectDistrict }: Pro
                   <circle r={active ? 13 : 10} />
                   <path d="M-3 0 L0 -4 L3 0 L0 4Z" />
                 </g>
+              </g>
+            );
+          })}
+          {placePins.map((place) => {
+            const active = selectedPlaceId === place.id;
+            return (
+              <g
+                key={place.id}
+                className={"world-map-place-pin" + (active ? " is-active" : "")}
+                role="button"
+                tabIndex={0}
+                aria-label={"Open " + place.short}
+                aria-pressed={active}
+                transform={`translate(${place.x} ${place.y})`}
+                onClick={() => onSelectPlace(place.id)}
+                onKeyDown={(event) => activateOnKey(event, () => onSelectPlace(place.id))}
+              >
+                <circle className="world-map-pin-halo" r={active ? 19 : 14} />
+                <path className="world-map-pin-shape" d="M0 -13 C-9 -13 -13 -6 -13 1 C-13 10 0 21 0 21 S13 10 13 1 C13 -6 9 -13 0 -13Z" />
+                <circle className="world-map-pin-core" cy="1" r="4" />
+                {active && <g className="world-map-pin-label"><rect x="16" y="-12" width={place.short.length * 7 + 14} height="23" rx="7"/><text x="23" y="3">{place.short}</text></g>}
               </g>
             );
           })}
