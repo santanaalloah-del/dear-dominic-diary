@@ -2008,6 +2008,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
         return;
       }
       clearPhotoSelection();
+      setSelectedPhotoId(null);
       setGalleryView("albums");
       await openAlbum(album);
     } catch (albumError) {
