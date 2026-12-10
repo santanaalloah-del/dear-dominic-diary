@@ -567,3 +567,170 @@
   max-width: 100%;
   overflow: hidden;
 }
+
+/* Direction A · readable, tactile Photo References.
+   The dedicated photo-reference heading is not .screen-intro, so the older
+   References contrast pass did not reach it. Keep this screen legible while
+   preserving its existing identity/current-look controls and data flow. */
+.photo-reference-screen {
+  color: var(--dd-ink, #342329);
+  gap: 18px;
+}
+
+.photo-reference-screen .photo-reference-intro {
+  gap: 8px;
+  padding: 28px 0 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 18%, transparent);
+}
+
+.photo-reference-screen .photo-reference-intro small,
+.photo-reference-screen .reference-field-label,
+.photo-reference-screen .current-look-upload-card small,
+.photo-reference-screen .current-look-summary small {
+  color: var(--dd-cherry, #783541);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.photo-reference-screen .photo-reference-intro h1 {
+  color: var(--dd-wine, #4b202b);
+  font-family: var(--type-display, var(--font-display, Georgia, serif));
+  font-size: clamp(2.45rem, 10vw, 3.2rem);
+  font-weight: 400;
+  line-height: .94;
+  letter-spacing: -.025em;
+  opacity: 1;
+}
+
+.photo-reference-screen .photo-reference-intro p,
+.photo-reference-screen .current-look-upload-card p,
+.photo-reference-screen .current-look-summary span,
+.photo-reference-screen .reference-edit-details summary {
+  color: var(--dd-ink, #342329);
+  opacity: 1;
+}
+
+.photo-reference-screen .reference-mode-switch {
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 22%, transparent);
+  border-radius: var(--vs-radius-paper, 2px);
+  background: var(--dd-aged-paper, #eee0cc);
+  box-shadow: 0 3px 10px rgb(54 31 37 / 6%);
+}
+
+.photo-reference-screen .reference-mode-switch button {
+  min-height: 42px;
+  color: var(--dd-ink, #342329);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.photo-reference-screen .reference-mode-switch button.active {
+  background: var(--dd-wine, #4b202b);
+  color: var(--dd-cream, #f8f0e2);
+}
+
+.photo-reference-screen .reference-purpose-chip,
+.photo-reference-screen .current-look-type-strip button,
+.photo-reference-screen .makeup-mode-switch button {
+  border-color: color-mix(in srgb, var(--dd-antique-gold, #b59662) 48%, var(--dd-rich-wood, #382824));
+  background: var(--dd-material-paper, #fbf4e8);
+  color: var(--dd-ink, #342329);
+  opacity: 1;
+}
+
+.photo-reference-screen .reference-purpose-chip.active,
+.photo-reference-screen .current-look-type-strip button.active,
+.photo-reference-screen .makeup-mode-switch button.active {
+  border-color: var(--dd-cherry, #783541);
+  background: color-mix(in srgb, var(--dd-dusty-rose, #c9878d) 24%, var(--dd-cream, #f8f0e2));
+  color: var(--dd-wine, #4b202b);
+}
+
+.photo-reference-screen .reference-strength-select {
+  border-color: color-mix(in srgb, var(--dd-antique-gold, #b59662) 48%, var(--dd-rich-wood, #382824));
+  background: var(--dd-material-paper, #fbf4e8);
+  color: var(--dd-ink, #342329);
+}
+
+.photo-reference-screen .reference-upload-card,
+.photo-reference-screen .current-look-upload-card {
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 18%, transparent);
+  border-radius: var(--vs-radius-paper, 2px);
+  background:
+    radial-gradient(ellipse at 12% 7%, rgb(255 255 255 / 54%), transparent 42%),
+    var(--dd-material-paper, linear-gradient(155deg, #fbf4e8, #eee0cc));
+  box-shadow: var(--dd-shadow-keepsake, 0 10px 26px rgb(54 31 37 / 13%));
+}
+
+.photo-reference-screen .reference-upload-card h2,
+.photo-reference-screen .current-look-upload-card h2,
+.photo-reference-screen .current-look-summary strong {
+  color: var(--dd-wine, #4b202b);
+  font-family: var(--type-display, var(--font-display, Georgia, serif));
+  opacity: 1;
+}
+
+.photo-reference-screen .reference-upload-card p {
+  color: var(--dd-ink, #342329);
+  opacity: 1;
+}
+
+.photo-reference-screen .reference-upload-card input,
+.photo-reference-screen .reference-upload-card textarea {
+  border-color: color-mix(in srgb, var(--dd-antique-gold, #b59662) 48%, var(--dd-rich-wood, #382824));
+  border-radius: var(--vs-radius-control, 10px);
+  background: rgb(255 250 241 / 92%);
+  color: var(--dd-ink, #342329);
+}
+
+.photo-reference-screen .reference-upload-card button,
+.photo-reference-screen .current-look-upload-card > button {
+  min-height: 42px;
+  border: 1px solid var(--dd-wine, #4b202b);
+  border-radius: var(--vs-radius-control, 10px);
+  background: var(--dd-wine, #4b202b);
+  color: var(--dd-cream, #f8f0e2);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.photo-reference-screen .reference-upload-card button:disabled,
+.photo-reference-screen .current-look-upload-card > button:disabled {
+  opacity: .58;
+}
+
+.photo-reference-screen .reference-gallery-tile {
+  border-color: color-mix(in srgb, var(--dd-rich-wood, #382824) 20%, transparent);
+  border-radius: var(--vs-radius-paper, 2px);
+  background: var(--dd-aged-paper, #eee0cc);
+  box-shadow: var(--dd-shadow-photo, 0 5px 14px rgb(31 20 20 / 18%));
+}
+
+.photo-reference-screen .reference-gallery-favorite {
+  color: var(--dd-wine, #4b202b);
+  border: 1px solid rgb(104 69 59 / 16%);
+  background: color-mix(in srgb, var(--dd-cream, #f8f0e2) 92%, transparent);
+}
+
+.photo-reference-screen .current-look-status {
+  border-left-color: var(--dd-antique-gold, #b59662);
+  background: color-mix(in srgb, var(--dd-dusty-rose, #c9878d) 18%, var(--dd-cream, #f8f0e2));
+  color: var(--dd-ink, #342329);
+}
+
+.photo-reference-screen .current-look-status strong {
+  color: var(--dd-wine, #4b202b);
+}
+
+.photo-reference-screen .current-look-preview-grid img {
+  border-color: color-mix(in srgb, var(--dd-rich-wood, #382824) 20%, transparent);
+  box-shadow: var(--dd-shadow-photo, 0 5px 14px rgb(31 20 20 / 18%));
+}
+
+.photo-reference-screen .reference-mode-switch button:disabled,
+.photo-reference-screen .reference-purpose-chip:disabled,
+.photo-reference-screen .current-look-type-strip button:disabled,
+.photo-reference-screen .makeup-mode-switch button:disabled {
+  opacity: .55;
+}
+
