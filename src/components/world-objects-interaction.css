@@ -305,3 +305,155 @@
   opacity:.76;
   white-space:nowrap;
 }
+
+
+/* LETTERS · Direction A physical correspondence materials.
+   Keep the existing inbox, delivery and opened-state behavior intact. */
+.letters-screen.letters-live .letters-empty-stage,
+.letters-screen.letters-live .letters-drawer-filled {
+  color: var(--text);
+}
+
+.letters-screen.letters-live .letters-empty-envelope {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 20%, transparent);
+  border-radius: 2px;
+  background: var(--dd-material-paper, linear-gradient(155deg, #fbf4e8, #eee0cc));
+  box-shadow: var(--dd-shadow-keepsake, 0 10px 26px rgb(54 31 37 / 13%));
+}
+
+.letters-screen.letters-live .letters-empty-envelope::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--dd-antique-gold, #b59662) 52%, transparent);
+  pointer-events: none;
+}
+
+.letters-screen.letters-live .letters-empty-envelope .letters-envelope-mark {
+  color: var(--dd-cherry, #783541);
+}
+
+.letters-screen.letters-live .letters-filter button {
+  border-radius: 2px;
+  border-color: color-mix(in srgb, var(--dd-rich-wood, #382824) 17%, transparent);
+  font-family: var(--type-body, sans-serif);
+  letter-spacing: .045em;
+}
+
+.letters-screen.letters-live .letters-filter button.active {
+  border-color: var(--dd-antique-gold, #b59662);
+  background: color-mix(in srgb, var(--dd-sorbet, #f2d9d8) 48%, var(--surface-raised));
+  color: var(--dd-wine, #4b202b);
+}
+
+.letters-screen.letters-live .letters-saved-item {
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 15%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--dd-aged-paper, #eee0cc) 30%, var(--surface-raised));
+  box-shadow: 0 5px 16px rgb(54 31 37 / 7%);
+}
+
+.letters-screen.letters-live .letter-envelope-button {
+  min-height: 104px;
+  gap: 14px;
+}
+
+.letters-screen.letters-live .letter-envelope-visual {
+  flex: 0 0 76px;
+  width: 76px;
+  min-height: 58px;
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 20%, transparent);
+  border-radius: 1px;
+  background: var(--dd-material-rose-paper, linear-gradient(145deg, #f8e7e3, #e8c6c5));
+  box-shadow: var(--dd-shadow-photo, 0 5px 14px rgb(31 20 20 / 18%));
+  color: var(--dd-wine, #4b202b);
+}
+
+.letters-screen.letters-live .letter-envelope-flap {
+  border-bottom-color: color-mix(in srgb, var(--dd-cherry, #783541) 28%, transparent);
+}
+
+.letters-screen.letters-live .letter-envelope-copy > small {
+  color: var(--text-soft);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+
+.letters-screen.letters-live .letter-envelope-copy > strong {
+  color: var(--text);
+  font-family: var(--type-display, Georgia, serif);
+  font-size: 1.28rem;
+  font-weight: 500;
+}
+
+.letters-screen.letters-live .letter-open-content {
+  margin: 0 12px 14px;
+  padding: clamp(20px, 5vw, 30px);
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 16%, transparent);
+  border-radius: 2px;
+  background: var(--dd-material-paper, linear-gradient(155deg, #fbf4e8, #eee0cc));
+  box-shadow: var(--dd-shadow-keepsake, 0 10px 26px rgb(54 31 37 / 13%));
+  color: var(--dd-ink, #342329);
+}
+
+.letters-screen.letters-live .letter-open-content > p {
+  color: inherit;
+  font-family: var(--type-intimate, Georgia, serif);
+  font-size: 1.12rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+.letters-screen.letters-live .letters-editor > input,
+.letters-screen.letters-live .letters-editor > textarea {
+  border: 1px solid color-mix(in srgb, var(--dd-rich-wood, #382824) 19%, transparent);
+  border-radius: 2px;
+  background: var(--dd-material-paper, linear-gradient(155deg, #fbf4e8, #eee0cc));
+  box-shadow: var(--dd-shadow-keepsake, 0 10px 26px rgb(54 31 37 / 13%));
+  color: var(--dd-ink, #342329);
+}
+
+.letters-screen.letters-live .letters-editor > input {
+  font-family: var(--type-display, Georgia, serif);
+  font-size: 1.35rem;
+}
+
+.letters-screen.letters-live .letters-editor > textarea {
+  min-height: 280px;
+  padding: 20px 18px;
+  font-family: var(--type-intimate, Georgia, serif);
+  font-size: 1.08rem;
+  line-height: 1.85;
+}
+
+.letters-screen.letters-live .letters-write-button {
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--dd-antique-gold, #b59662) 68%, var(--dd-rich-wood, #382824));
+  background: var(--dd-material-wine-paper, linear-gradient(145deg, #783d4b, #3d202d));
+  color: #fff4e7;
+  box-shadow: 0 5px 13px rgb(54 31 37 / 13%);
+}
+
+@media (max-width: 390px) {
+  .letters-screen.letters-live .letter-envelope-button {
+    gap: 10px;
+  }
+
+  .letters-screen.letters-live .letter-envelope-visual {
+    flex-basis: 64px;
+    width: 64px;
+  }
+
+  .letters-screen.letters-live .letter-open-content {
+    margin-inline: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letters-screen.letters-live .letters-write-button {
+    transition: none;
+  }
+}
