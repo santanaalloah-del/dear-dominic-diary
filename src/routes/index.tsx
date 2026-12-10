@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { getLetterDeliveryLocation, getLetterPresentationLabel, isUnreadDominicLetter } from "@/lib/letter-inbox";
+import { getLetterDeliveryLocation, getLetterPresentationLabel } from "@/lib/letter-inbox";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   useEffect,
@@ -1128,9 +1128,6 @@ function DiaryScreen() {
 function LettersScreen() {
   const { session } = usePrivateDiario();
 
-  const [letterView, setLetterView] =
-    useState<"all" | "mine" | "dominic" | "unread">("all");
-
   const [letters, setLetters] =
     useState<DiarioItem[]>([]);
 
@@ -1191,24 +1188,7 @@ const [activeLetterId, setActiveLetterId] =
     };
   }, [session.user.id]);
 
-  const unreadLetterCount = letters.filter(isUnreadDominicLetter).length;
-
-  const visibleLetters =
-    letters.filter((letter) => {
-      if (letterView === "all") {
-        return true;
-      }
-
-      if (letterView === "mine") {
-        return letter.owner === "alloah";
-      }
-
-      if (letterView === "unread") {
-        return isUnreadDominicLetter(letter);
-      }
-
-      return letter.owner === "dominic";
-    });
+  const visibleLetters = letters;
 
   const saveLetter = async () => {
     if (!body.trim()) return;
@@ -1233,7 +1213,6 @@ const [activeLetterId, setActiveLetterId] =
       setTitle("");
       setBody("");
       setWriting(false);
-      setLetterView("all");
     } catch (saveError) {
       console.error(
         "Could not save letter:",
@@ -1312,76 +1291,6 @@ const handleOpenLetter = async (
           letters only appear here after someone actually writes or sends one.
         </p>
       </ScreenIntro>
-
-      <div
-        className="letters-filter"
-        role="tablist"
-        aria-label="Letter filter"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            letterView === "all"
-          }
-          className={
-            letterView === "all"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setLetterView("all")
-          }
-        >
-          All
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            letterView === "mine"
-          }
-          className={
-            letterView === "mine"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setLetterView("mine")
-          }
-        >
-          From me
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            letterView === "dominic"
-          }
-          className={
-            letterView === "dominic"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setLetterView("dominic")
-          }
-        >
-          From Dominic
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={letterView === "unread"}
-          className={letterView === "unread" ? "active" : ""}
-          onClick={() => setLetterView("unread")}
-        >
-          Unopened <span className="letters-unread-count">{unreadLetterCount}</span>
-        </button>
-      </div>
 
       {writing ? (
         <section className="letters-empty-stage letters-editor">
@@ -1475,36 +1384,22 @@ const handleOpenLetter = async (
             </small>
 
             <h2>
-              {letterView === "unread" ? "Nothing waiting to be opened." : "No letters here yet."}
+              No letters here yet.
             </h2>
 
             <p>
-              {letterView === "dominic"
-                ? "Letters from Dominic will only appear here when he actually writes or sends one in the world."
-                : letterView === "unread"
-                  ? "No unopened letters right now. The drawer is quiet; you can come back whenever something arrives."
-                  : "Write something you want to keep. It becomes part of the letter drawer only after you save it."}
+              Write something you want to keep. It becomes part of the letter drawer only after you save it.
             </p>
           </div>
 
-          {letterView === "unread" ? (
-            <button type="button" className="letters-write-button" onClick={() => setLetterView("all")}>
-              Browse all letters
-            </button>
-          ) : letterView !== "dominic" && (
-            <button
-              type="button"
-              className="letters-write-button"
-              onClick={() =>
-                setWriting(true)
-              }
-            >
-              <span aria-hidden="true">
-                ＋
-              </span>
-              Write a letter
-            </button>
-          )}
+          <button
+            type="button"
+            className="letters-write-button"
+            onClick={() => setWriting(true)}
+          >
+            <span aria-hidden="true">＋</span>
+            Write a letter
+          </button>
         </div>
       ) : (
         <section className="letters-drawer letters-drawer-filled">
@@ -1515,7 +1410,7 @@ const handleOpenLetter = async (
               </span>
 
               <strong>
-                {letterView === "unread" ? "Unopened letters" : "Letter drawer"}
+                Letter drawer
               </strong>
             </div>
 
@@ -1642,20 +1537,14 @@ const handleOpenLetter = async (
   )}
 </div>
 
-          {letterView !== "dominic" && (
-            <button
-              type="button"
-              className="letters-write-button"
-              onClick={() =>
-                setWriting(true)
-              }
-            >
-              <span aria-hidden="true">
-                ＋
-              </span>
-              Write another letter
-            </button>
-          )}
+          <button
+            type="button"
+            className="letters-write-button"
+            onClick={() => setWriting(true)}
+          >
+            <span aria-hidden="true">＋</span>
+            Write another letter
+          </button>
         </section>
       )}
 
