@@ -24,7 +24,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 | 2. Dominic Brain 2.0 | **Concluído e testado** | Canonical personality and prompt pack; episodic/semantic memory; provenance/confidence; relationship state; emotional context, humor, opinions, vulnerability and intimacy/consent; coherent chat and proactive behavior; same-completion follow-ups; cost accounting; meaningful initiative policy. Candidate-branch completion is validated; hosted parity and the canonical DB prompt migration remain in the final-release gate. |
 | 3. Meaningful Life Loop / autonomy | **Concluído e testado** | Reframed as meaningful, event-driven initiatives only. No continuous routine simulation or artificial status/history. Brain2 can share a verified song in the same proactive message, persist it to Music and show a shared-song Chat card; real memories remain grounded in recorded lived events; Date ideas use the existing world-action path. The retired Life Loop is not reactivated. Scheduler/runner activation is a final-release task. |
 | 4. Photo Engine 2.0 | **Concluído e testado (automação)** | Current Look and Wardrobe references can be downloaded for manual ChatGPT attachment; Gallery has an explicit ChatGPT import path and records user-declared source/approval provenance. Build, lint, type checks and regression suite pass. Physical-device/visual preview confirmation remains in Phase 10 because Vercel preview builds are rate-limited. Retired photo workers remain disabled. |
-| 5. Letters, notes and gifts | **Planejado — partial code exists** | Complete the stationery/letter experience, notes and varied gifts; preserve the explicit “Guardar na minha caixinha” action and origin/story; only saved gifts enter Keepsakes. |
+| 5. Letters, notes and gifts | **Em desenvolvimento** | Existing Chat letter/gift actions and pending-gift save flow are preserved. Letters now have stationery formats, delivery context, Gallery photo inserts, one calm drawer without sender filters, and an unfolding paper view. Validate build, persistence, attachments, and gift regressions before closing. |
 | 6. Dates | **Planejado — existing module needs completion** | Polish the date catalog, choices, purchase persistence, venue artwork and resulting keepsakes without duplicate purchases or fake items. |
 | 7. Module integration | **Planejado** | Integrate Chat, Home, City, Diary, Memories, Gallery, Music, Places, Dates, Keepsakes, Letters, Photo Engine and Wardrobe without contradictory state or duplicated records. |
 | 8. Design and animation | **Planejado — partial visual work exists** | Finish the cozy illustrated romantic-vintage visual system, responsive layouts, symmetry, transitions and interaction polish. |
@@ -82,3 +82,13 @@ Do not merge or deploy production until Phase 10 is complete, the hosted Edge Fu
 
 - Phase 4 CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48671066184 — 280 tests across 44 files, 0 failures; build, focused lint, Edge Function type checks and full test suite passed.
 - Latest Phase 4 implementation commit: `82838047a8ac12984fd279c6550795fd6e2a5c9e`.
+
+
+### Phase 5 — implementation candidate
+
+- Removed sender/unread filters from Letters; the drawer now shows all real letters in one chronological collection, matching the requested quiet correspondence experience.
+- Added letter presentation choices: sealed envelope, napkin note, hand-delivered note and note left at home, with optional delivery location where applicable.
+- Added optional selection of existing private Gallery photos to tuck inside a letter. Attachments use `diario_links` relationships; originals remain in Gallery and are not copied or deleted.
+- Added visual treatments for note formats, paper texture and a reduced-motion-aware opening animation.
+- Existing Dominic gift flow remains unchanged: gifts begin as pending and enter Keepsakes only after the explicit save action.
+- Regression coverage added in `tests/letter-stationery.test.ts`; validation is pending.
