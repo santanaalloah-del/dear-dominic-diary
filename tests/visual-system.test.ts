@@ -303,4 +303,15 @@ describe("Dear Dominic shared visual system", () => {
     expect(visualTokens).toContain("time-mood engine continues to supply the live semantic color values");
   });
 
+
+  test("applies physical paper, photo and ticket materials to the diary composer", () => {
+    const composerStyles = read("../src/components/diary-page-composer.css");
+    expect(composerStyles).toContain("Direction A · let the journal read as a physical keepsake");
+    expect(composerStyles).toContain("var(--dd-material-paper");
+    expect(composerStyles).toContain("var(--dd-material-rose-paper");
+    expect(composerStyles).toContain("var(--dd-material-wine-paper");
+    expect(composerStyles).toContain("var(--dd-shadow-photo");
+    expect(composerStyles).toContain("var(--dd-antique-gold");
+  });
+
 });
