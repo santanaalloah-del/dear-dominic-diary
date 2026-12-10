@@ -1060,8 +1060,8 @@ export async function processDominicStateCheckIns(userId: string) {
     }
 
     await supabase.from("proactive_events").update({
-      status: "ready",
-      processed_at: now.toISOString(),
+      status: "pending",
+      processed_at: null,
       decision_reason: decision.reason,
       context: {
         ...(event.context && typeof event.context === "object" && !Array.isArray(event.context) ? event.context : {}),

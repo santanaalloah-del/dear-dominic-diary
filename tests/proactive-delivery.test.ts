@@ -94,7 +94,8 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(brain).toContain('status: "pending"');
     expect(brain).toContain('decision_reason: "daily_initiative_cadence_deferred_until_tomorrow"');
     expect(brain).toContain('.from("proactive_events")');
-    expect(brain).toContain('.in("event_type", ["conversation_opportunity", "life_consequence"])');
+    expect(brain).toContain('.in("event_type", ["conversation_opportunity", "life_consequence", "dominic_state_checkin"])');
+    expect(brain).toContain("event_type.eq.dominic_state_checkin");
     expect(brain).toContain('.gte("processed_at", brazilDay.start.toISOString())');
     expect(brain).toContain(".limit(3)");
     expect(brain).not.toContain('decision: "skip"');
@@ -121,6 +122,7 @@ describe("Dominic initiative decisions have no skip outcome", () => {
     expect(state).toContain('decision: "send" | "reschedule"');
     expect(state).not.toContain('decision: "skip"');
     expect(state).not.toContain('status: "skipped"');
+    expect(state).toContain('status: "pending"');
     expect(chat).not.toContain('status: "skipped"');
     expect(chat).toContain("The proactive generator returned no message; retry with refreshed context.");
     expect(chat).toContain("Dominic state unavailable; retry after context refresh.");

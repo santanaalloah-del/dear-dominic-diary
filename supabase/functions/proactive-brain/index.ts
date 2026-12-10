@@ -611,7 +611,7 @@ Deno.serve(async (req) => {
     } else if (onlyScheduledInitiatives) {
       // Generic contact and verified music shares are written by Brain2.
       dueQuery = dueQuery.or(
-        'and(event_type.eq.conversation_opportunity,context->>generated_by.eq.proactive-scheduler),and(event_type.eq.life_consequence,context->>source.eq.dominic_music_autonomy)',
+        'and(event_type.eq.conversation_opportunity,context->>generated_by.eq.proactive-scheduler),and(event_type.eq.life_consequence,context->>source.eq.dominic_music_autonomy),event_type.eq.dominic_state_checkin',
       );
     } else {
       // Prepared Chat follow-ups are never eligible for the legacy paid brain path.
@@ -1057,7 +1057,7 @@ Deno.serve(async (req) => {
         .select("id")
         .eq("user_id", userId)
         .eq("status", "sent")
-        .in("event_type", ["conversation_opportunity", "life_consequence"])
+        .in("event_type", ["conversation_opportunity", "life_consequence", "dominic_state_checkin"])
         .gte("processed_at", brazilDay.start.toISOString())
         .lt("processed_at", brazilDay.end.toISOString())
         .limit(3);
