@@ -153,3 +153,13 @@
 .world-map-hint{position:relative;margin:8px 0 0;color:#92786b;text-align:center;font:italic 12px var(--type-display)}
 @media(min-width:600px){.world-map-card{padding:20px 22px 15px}.world-map-svg{max-height:390px}.world-map-legend{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.world-map-district-wash,.world-map-district-label rect{transition:none}}
+
+.world-map-place-pin{cursor:pointer;outline:none;filter:drop-shadow(0 2px 2px rgb(72 48 42 / 22%))}
+.world-map-pin-halo{fill:#fff6e8;fill-opacity:.55;stroke:#9e7969;stroke-opacity:.5;stroke-width:1.2}
+.world-map-pin-shape{fill:#a96f68;stroke:#fff4e4;stroke-width:2}
+.world-map-pin-core{fill:#fff4e4}
+.world-map-place-pin.is-active .world-map-pin-shape{fill:#713f49;stroke:#fff8ea;stroke-width:2.5}
+.world-map-place-pin.is-active .world-map-pin-halo{fill:#f4cda8;fill-opacity:.78;stroke:#8f5c57;stroke-width:1.8}
+.world-map-place-pin:focus-visible .world-map-pin-shape{stroke:#55353d;stroke-width:4}
+.world-map-pin-label rect{fill:#fff4e3;stroke:#a77d69;stroke-width:1.2}
+.world-map-pin-label text{fill:#694c47;font:700 10px var(--type-body);letter-spacing:.2px}
