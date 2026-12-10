@@ -87,3 +87,31 @@
     transition: none;
   }
 }
+
+
+/* Direction A · let the journal read as a physical keepsake, not a UI card. */
+.journal-paper {
+  border-color: color-mix(in srgb, var(--dd-aged-paper, #eee0cc) 58%, var(--dd-rich-wood, #382824));
+  background: var(--dd-material-paper, linear-gradient(155deg, #fbf4e8, #eee0cc));
+  box-shadow: var(--dd-shadow-keepsake, 0 10px 26px rgb(54 31 37 / 13%));
+}
+
+.journal-paper--rose {
+  background: var(--dd-material-rose-paper, linear-gradient(145deg, #f8e7e3, #e8c6c5));
+}
+
+.journal-paper--wine {
+  background: var(--dd-material-wine-paper, linear-gradient(145deg, #783d4b, #3d202d));
+}
+
+.journal-object--photo {
+  border: 1px solid rgb(104 69 59 / 12%);
+  background: #fbf6eb;
+  box-shadow: var(--dd-shadow-photo, 0 5px 14px rgb(31 20 20 / 18%));
+}
+
+.journal-object--ticket {
+  border-color: color-mix(in srgb, var(--dd-antique-gold, #b59662) 72%, var(--dd-rich-wood, #382824));
+  background: linear-gradient(145deg, #f3e5c9, #dfc69e);
+  color: var(--dd-wine, #4b202b);
+}
