@@ -1,5 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
+import {
+  musicIntent,
+  persistMusicShare,
+  prepareMusicShare,
+  type MusicIntent,
+  type PreparedMusicShare,
+} from "../_shared/music-autonomy.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -27,6 +34,7 @@ type ProactiveDecision = {
   message: string | null;
   reschedule_minutes: number | null;
   world_action?: ProactiveWorldAction | null;
+  music_intent?: MusicIntent | null;
   measured_cost_usd?: number | null;
 };
 
@@ -293,7 +301,12 @@ async function callGemini(
   } else {
     parsed.world_action = null;
   }
-  if (parsed.decision !== "send") parsed.world_action = null;
+  parsed.music_intent = musicIntent(parsed.music_intent);
+  if (parsed.decision !== "send") {
+    parsed.world_action = null;
+    parsed.music_intent = null;
+  }
+  if (parsed.music_intent) parsed.world_action = null;
 
   if (parsed.decision === "skip") {
     parsed.message = null;
@@ -858,6 +871,31 @@ Deno.serve(async (req) => {
               event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
           }
         }
+        const recoveredMusicShare = priorMessages[0].attachment_context?.music_share;
+        if (recoveredMusicShare) {
+          try {
+            await persistMusicShare(
+              supabase,
+              userId,
+              event.id,
+              String(priorMessages[0].content ?? ""),
+              recoveredMusicShare,
+              new Date().toISOString(),
+            );
+          } catch (musicRecoveryError) {
+            console.error("Proactive music-share recovery failed; retrying without another model call:", musicRecoveryError);
+            const retryAt = new Date(Date.now() + 5 * 60_000);
+            const { error: retryError } = await supabase.from("proactive_events").update({
+              status: "pending",
+              scheduled_for: retryAt.toISOString(),
+              processed_at: null,
+              decision_reason: "music_share_persistence_retry",
+            }).eq("id", event.id).eq("status", "processing");
+            if (retryError) throw retryError;
+            return jsonResponse({ ok: true, processed: false, decision: "music_share_retry",
+              event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
+          }
+        }
         await ensureMessagePushOutbox(
           supabase, userId, existingMessageId, String(priorMessages[0].content ?? ""),
           { source: "proactive-brain", proactive_event_id: event.id, recovered: true },
@@ -1104,8 +1142,11 @@ Deno.serve(async (req) => {
       const profile =
         profileResult.data;
       const recentDominicMusic = (musicLibraryResult.data ?? []).slice(0, 8).map((item: any) => ({
+        song_item_id: item.id,
         title: item.title,
         artist: typeof item.data?.artist === "string" ? item.data.artist : null,
+        spotify_url: typeof item.data?.spotifyUrl === "string" ? item.data.spotifyUrl : null,
+        cover_url: typeof item.data?.coverUrl === "string" ? item.data.coverUrl : null,
         note: item.body ?? null,
         saved_at: item.created_at,
         favorite: item.data?.favorite === true,
@@ -1247,6 +1288,11 @@ When opportunity_context.source is dominic_music_autonomy, the track was catalog
 Saving and sharing are separate. When this verified track is the opportunity, write a natural share with your own opinion or reason; if the moment is unsuitable, reschedule. Do not invent lyrics, past shared listening or her approval.
 Use the provided title/artist and URL; do not substitute a different song. Do not mention catalogs, databases, prompts or technical metadata.
 
+MUSIC SHARE INITIATIVES
+A song can be a meaningful, user-facing gesture, but never a quota or a random activity. Share one only when a specific song genuinely comes to mind for a personal reason connected to Alloah or your relationship. You may choose a new track or one from your saved music; do not repeat a recent track without a real new reason.
+If you choose to share a song, return a music_intent object with exact artist, track, reason, reaction, share_reason and affinity (0–100). The server verifies the exact title and artist in the Brazil music catalog, saves the real song to Dominic's Music, creates a song card in Chat and appends a verified Spotify search link. Do not invent a song, artist, URL, lyric or album.
+Do not claim you are listening right now, that Alloah has heard it, or that you listened together unless the app has a real record of that. Do not include any URL in your message; the server adds the verified link. A music_intent is the one persistent gesture for this message and must not be combined with a letter, gift or Date world_action. If no song has a real personal reason, omit music_intent; send another meaningful message only if it has its own reason, otherwise skip.
+
 IMPORTANT CONTINUITY RULES
 
 - Never invent shared history.
@@ -1318,8 +1364,9 @@ IF SEND
 - Letter: {"type":"letter","title":"...","body":"the exact note or letter","presentation":"napkin_note|hand_delivered_note|left_at_home|envelope","delivery_location":"... or null"}.
 - Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
 - Date idea: {"type":"date_idea","title":"a specific, unconfirmed idea","place":"a real in-world place name or null","note":"why this idea appeals to Dominic and what they could do"}.
+- Optional music_intent: {"artist":"...","track":"...","reason":"why this real song matters","reaction":"his genuine reaction or null","share_reason":"why he wants Alloah to hear it","affinity":0-100} or null. Use only when the message is genuinely about sharing that song; the server verifies it and adds the link/card.
 - A Date idea is only an invitation, never a booking or an agreed plan. Do not invent a precise day/time. The message must clearly make it optional and must not imply Alloah accepted.
-- Never include more than one world_action. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
+- Never include more than one world_action. Never combine music_intent with world_action. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
 - Prefer world_action null unless the gesture or invitation is genuinely personal and grounded in current context.
 
 IF SKIP
@@ -1537,11 +1584,37 @@ Decide whether Dominic naturally initiates contact now.
       /*
        * SEND
        */
-      let message = decision.message!.trim();
+      let preparedMusicShare: PreparedMusicShare | null = null;
+      if (decision.music_intent) {
+        preparedMusicShare = await prepareMusicShare(supabase, userId, decision.music_intent);
+        if (!preparedMusicShare) {
+          const { error: musicSkipError } = await supabase.from("proactive_events").update({
+            status: "skipped",
+            processed_at: new Date().toISOString(),
+            decision_reason: "music_share_unverified_or_archived",
+          }).eq("id", event.id).eq("status", "processing");
+          if (musicSkipError) throw musicSkipError;
+          return jsonResponse({
+            ok: true,
+            processed: true,
+            decision: "skip",
+            reason: "music_share_unverified_or_archived",
+            event_id: event.id,
+          });
+        }
+      }
+
+      let message = decision.message!.trim().replace(/https:\/\/open\.spotify\.com\/\S+/gi, "").trim();
       let proactiveWorldActionCreated = false;
-      const musicShare=event.context?.source==="dominic_music_autonomy"?event.context?.music:null;
-      if(musicShare&&typeof musicShare.url==="string"&&/^https:\/\/open\.spotify\.com\/(track|search)\//.test(musicShare.url)&&!message.includes(musicShare.url)){
-        message += "\n\n"+musicShare.url;
+      let musicShareCreated = false;
+      const legacyMusicShare = event.context?.source === "dominic_music_autonomy" ? event.context?.music : null;
+      if (preparedMusicShare) {
+        const verifiedUrl = preparedMusicShare.verified_track.spotifyUrl;
+        if (!message.includes(verifiedUrl)) message = `${message}\n\n${verifiedUrl}`.trim();
+      } else if (legacyMusicShare && typeof legacyMusicShare.url === "string" &&
+          /^https:\/\/open\.spotify\.com\/(track|search)\//.test(legacyMusicShare.url) &&
+          !message.includes(legacyMusicShare.url)) {
+        message += `\n\n${legacyMusicShare.url}`;
       }
 
       const {
@@ -1565,6 +1638,7 @@ Decide whether Dominic naturally initiates contact now.
             source: "proactive-brain",
             proactive_event_id: event.id,
             world_action: decision.world_action ?? null,
+            music_share: preparedMusicShare,
           },
         })
         .select(
@@ -1579,6 +1653,17 @@ Decide whether Dominic naturally initiates contact now.
       }
 
       persistedMessageId = insertedMessage.id;
+      if (preparedMusicShare) {
+        const persistedMusicShare = await persistMusicShare(
+          supabase,
+          userId,
+          event.id,
+          message,
+          preparedMusicShare,
+          insertedMessage.created_at ?? now.toISOString(),
+        );
+        musicShareCreated = Boolean(persistedMusicShare);
+      }
       if (decision.world_action) {
         try {
           proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action, message);
@@ -1608,6 +1693,11 @@ Decide whether Dominic naturally initiates contact now.
         source: "proactive-brain",
         proactive_event_id: event.id,
         voice_note: proactiveVoiceNoteCreated,
+        music_share: preparedMusicShare ? {
+          title: preparedMusicShare.verified_track.trackName,
+          artist: preparedMusicShare.verified_track.artistName,
+          url: preparedMusicShare.verified_track.spotifyUrl,
+        } : null,
       });
       // A proactive event is finalized only after its message and push outbox row exist.
       const { data: committed, error: deliveryError } = await supabase
@@ -1679,6 +1769,7 @@ Decide whether Dominic naturally initiates contact now.
         message_id:
           insertedMessage.id,
         world_action_created: proactiveWorldActionCreated,
+        music_share_created: musicShareCreated,
       });
     } catch (
       processingError
@@ -1691,10 +1782,32 @@ Decide whether Dominic naturally initiates contact now.
         // Recover auxiliary notification delivery without generating or billing a second message.
         try {
           const { data: persistedMessage, error: persistedMessageError } = await supabase
-            .from("messages").select("content").eq("id", persistedMessageId)
+            .from("messages").select("content,attachment_context,created_at").eq("id", persistedMessageId)
             .eq("user_id", userId).maybeSingle();
           if (persistedMessageError) throw persistedMessageError;
           if (!persistedMessage) throw new Error("Persisted proactive message was not found during push recovery.");
+          const recoveredMusicShare = persistedMessage.attachment_context?.music_share;
+          if (recoveredMusicShare) {
+            try {
+              await persistMusicShare(
+                supabase,
+                userId,
+                event.id,
+                String(persistedMessage.content ?? ""),
+                recoveredMusicShare,
+                persistedMessage.created_at ?? new Date().toISOString(),
+              );
+            } catch (musicRecoveryError) {
+              const retryAt = new Date(Date.now() + 5 * 60_000);
+              const { error: retryError } = await supabase.from("proactive_events")
+                .update({ status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+                  decision_reason: "music_share_persistence_retry" })
+                .eq("id", event.id).eq("status", "processing");
+              if (retryError) throw retryError;
+              return jsonResponse({ ok: false, processed: false, decision: "music_share_retry",
+                event_id: event.id, message_id: persistedMessageId, scheduled_for: retryAt.toISOString() }, 503);
+            }
+          }
           await ensureMessagePushOutbox(supabase, userId, persistedMessageId, String(persistedMessage.content ?? ""), {
             source: "proactive-brain",
             proactive_event_id: event.id,
