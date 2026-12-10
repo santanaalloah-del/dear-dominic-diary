@@ -1556,6 +1556,14 @@ const handleOpenLetter = async (
             expanded
               ? "is-expanded"
               : ""
+          } ${
+            letter.data?.presentation === "napkin_note"
+              ? "is-napkin-note"
+              : letter.data?.presentation === "hand_delivered_note"
+                ? "is-hand-delivered-note"
+                : letter.data?.presentation === "left_at_home"
+                  ? "is-left-at-home"
+                  : "is-envelope-letter"
           }`}
         >
           <button
