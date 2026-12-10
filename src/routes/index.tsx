@@ -126,6 +126,7 @@ getCalendarItems,
   markPlaceAsVisited,
   getSongs,
   getKeepsakes,
+  setKeepsakeArchived,
   updateKeepsakeLocation,
   getLooks,
   getLookClothingIds,
@@ -5886,7 +5887,7 @@ function KeepsakesScreen() {
   const { session } = usePrivateDiario();
 
   const [keepsakeView, setKeepsakeView] =
-    useState<"all" | "home" | "stored" | "gone">("all");
+    useState<"all" | "home" | "stored" | "gone" | "archived">("all");
 
   const [keepsakes, setKeepsakes] =
     useState<DiarioItem[]>([]);
@@ -6019,7 +6020,8 @@ function KeepsakesScreen() {
     try {
       const loaded =
         await getKeepsakes(
-          session.user.id
+          session.user.id,
+          true
         );
 
       setKeepsakes(loaded);
@@ -6201,28 +6203,28 @@ function KeepsakesScreen() {
   ]);
 
   const visibleKeepsakes =
-    keepsakeView === "all"
-      ? keepsakes
-      : keepsakes.filter(
-          (item) =>
-            locationOf(item) ===
-            keepsakeView
-        );
+    keepsakes.filter((item) => {
+      if (keepsakeView === "archived") return item.status === "archived";
+      if (item.status !== "active") return false;
+      return keepsakeView === "all" || locationOf(item) === keepsakeView;
+    });
+
+  const activeKeepsakes = keepsakes.filter((item) => item.status === "active");
 
   const homeKeepsakes =
-    keepsakes.filter(
+    activeKeepsakes.filter(
       (item) =>
         locationOf(item) === "home"
     );
 
   const storedKeepsakes =
-    keepsakes.filter(
+    activeKeepsakes.filter(
       (item) =>
         locationOf(item) === "stored"
     );
 
   const consumedKeepsakes =
-    keepsakes.filter(
+    activeKeepsakes.filter(
       (item) =>
         locationOf(item) === "gone"
     );
@@ -6463,6 +6465,27 @@ function KeepsakesScreen() {
       setKeepsakeError(
         "The keepsake could not be moved."
       );
+    } finally {
+      setSavingKeepsake(false);
+    }
+  };
+
+  const archiveKeepsake = async (item: DiarioItem, archived: boolean) => {
+    if (!archived && !window.confirm("Return this keepsake to your collection?")) return;
+    if (archived && !window.confirm("Move this item out of the keepsake box? It will stay safely archived and can be restored later.")) return;
+    setSavingKeepsake(true);
+    setKeepsakeError(null);
+    try {
+      const updated = await setKeepsakeArchived({
+        userId: session.user.id,
+        keepsake: item,
+        archived,
+      });
+      replaceKeepsake(updated);
+      if (selectedKeepsakeId === item.id) setSelectedKeepsakeId(null);
+    } catch (error) {
+      console.error("Could not archive Keepsake:", error);
+      setKeepsakeError("This keepsake could not be moved right now.");
     } finally {
       setSavingKeepsake(false);
     }
@@ -6978,6 +7001,14 @@ const openConnectionManager =
                   Edit
                 </button>
 
+                <button
+                  type="button"
+                  disabled={savingKeepsake}
+                  onClick={() => void archiveKeepsake(selectedKeepsake, selectedKeepsake.status !== "archived")}
+                >
+                  {selectedKeepsake.status === "archived" ? "Restore to box" : "Remove from box"}
+                </button>
+
                 {location !== "gone" && (
                   <button
                     type="button"
@@ -7296,7 +7327,15 @@ const openConnectionManager =
             setKeepsakeView("gone")
           }
         >
-          Consumed
+          Traces
+        </button>
+
+        <button
+          type="button"
+          className={keepsakeView === "archived" ? "active" : ""}
+          onClick={() => setKeepsakeView("archived")}
+        >
+          Archived
         </button>
       </div>
 
@@ -7560,36 +7599,36 @@ const openConnectionManager =
           />
 
           <small>
-            {keepsakeView === "gone"
-              ? "things we had"
-              : keepsakeView === "stored"
-                ? "stored away"
-                : keepsakeView === "home"
-                  ? "at home"
-                  : "objects"}
+            {keepsakeView === "archived"
+              ? "kept out of sight"
+              : keepsakeView === "gone"
+                ? "things we had"
+                : keepsakeView === "stored"
+                  ? "stored away"
+                  : keepsakeView === "home"
+                    ? "at home"
+                    : "objects"}
           </small>
 
           <h2>
-            Nothing here yet.
+            {keepsakeView === "archived" ? "Nothing tucked away." : "Nothing here yet."}
           </h2>
 
           <p>
-            Keep a physical object and
-            connect it to the moments it
-            belongs to.
+            {keepsakeView === "archived"
+              ? "Archived objects stay safe here until you want them back."
+              : "Keep a real object and connect it to the moment it belongs to."}
           </p>
 
-          <button
-            type="button"
-            className="gallery-add-button"
-            onClick={() =>
-              setAddingKeepsake(
-                true
-              )
-            }
-          >
-            ＋ Keep an object
-          </button>
+          {keepsakeView !== "archived" && (
+            <button
+              type="button"
+              className="gallery-add-button"
+              onClick={() => setAddingKeepsake(true)}
+            >
+              ＋ Keep an object
+            </button>
+          )}
         </section>
       ) : (
         <>
@@ -7691,22 +7730,30 @@ const openConnectionManager =
                     </header>
 
                     <div className="date-place">
-                      <BoxIcon
-                        size={15}
-                      />
-
+                      <BoxIcon size={15} />
                       <span>
-                        {location === "home"
-                          ? "At home"
-                          : location === "gone"
-                            ? "Consumed · only the trace stayed"
-                            : "Stored"}
-
-                        {origin
-                          ? ` · From ${origin}`
-                          : ""}
+                        {item.status === "archived"
+                          ? "Archived"
+                          : location === "home"
+                            ? "At home"
+                            : location === "gone"
+                              ? "Only the trace stayed"
+                              : "Stored"}
+                        {origin ? ` · From ${origin}` : ""}
                       </span>
                     </div>
+
+                    <button
+                      type="button"
+                      className="keepsake-archive-action"
+                      disabled={savingKeepsake}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void archiveKeepsake(item, item.status !== "archived");
+                      }}
+                    >
+                      {item.status === "archived" ? "Restore" : "Put away"}
+                    </button>
 
                     {item.body && (
                       <p>
