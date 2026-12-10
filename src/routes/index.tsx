@@ -2661,13 +2661,15 @@ const [selectedPhotoId, setSelectedPhotoId] =
                 </strong>
               </div>
 
-              <small>
-                {visiblePhotos.length}{" "}
-                {visiblePhotos.length ===
-                1
-                  ? "photo"
-                  : "photos"}
-              </small>
+              <div className="gallery-library-header-actions">
+                <small>
+                  {visiblePhotos.length}{" "}
+                  {visiblePhotos.length === 1 ? "photo" : "photos"}
+                </small>
+                <button type="button" className="gallery-select-button" onClick={() => { setSelectionMode(true); setSelectedPhotoIds([]); }}>
+                  Select
+                </button>
+              </div>
             </header>
 
             <div className="gallery-photo-grid">
