@@ -40,6 +40,7 @@ import livingRoomEmpty from "@/assets/living-room-empty.jpeg";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { DiarioChat } from "@/components/diario-chat";
+import { GalleryPinchImage } from "@/components/gallery-pinch-image";
 import { PrivateDiario, usePrivateDiario } from "@/components/private-diario";
 import { VisualReferencesScreen } from "@/components/visual-references-screen";
 import { WardrobeExperienceScreen } from "@/components/wardrobe-screen";
@@ -2610,10 +2611,9 @@ onClick={() =>
             className="gallery-lightbox-frame"
             onClick={(event) => event.stopPropagation()}
           >
-            <img
+            <GalleryPinchImage
               src={selectedPhoto.url}
               alt={selectedPhoto.item.title ?? "A photograph from our gallery"}
-              draggable={false}
             />
             <div className="gallery-lightbox-caption">
               {selectedPhoto.item.title ?? "A moment we kept"}
