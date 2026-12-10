@@ -2052,6 +2052,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
       setAlbumPhotoIds([]);
       setEditingAlbumPhotos(false);
       setConfirmDeleteAlbum(false);
+      clearPhotoSelection();
     } catch (albumError) {
       console.error("Could not archive album:", albumError);
       setError("The album could not be removed. The photos have not been deleted.");
