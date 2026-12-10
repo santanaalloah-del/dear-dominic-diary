@@ -42,6 +42,20 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain.indexOf("stale_processing_recovered")).toBeLessThan(brain.indexOf("Atomic-ish claim"));
   });
 
+  test("persists an optional Date invitation as a real unconfirmed Diary item and Chat card", () => {
+    expect(brain).toContain('{ type: "date_idea"; title: string; place: string | null; note: string }');
+    expect(brain).toContain('rawAction?.type === "date_idea"');
+    expect(brain).toContain('kind: "date", owner: "dominic"');
+    expect(brain).toContain('source: "dominic_chat_invitation", invitation_pending: true');
+    expect(brain).toContain('requires_user_action: true');
+    expect(brain).toContain('media_type: "shared_item", shared_item_id: item.id, shared_kind: "date"');
+    expect(brain).toContain('body: message, event_at: now');
+    expect(chat).toContain('details.source !== "dominic_chat_invitation" || details.invitation_pending !== true');
+    expect(chat).toContain('message.sharedKind === "date"');
+    expect(brain).toContain("A Date idea is only an invitation, never a booking or an agreed plan.");
+    expect(brain).not.toContain("dominic-life-loop");
+  });
+
   test("recovers persisted messages without resending or rebilling", () => {
     expect(brain).toContain("if (persistedMessageId !== null)");
     expect(brain).toContain("recovered_after_message_persisted");

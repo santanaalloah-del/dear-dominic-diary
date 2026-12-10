@@ -18,7 +18,8 @@ const corsHeaders = {
 
 type ProactiveWorldAction =
   | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"; delivery_location?: string | null }
-  | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null };
+  | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null }
+  | { type: "date_idea"; title: string; place: string | null; note: string };
 
 type ProactiveDecision = {
   decision: "send" | "reschedule";
@@ -280,6 +281,15 @@ async function callGemini(
       note: typeof rawAction.note === "string" ? rawAction.note.trim().slice(0, 1000) || null : null,
       room: typeof rawAction.room === "string" ? rawAction.room.trim().slice(0, 80) || null : null,
     };
+  } else if (rawAction?.type === "date_idea" &&
+      typeof rawAction.title === "string" && rawAction.title.trim() &&
+      typeof rawAction.note === "string" && rawAction.note.trim()) {
+    parsed.world_action = {
+      type: "date_idea",
+      title: rawAction.title.trim().slice(0, 120),
+      place: typeof rawAction.place === "string" ? rawAction.place.trim().slice(0, 180) || null : null,
+      note: rawAction.note.trim().slice(0, 1200),
+    };
   } else {
     parsed.world_action = null;
   }
@@ -325,17 +335,25 @@ function formatRecentProactive(
 }
 
 
-async function persistProactiveWorldAction(supabase: any, userId: string, eventId: string, action: ProactiveWorldAction): Promise<boolean> {
+async function persistProactiveWorldAction(supabase: any, userId: string, eventId: string, action: ProactiveWorldAction, message: string): Promise<boolean> {
   const { data: existingArtifact, error: existingArtifactError } = await supabase.from("diario_items")
-    .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
-    .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+    .select("id,kind,title").eq("user_id", userId).in("kind", ["date", "letter", "keepsake"])
+    .contains("data", { proactive_event_id: eventId }).maybeSingle();
   if (existingArtifactError) throw existingArtifactError;
 
   let item = existingArtifact;
   if (!item) {
     const now = new Date().toISOString();
     const isLetter = action.type === "letter";
-    const itemPayload = isLetter ? {
+    const isDateIdea = action.type === "date_idea";
+    const itemPayload = isDateIdea ? {
+      user_id: userId, kind: "date", owner: "dominic", status: "active", title: action.title,
+      body: action.note, event_at: null, planned_for: null,
+      data: { flow_state: "idea", source: "dominic_chat_invitation", invitation_pending: true,
+        proposed_by: "dominic", requires_user_action: true, place: action.place,
+        itinerary: null, time_known: false, time_hint: null, proposed_for: null,
+        proposed_time_known: false, proactive_event_id: eventId },
+    } : isLetter ? {
       user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
       body: action.body, event_at: now, planned_for: null,
       data: { state: "written", opened: false, presentation: action.presentation,
@@ -353,8 +371,8 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
       .insert(itemPayload).select("id,kind,title").single();
     if (itemError?.code === "23505") {
       const { data: racedItem, error: racedItemError } = await supabase.from("diario_items")
-        .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
-        .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+        .select("id,kind,title").eq("user_id", userId).in("kind", ["date", "letter", "keepsake"])
+        .contains("data", { proactive_event_id: eventId }).maybeSingle();
       if (racedItemError || !racedItem) throw racedItemError ?? itemError;
       item = racedItem;
     } else if (itemError) {
@@ -365,30 +383,37 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   }
 
   // Recover a missing Chat card or link if a prior invocation stopped midway.
+  const isDateIdea = item.kind === "date";
   const isLetter = item.kind === "letter";
   const actionType = isLetter ? "create_letter" : "give_gift";
   const actionKey = JSON.stringify({ source: "proactive-brain", proactive_event_id: eventId, action });
   const { data: existingCard, error: existingCardError } = await supabase.from("diario_items")
     .select("id").eq("user_id", userId).eq("kind", "chat_media")
-    .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+    .contains("data", { source: "proactive-brain", proactive_event_id: eventId })
     .maybeSingle();
   if (existingCardError) throw existingCardError;
 
   let chatAction = existingCard;
   if (!chatAction) {
     const now = new Date().toISOString();
+    const cardData = isDateIdea ? {
+      media_type: "shared_item", shared_item_id: item.id, shared_kind: "date",
+      shared_title: item.title, shared_subtitle: "Just an idea — nothing is planned until you both agree.",
+      chat_sender: "dominic", source: "proactive-brain", proactive_event_id: eventId,
+    } : {
+      media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
+      action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
+      target_title: item.title, source: "proactive-brain", proactive_event_id: eventId,
+    };
     const { data: insertedCard, error: cardError } = await supabase.from("diario_items").insert({
       user_id: userId, kind: "chat_media", owner: "dominic", status: "active",
-      title: isLetter ? "Dominic left a Letter" : "Dominic gave a Gift", body: item.title,
-      event_at: now, planned_for: null,
-      data: { media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
-        action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
-        target_title: item.title, source: "proactive-brain", proactive_event_id: eventId },
+      title: isDateIdea ? "Dominic shared a Date Idea" : isLetter ? "Dominic left a Letter" : "Dominic gave a Gift",
+      body: message, event_at: now, planned_for: null, data: cardData,
     }).select("id").single();
     if (cardError?.code === "23505") {
       const { data: racedCard, error: racedCardError } = await supabase.from("diario_items")
         .select("id").eq("user_id", userId).eq("kind", "chat_media")
-        .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+        .contains("data", { source: "proactive-brain", proactive_event_id: eventId })
         .maybeSingle();
       if (racedCardError || !racedCard) throw racedCardError ?? cardError;
       chatAction = racedCard;
@@ -1210,11 +1235,13 @@ IF SEND
 - no quotation marks around the whole message.
 - usually concise.
 - multiple ideas may still be written naturally, but do not generate an essay.
-- Include optional world_action only when Dominic actually completes one concrete letter/note or gift action; otherwise set it to null.
+- Include optional world_action only when Dominic actually completes one concrete letter/note, gift, or a specific Date invitation; otherwise set it to null.
 - Letter: {"type":"letter","title":"...","body":"the exact note or letter","presentation":"napkin_note|hand_delivered_note|left_at_home|envelope","delivery_location":"... or null"}.
 - Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
-- Never include both a letter and a gift in one proactive message. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
-- Prefer world_action null unless the gesture is genuinely personal and grounded in current context.
+- Date idea: {"type":"date_idea","title":"a specific, unconfirmed idea","place":"a real in-world place name or null","note":"why this idea appeals to Dominic and what they could do"}.
+- A Date idea is only an invitation, never a booking or an agreed plan. Do not invent a precise day/time. The message must clearly make it optional and must not imply Alloah accepted.
+- Never include more than one world_action. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
+- Prefer world_action null unless the gesture or invitation is genuinely personal and grounded in current context.
 
 IF RESCHEDULE
 
@@ -1444,7 +1471,7 @@ Decide whether Dominic naturally initiates contact now.
       persistedMessageId = insertedMessage.id;
       if (decision.world_action) {
         try {
-          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action);
+          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action, message);
         } catch (artifactError) {
           console.error("Proactive letter/gift persistence failed; retrying without another model call:", artifactError);
           const retryAt = new Date(Date.now() + 5 * 60_000);
