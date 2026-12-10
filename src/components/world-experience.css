@@ -113,3 +113,117 @@
 .home-dominic-now-copy strong{overflow:hidden;font:500 18px/1.05 var(--type-display);text-overflow:ellipsis;text-transform:capitalize;white-space:nowrap}
 .home-dominic-now-copy span{color:var(--text-soft);font-size:10px}
 .home-dominic-now>svg{color:var(--interactive)}
+
+
+/* Visual World Pass · illustrated city atlas */
+.world-map-card{position:relative;margin:8px 14px 28px;padding:15px 12px 12px;overflow:hidden;border:1px solid color-mix(in srgb,var(--border) 75%,#a88c72);border-radius:8px;background:linear-gradient(145deg,#f2e8d7,#e7d9c4);box-shadow:0 16px 34px rgb(70 47 43 / 10%),inset 0 0 0 4px rgb(255 250 239 / 35%);color:#5b4542}
+.world-map-card:before{content:"";position:absolute;inset:7px;pointer-events:none;border:1px solid rgb(148 113 89 / 20%);border-radius:5px}
+.world-map-card-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 5px 10px}
+.world-map-card-head .type-overline{color:#927365;font-size:8px;letter-spacing:.16em}
+.world-map-card-head h2{margin:4px 0 0;color:#614a45;font:400 clamp(22px,6vw,29px)/1 var(--type-display)}
+.world-map-compass{display:grid;place-items:center;gap:0;width:34px;height:34px;border:1px solid #b99e84;border-radius:50%;color:#8b6b5b;font:600 8px var(--type-body)}
+.world-map-compass b{margin-top:-4px;color:#a66f67;font-size:14px}
+.world-map-canvas{position:relative;overflow:hidden;border:1px solid rgb(141 111 88 / 34%);border-radius:6px;background:#eadcc5;box-shadow:inset 0 0 28px rgb(102 77 59 / 10%)}
+.world-map-svg{display:block;width:100%;height:auto;min-height:215px}
+.world-map-district{cursor:pointer;outline:none}
+.world-map-district-wash{fill:#c28b78;fill-opacity:.11;stroke:#a87968;stroke-width:2;stroke-dasharray:5 6;transition:fill-opacity .2s ease,stroke-width .2s ease}
+.world-map-district:nth-of-type(2) .world-map-district-wash{fill:#a8a77f}
+.world-map-district:nth-of-type(3) .world-map-district-wash{fill:#b77c80}
+.world-map-district:nth-of-type(4) .world-map-district-wash{fill:#8daaa5}
+.world-map-district.is-active .world-map-district-wash{fill-opacity:.36;stroke:#81564f;stroke-width:3;stroke-dasharray:none}
+.world-map-district:focus-visible .world-map-district-wash{stroke:#6f4244;stroke-width:4}
+.world-map-district-label rect{fill:#f7eddd;fill-opacity:.92;stroke:#b69a7e;stroke-width:1.2;filter:drop-shadow(0 3px 3px rgb(76 52 45 / 12%));transition:fill .2s ease}
+.world-map-district.is-active .world-map-district-label rect{fill:#fff5e6;stroke:#98665f;stroke-width:2}
+.world-map-district-label text{fill:#72564d;text-anchor:middle;font:700 10px var(--type-body);letter-spacing:1.1px}
+.world-map-district-label .world-map-district-sub{fill:#98796a;font:italic 11px var(--type-display);letter-spacing:0}
+.world-map-active-pin circle{fill:#a86d68;stroke:#fff2df;stroke-width:2}
+.world-map-active-pin path{fill:#fff3df}
+.world-map-district:not(.is-active) .world-map-active-pin{opacity:.62}
+.world-map-water-label text{fill:#557d7b;font:italic 12px var(--type-display);letter-spacing:2px;text-anchor:middle}
+.world-map-map-note text{fill:#98796b;font:700 8px var(--type-body);letter-spacing:1.5px}
+.world-map-map-compass circle{fill:#f5ead8;stroke:#a98d75;stroke-width:1.3}
+.world-map-map-compass path{fill:#a66f67}
+.world-map-map-compass text{fill:#8e6f60;text-anchor:middle;font:700 8px var(--type-body)}
+.world-map-legend{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:13px;padding:10px 4px 0;color:#8d7467;font-size:8px;letter-spacing:.02em}
+.world-map-legend span{display:inline-flex;align-items:center;gap:5px}
+.world-map-legend i{display:inline-block;width:13px;height:7px;border-radius:4px}
+.map-legend-street{background:#f8efdf;border:1px solid #cbb79c}
+.map-legend-park{background:#b6c49c}
+.map-legend-water{background:#a9c7c4}
+.world-map-hint{position:relative;margin:8px 0 0;color:#92786b;text-align:center;font:italic 12px var(--type-display)}
+@media(min-width:600px){.world-map-card{padding:20px 22px 15px}.world-map-svg{max-height:390px}.world-map-legend{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.world-map-district-wash,.world-map-district-label rect{transition:none}}
+
+.world-map-place-pin{cursor:pointer;outline:none;filter:drop-shadow(0 2px 2px rgb(72 48 42 / 22%))}
+.world-map-pin-halo{fill:#fff6e8;fill-opacity:.55;stroke:#9e7969;stroke-opacity:.5;stroke-width:1.2}
+.world-map-pin-shape{fill:#a96f68;stroke:#fff4e4;stroke-width:2}
+.world-map-pin-core{fill:#fff4e4}
+.world-map-place-pin.is-active .world-map-pin-shape{fill:#713f49;stroke:#fff8ea;stroke-width:2.5}
+.world-map-place-pin.is-active .world-map-pin-halo{fill:#f4cda8;fill-opacity:.78;stroke:#8f5c57;stroke-width:1.8}
+.world-map-place-pin:focus-visible .world-map-pin-shape{stroke:#55353d;stroke-width:4}
+.world-map-pin-label rect{fill:#fff4e3;stroke:#a77d69;stroke-width:1.2}
+.world-map-pin-label text{fill:#694c47;font:700 10px var(--type-body);letter-spacing:.2px}
+
+
+/* Venue scene pass · each fictional place now has its own illustrated environment */
+.world-place-illustration{min-height:190px;padding:0;display:block;isolation:isolate;background:#b98b7b}
+.world-place-illustration>svg{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.world-place-scene-caption{position:absolute;z-index:2;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:4px;padding:34px 17px 15px;background:linear-gradient(180deg,transparent,rgb(39 27 38 / 82%));color:#fff4e7}
+.world-place-scene-caption span{font:700 8px/1 var(--type-body);letter-spacing:.16em;text-transform:uppercase;color:#f3d3ae}
+.world-place-scene-caption strong{font:400 clamp(24px,6vw,32px)/1 var(--type-display);letter-spacing:-.02em}
+.world-place-illustration:before,.world-place-illustration:after{display:none}
+.world-place-illustration.world-scene-cafe{background:#d5a58d}
+.world-place-illustration.world-scene-market{background:#d8b58e}
+.world-place-illustration.world-scene-bookshop{background:#c9a17c}
+.world-place-illustration.world-scene-cinema{background:#6d596b}
+.world-place-illustration.world-scene-studio{background:#98727b}
+.world-place-illustration.world-scene-music-hall{background:#6e4a59}
+.world-place-illustration.world-scene-garden{background:#819778}
+.world-place-illustration.world-scene-waterfront{background:#7c9ea0}
+@media(min-width:700px){.world-place-illustration{min-height:250px}.world-place-scene-caption{padding:46px 24px 22px}}
+@media(prefers-reduced-motion:reduce){.world-place-illustration>svg{transition:none}}
+
+
+/* Romantic-modern vintage finish · tactile paper, softer geometry, clear focus. */
+.world-experience-screen .world-map-card{
+  border-radius:12px;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.48),transparent 42%),
+    linear-gradient(145deg,#f5eddf 0%,#e9ddca 58%,#e4d4c0 100%);
+  box-shadow:0 18px 38px rgba(70,47,43,.09),inset 0 0 0 4px rgba(255,250,239,.42);
+}
+.world-experience-screen .world-map-card:before{inset:8px;border-radius:7px;border-color:rgba(148,113,89,.24)}
+.world-experience-screen .world-map-canvas{
+  border-radius:9px;
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(255,250,238,.42),transparent 68%),
+    #ecdfca;
+}
+.world-experience-screen .world-map-hint{letter-spacing:.01em}
+.world-experience-screen .world-district-choice,
+.world-experience-screen .world-place-row,
+.world-experience-screen .world-place-detail{
+  border-radius:9px;
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease,background .2s ease;
+}
+.world-experience-screen .world-district-choice:hover,
+.world-experience-screen .world-place-row:hover{
+  transform:translateY(-2px);
+  border-color:color-mix(in srgb,var(--interactive) 42%,var(--border));
+  box-shadow:0 9px 22px rgba(76,49,49,.08);
+}
+.world-experience-screen .world-district-art{height:76px}
+.world-experience-screen .world-district-copy{padding:11px 10px 12px}
+.world-experience-screen .world-place-row{padding:9px}
+.world-experience-screen .world-place-thumb{border-radius:6px;overflow:hidden}
+.world-experience-screen .world-place-illustration{border-radius:0}
+.world-experience-screen .world-place-detail{box-shadow:0 12px 30px rgba(76,49,49,.07)}
+.world-experience-screen .world-place-detail-copy{padding:17px}
+.world-experience-screen button:focus-visible{
+  outline:2px solid var(--interactive);
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  .world-experience-screen .world-district-choice,
+  .world-experience-screen .world-place-row{transition:none}
+}

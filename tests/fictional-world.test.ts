@@ -34,6 +34,34 @@ describe("Dear Dominic fictional world catalog", () => {
       expect(getWorldPlacesInDistrict(district.id).length).toBeGreaterThan(0);
     }
   });
+  test("renders an accessible interactive illustrated atlas for all four fictional districts", () => {
+    const mapSource = read("../src/components/world-map-illustration.tsx");
+    const worldSource = read("../src/components/world-experience-screen.tsx");
+    const mapStyles = read("../src/components/world-experience.css");
+    for (const district of ["residential", "old-town", "arts", "waterside"]) {
+      expect(mapSource).toContain(district);
+    }
+    expect(mapSource).toContain('role="button"');
+    expect(mapSource).toContain("onKeyDown");
+    expect(mapSource).toContain("onSelectDistrict(id)");
+    expect(mapSource).toContain("placePins");
+    expect(mapSource).toContain("onSelectPlace(place.id)");
+    expect(worldSource).toContain("choosePlaceFromMap");
+    expect(worldSource).toContain("selectedPlaceId={selectedPlaceId}");
+    expect(worldSource).toContain("<WorldMapIllustration");
+    expect(mapStyles).toContain(".world-map-district.is-active");
+    expect(mapStyles).toContain(".world-map-district:focus-visible");
+  });
+  test("gives all eight fictional venues their own illustrated scene artwork", () => {
+    const sceneSource = read("../src/components/world-place-scene.tsx");
+    const worldSource = read("../src/components/world-experience-screen.tsx");
+    for (const scene of ["cafe", "market", "bookshop", "cinema", "studio", "music-hall", "garden", "waterfront"]) {
+      expect(sceneSource).toContain(scene === "music-hall" ? '"music-hall":' : scene + ":");
+    }
+    expect(sceneSource).toContain('role="img"');
+    expect(sceneSource).toContain('aria-label={place.name + " illustrated scene"}');
+    expect(worldSource).toContain("<WorldPlaceScene place={selectedPlace} />");
+  });
   test("keeps saved places and date ideas in the existing diary item model", () => {
     const placesSource = read("../src/lib/diario-world.ts");
     const datesSource = read("../src/lib/date-flow.ts");

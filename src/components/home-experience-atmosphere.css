@@ -1,0 +1,186 @@
+/* A softer, more lived-in atmosphere for the apartment preview. */
+.home-experience-screen .home-apartment-scene{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(117,76,75,.2);
+  border-radius:26px;
+  box-shadow:0 22px 54px rgba(82,48,52,.13),0 3px 10px rgba(82,48,52,.08);
+  background:linear-gradient(145deg,#f3dfc9 0%,#d9b4a2 54%,#9c7d7d 100%);
+}
+.home-experience-screen .home-apartment-scene:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  opacity:.22;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+.home-experience-screen .home-scene-sky{
+  background:linear-gradient(180deg,rgba(255,241,218,.92),rgba(239,199,173,.54) 65%,transparent)!important;
+}
+.home-experience-screen .home-scene-window{
+  filter:drop-shadow(0 8px 15px rgba(88,57,55,.14));
+}
+.home-experience-screen .home-scene-window span{
+  box-shadow:inset 0 0 0 1px rgba(255,246,226,.5);
+}
+.home-experience-screen .home-scene-sunbeam{
+  mix-blend-mode:screen;
+  filter:blur(2px) saturate(.8);
+}
+.home-experience-screen .home-scene-sofa{
+  filter:drop-shadow(0 13px 9px rgba(61,43,48,.17));
+}
+.home-experience-screen .home-scene-lamp{
+  filter:drop-shadow(0 4px 8px rgba(70,47,44,.2));
+}
+.home-experience-screen .home-scene-caption{
+  z-index:3;
+  text-shadow:0 1px 12px rgba(55,38,42,.35);
+}
+.home-experience-screen .home-layout-note{
+  display:inline-block;
+  max-width:34ch;
+  padding:5px 9px;
+  border:1px solid rgba(255,246,230,.24);
+  border-radius:999px;
+  background:rgba(67,48,53,.2);
+  backdrop-filter:blur(8px);
+  font-size:.62rem;
+  letter-spacing:.025em;
+}
+.home-experience-screen .home-scene-hotspots{
+  z-index:4;
+}
+.home-experience-screen .home-scene-hotspots button{
+  border:1px solid rgba(255,245,226,.78);
+  background:rgba(255,248,235,.88);
+  color:#754b54;
+  box-shadow:0 5px 16px rgba(74,46,50,.14);
+  backdrop-filter:blur(8px);
+  transition:transform .2s ease,background .2s ease,box-shadow .2s ease;
+}
+.home-experience-screen .home-scene-hotspots button:hover,
+.home-experience-screen .home-scene-hotspots button:focus-visible{
+  transform:translateY(-3px) scale(1.05);
+  background:#fff9ef;
+  box-shadow:0 9px 20px rgba(74,46,50,.2);
+}
+.home-experience-screen .home-object-link,
+.home-experience-screen .home-snapshot-grid>button,
+.home-experience-screen .home-world-link,
+.home-experience-screen .home-dominic-now,
+.home-experience-screen .home-song-note{
+  border-color:rgba(123,78,83,.13);
+  box-shadow:0 8px 24px rgba(90,56,61,.055);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.home-experience-screen .home-object-link:hover,
+.home-experience-screen .home-snapshot-grid>button:hover,
+.home-experience-screen .home-world-link:hover,
+.home-experience-screen .home-dominic-now:hover,
+.home-experience-screen .home-song-note:hover{
+  transform:translateY(-2px);
+  border-color:rgba(151,93,105,.28);
+  box-shadow:0 12px 28px rgba(90,56,61,.1);
+}
+.home-experience-screen .home-section-heading h2{
+  letter-spacing:-.025em;
+}
+@media(prefers-reduced-motion:reduce){
+  .home-experience-screen .home-scene-hotspots button,
+  .home-experience-screen .home-object-link,
+  .home-experience-screen .home-snapshot-grid>button,
+  .home-experience-screen .home-world-link,
+  .home-experience-screen .home-dominic-now,
+  .home-experience-screen .home-song-note{transition:none}
+}
+
+
+/* Continuous daylight: these values come from the minute-by-minute Home light model. */
+.home-experience-screen .home-apartment-scene {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, #f3dfc9 var(--home-natural-light, 100%), #292638),
+      color-mix(in srgb, #d9b4a2 var(--home-natural-light, 100%), #3a2b3b) 54%,
+      color-mix(in srgb, #9c7d7d var(--home-natural-light, 100%), #201f30)
+    );
+  transition: background 900ms ease, box-shadow 900ms ease;
+}
+
+.home-experience-screen .home-apartment-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(249, 184, 116, .42), rgba(188, 91, 92, .12) 58%, transparent);
+  opacity: var(--home-warmth, 8%);
+  mix-blend-mode: soft-light;
+  transition: opacity 900ms ease;
+}
+
+.home-experience-screen .home-scene-sky {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, #f6d8b3 var(--home-natural-light, 100%), #1d2941),
+      color-mix(in srgb, #e9bfa3 var(--home-natural-light, 100%), #333047) 65%,
+      transparent
+    ) !important;
+  transition: background 900ms ease;
+}
+
+.home-experience-screen .home-scene-sunbeam {
+  background: linear-gradient(118deg, rgba(255, 238, 194, .72), rgba(242, 183, 125, .24) 48%, transparent 78%);
+  transition: left 900ms ease, opacity 900ms ease, filter 900ms ease;
+  filter: blur(3px) saturate(.86);
+}
+
+.home-experience-screen .home-scene-night {
+  background: linear-gradient(135deg, rgba(19, 25, 44, .2), rgba(20, 17, 35, .74));
+  mix-blend-mode: multiply;
+  transition: opacity 900ms ease;
+}
+
+.home-experience-screen .home-scene-window,
+.home-experience-screen .home-scene-sofa,
+.home-experience-screen .home-scene-shelf,
+.home-experience-screen .home-scene-lamp {
+  transition: filter 900ms ease;
+}
+
+.home-experience-screen .home-scene-lamp {
+  position: relative;
+}
+
+.home-experience-screen .home-scene-lamp::after {
+  content: "";
+  position: absolute;
+  inset: -38% -75% -12%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 190, 119, .38), rgba(255, 190, 119, 0) 70%);
+  opacity: var(--home-night-depth, 0%);
+  transition: opacity 900ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-experience-screen .home-apartment-scene,
+  .home-experience-screen .home-apartment-scene::after,
+  .home-experience-screen .home-scene-sky,
+  .home-experience-screen .home-scene-sunbeam,
+  .home-experience-screen .home-scene-night,
+  .home-experience-screen .home-scene-window,
+  .home-experience-screen .home-scene-sofa,
+  .home-experience-screen .home-scene-shelf,
+  .home-experience-screen .home-scene-lamp,
+  .home-experience-screen .home-scene-lamp::after {
+    transition: none;
+  }
+}

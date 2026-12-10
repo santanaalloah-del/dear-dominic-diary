@@ -8,6 +8,7 @@ import { getDates, getLetters, getSongs } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
 import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
+import "./home-experience-atmosphere.css";
 
 type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
@@ -80,9 +81,9 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
-    "--home-natural-light": light.naturalLight,
-    "--home-warmth": light.warmth,
-    "--home-night-depth": light.nightDepth,
+    "--home-natural-light": String(light.naturalLight * 100) + "%",
+    "--home-warmth": String(light.warmth * 100) + "%",
+    "--home-night-depth": String(light.nightDepth * 100) + "%",
   } as CSSProperties;
 
   return (
@@ -99,12 +100,12 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
         <div className="home-scene-sky" />
         <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
-        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "sepia(" + String(light.warmth * 0.22) + ")" }} />
+        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
         <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
         <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
         <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
         <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
-        <div className="home-scene-caption"><span className="type-overline">SCENE PREVIEW · {time.timeLabel}</span><p>The light changes. This place stays ours.</p><small className="home-layout-note">Atmosphere study only · the official apartment layout remains untouched.</small></div>
+        <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p><small className="home-layout-note">Atmosphere study only · the official apartment layout remains untouched.</small></div>
         <div className="home-scene-hotspots" aria-label="Objects in the home">
           {objects.map(({ id, title, icon: Icon, className }) => (
             <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /></button>
