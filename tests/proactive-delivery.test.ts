@@ -38,6 +38,13 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
       .toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
+  test("retries prepared follow-up push failures before marking the event sent", () => {
+    expect(brain).toContain('decision_reason: "prepared_followup_push_outbox_retry"');
+    expect(brain.indexOf("await ensureMessagePushOutbox(supabase, userId, insertedMessage.id") )
+      .toBeLessThan(brain.indexOf("const { data: committed, error: deliveryError }"));
+    expect(brain).toContain("voice_note: proactiveVoiceNoteCreated");
+  });
+
   test("requires a push outbox row before finalizing proactive message delivery", () => {
     expect(brain).toContain("async function ensureMessagePushOutbox(");
     expect(brain).toContain("await ensureMessagePushOutbox(supabase, userId, insertedMessage.id, message");

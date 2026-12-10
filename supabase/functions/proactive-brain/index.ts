@@ -552,10 +552,22 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     savedMessage = inserted;
   }
 
-  await ensureMessagePushOutbox(supabase, userId, savedMessage.id, message, {
-    source: "chat-same-completion",
-    proactive_event_id: event.id,
-  });
+  try {
+    await ensureMessagePushOutbox(supabase, userId, savedMessage.id, message, {
+      source: "chat-same-completion",
+      proactive_event_id: event.id,
+    });
+  } catch (pushError) {
+    const retryAt = new Date(Date.now() + 5 * 60_000);
+    const { error: retryError } = await supabase.from("proactive_events").update({
+      status: "pending",
+      scheduled_for: retryAt.toISOString(),
+      processed_at: null,
+      decision_reason: "prepared_followup_push_outbox_retry",
+    }).eq("id", event.id).eq("status", "processing");
+    if (retryError) throw retryError;
+    throw pushError;
+  }
 
   const { error: finalizeError } = await supabase.from("proactive_events").update({
     status: "sent", message_id: savedMessage.id, processed_at: new Date().toISOString(),
@@ -1513,10 +1525,18 @@ Decide whether Dominic naturally initiates contact now.
             event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
         }
       }
+      let proactiveVoiceNoteCreated = false;
+      try {
+        proactiveVoiceNoteCreated = await maybeSendProactiveVoiceNote(
+          supabase, supabaseUrl, serviceRoleKey, userId, message,
+        );
+      } catch (voiceError) {
+        console.error("Proactive voice-note generation failed; keeping text message:", voiceError);
+      }
       await ensureMessagePushOutbox(supabase, userId, insertedMessage.id, message, {
         source: "proactive-brain",
         proactive_event_id: event.id,
-        voice_note: false,
+        voice_note: proactiveVoiceNoteCreated,
       });
       // A proactive event is finalized only after its message and push outbox row exist.
       const { data: committed, error: deliveryError } = await supabase
@@ -1531,16 +1551,6 @@ Decide whether Dominic naturally initiates contact now.
       if (deliveryError || !committed?.length) {
         throw deliveryError ?? new Error("Persisted message could not be finalized.");
       }
-      let proactiveVoiceNoteCreated = false;
-      try {
-        proactiveVoiceNoteCreated = await maybeSendProactiveVoiceNote(
-          supabase, supabaseUrl, serviceRoleKey, userId, message,
-        );
-      } catch (voiceError) {
-        console.error("Proactive voice-note generation failed; keeping text message:", voiceError);
-      }
-
-
       /*
        * A proactive message is something
        * that actually happened in the world,
