@@ -263,11 +263,13 @@ export async function setDateVenuePurchaseVisual({
       .select("*")
       .eq("user_id", userId)
       .eq("kind", "keepsake")
-      .eq("status", "active")
+      .in("status", ["active", "archived"])
       .eq(
         "data->>source_purchase_id",
         purchaseId
       )
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
   if (existingKeepsake) {
