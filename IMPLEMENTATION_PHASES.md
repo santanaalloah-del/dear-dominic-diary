@@ -47,7 +47,7 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 - Production URL: https://dear-dominic-diary-8rsuswdmw-diario3.vercel.app
 - Production commit/base: `4955cdb282f4d5345c2033c141c8a8c95aa9b322`, branch `fix/cozy-game-home-ui-20261210`.
 - Candidate branch: `fix/illustrated-correspondence-gallery-nav-20261210`.
-- Candidate head at last comparison: `9f8a696cb86548e3014ec37564ff57b1aa280ce2`. It is based directly on production base: 140 commits ahead, 0 behind, 45 changed files.
+- Candidate is based directly on production base: 0 commits behind and 45 changed files in the last comparison.
 - Do **not** target `main`: it has diverged from the current production base (541 ahead / 6 behind in the last comparison).
 - Latest successful Vercel preview for the candidate is `dpl_DyjdbicGGodUVimi6pqShaT39tps`, built from commit `45ca4c45c0db29c977f6a9cb842d9e8b97cc5960` (Phase 8). Phase 9 and final Brain2 migration changes have GitHub Actions validation but no later Vercel preview; earlier preview attempts encountered the Vercel Hobby build-rate limit.
 - No PR, merge, production deployment, Supabase migration, Edge Function deployment, cron mutation or test push has been performed.
@@ -56,9 +56,9 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 
 - Live Edge Functions differ from candidate: `clever-service` v128, `proactive-brain` v63, `proactive-scheduler` v45 and `push-dispatcher` v31.
 - Live `memory` matches the candidate.
-- The new migration `20261210193000_notification_preferences_and_quiet_hours.sql` is not applied.
+- The new migration `20261210193000_notification_preferences_and_quiet_hours.sql` is not applied (confirmed by `to_regclass` returning null).
 - The canonical Brain2 database prompt needs a new migration to align its autonomy wording. Do not edit an already-applied migration or mutate production directly.
-- Read-only cron audit: `push-dispatcher-runner` is active every 10 minutes and invokes the deterministic scheduler; the scheduler hands due opportunities to Brain2. Separate scheduler/brain runners and retired Life Loop/Photo workers remain disabled. Keep the retired workers disabled.
+- Read-only cron audit: `push-dispatcher-runner` is active every 10 minutes and invokes the deterministic scheduler; the scheduler hands due opportunities to Brain2. Separate scheduler/brain runners and retired Life Loop/Photo cron triggers are disabled. The retired Life Loop and Photo Edge Function endpoints are still deployed (Supabase reports ACTIVE) but are not scheduled; do not invoke or reactivate them.
 - Read-only OneSignal audit: one active `onesignal_web` device; 2 message notifications were accepted by OneSignal and 9 outbox rows are cancelled. Provider acceptance is not proof of OS-level receipt. No test push was sent.
 
 ### Single coordinated release order
