@@ -163,14 +163,15 @@ export async function prepareMusicShare(
     .select("id,title,status,data")
     .eq("user_id", userId)
     .eq("kind", "song")
-    .eq("owner", "dominic")
     .limit(200);
   if (error) throw error;
 
-  const existing = (songs ?? []).find((item: any) =>
+  const matchingSongs = (songs ?? []).filter((item: any) =>
     normalized(String(item.title ?? "")) === normalized(track.trackName) &&
     normalized(String(item.data?.artist ?? "")) === normalized(track.artistName)
-  ) ?? null;
+  );
+  const existing = matchingSongs.find((item: any) => item.status === "active") ??
+    matchingSongs[0] ?? null;
   if (existing && existing.status !== "active") return null;
 
   if (typeof existing?.data?.spotifyUrl === "string" &&
@@ -231,13 +232,14 @@ export async function persistMusicShare(
       .select("id,title,status,data")
       .eq("user_id", userId)
       .eq("kind", "song")
-      .eq("owner", "dominic")
-      .limit(200);
+        .limit(200);
     if (error) throw error;
-    existingSong = (songs ?? []).find((item: any) =>
+    const matchingSongs = (songs ?? []).filter((item: any) =>
       normalized(String(item.title ?? "")) === normalized(track.trackName) &&
       normalized(String(item.data?.artist ?? "")) === normalized(track.artistName)
-    ) ?? null;
+    );
+    existingSong = matchingSongs.find((item: any) => item.status === "active") ??
+      matchingSongs[0] ?? null;
     songItemId = typeof existingSong?.id === "string" ? existingSong.id : null;
   }
 
