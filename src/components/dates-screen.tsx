@@ -1019,63 +1019,7 @@ const selectedDate =
     selectedDate?.data?.venueWorld,
   ]);
 
-  useEffect(() => {
-    if (!selectedDate) {
-      setPurchaseVisualUrls({});
-      return;
-    }
 
-    let cancelled = false;
-
-    const purchases =
-      readDateVenueWorld(
-        selectedDate
-      ).purchases;
-
-    void Promise.all(
-      purchases.map(
-        async (purchase) => {
-          if (
-            !purchase.visualStoragePath ||
-            purchaseVisualUrls[
-              purchase.id
-            ]
-          ) {
-            return;
-          }
-
-          const url =
-            await signedObjectVisualUrl({
-              storageBucket:
-                purchase.visualStorageBucket ??
-                "diario-media",
-              storagePath:
-                purchase.visualStoragePath,
-            });
-
-          if (
-            !cancelled &&
-            url
-          ) {
-            setPurchaseVisualUrls(
-              (current) => ({
-                ...current,
-                [purchase.id]:
-                  url,
-              })
-            );
-          }
-        }
-      )
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    selectedDate?.id,
-    selectedDate?.data?.venueWorld,
-  ]);
 
   useEffect(() => {
     if (!selectedDate) {
@@ -1230,63 +1174,7 @@ const selectedDate =
       );
   }, []);
 
-  useEffect(() => {
-    if (!selectedDate) {
-      setPurchaseVisualUrls({});
-      return;
-    }
 
-    let cancelled = false;
-
-    const purchases =
-      readDateVenueWorld(
-        selectedDate
-      ).purchases;
-
-    void Promise.all(
-      purchases.map(
-        async (purchase) => {
-          if (
-            !purchase.visualStoragePath ||
-            purchaseVisualUrls[
-              purchase.id
-            ]
-          ) {
-            return;
-          }
-
-          const url =
-            await signedObjectVisualUrl({
-              storageBucket:
-                purchase.visualStorageBucket ??
-                "diario-media",
-              storagePath:
-                purchase.visualStoragePath,
-            });
-
-          if (
-            !cancelled &&
-            url
-          ) {
-            setPurchaseVisualUrls(
-              (current) => ({
-                ...current,
-                [purchase.id]:
-                  url,
-              })
-            );
-          }
-        }
-      )
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    selectedDate?.id,
-    selectedDate?.data?.venueWorld,
-  ]);
 
   useEffect(() => {
     if (
