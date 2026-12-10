@@ -5,6 +5,7 @@ import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-
 import { createContextualDate } from "@/lib/date-flow";
 import { WORLD_DISTRICTS, WORLD_PLACES, getWorldDistrict, getWorldPlacesInDistrict, type WorldPlace, type WorldDistrictId } from "@/lib/fictional-world";
 import { WorldMapIllustration } from "@/components/world-map-illustration";
+import { WorldPlaceScene } from "@/components/world-place-scene";
 
 type Destination = "dates";
 const categoryIcons: Record<string, typeof Coffee> = {
@@ -139,7 +140,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         </div>
       </section>
       {selectedPlace && <section className="world-place-detail">
-        <div className={"world-place-illustration world-scene-" + selectedPlace.scene}><span>{selectedPlace.category}</span><strong>{selectedPlace.name}</strong></div>
+        <WorldPlaceScene place={selectedPlace} />
         <div className="world-place-detail-copy">
           <p>{selectedPlace.description}</p><span className="type-overline">THINGS TO DO HERE</span>
           <ul>{selectedPlace.activities.map((activity) => <li key={activity}>{activity}</li>)}</ul>
