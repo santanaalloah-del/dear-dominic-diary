@@ -2256,6 +2256,9 @@ const [selectedPhotoId, setSelectedPhotoId] =
               </div>
 
               <div className="gallery-album-header-actions">
+                <button type="button" onClick={() => { setSelectionMode(true); setSelectedPhotoIds([]); }}>
+                  Select photos
+                </button>
                 <button type="button" onClick={() => setConfirmDeleteAlbum(true)}>
                   Delete album
                 </button>
