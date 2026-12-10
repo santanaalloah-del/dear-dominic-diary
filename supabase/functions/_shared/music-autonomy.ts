@@ -278,6 +278,16 @@ export async function persistMusicShare(
     spotifyUrl = existingSong.data.spotifyUrl;
   }
 
+  const musicEventMetadata = {
+    song_item_id: songItemId,
+    spotify_url: spotifyUrl,
+    catalog_url: track.catalogUrl,
+    cover_url: track.coverUrl,
+    reason: intent.reason,
+    reaction: intent.reaction,
+    share_reason: intent.shareReason,
+    affinity: intent.affinity,
+  };
   if (!priorEvent) {
     const { error: eventError } = await db.from("character_music_events").insert({
       user_id: userId,
@@ -294,18 +304,14 @@ export async function persistMusicShare(
       source_context_id: sourceContextId,
       reason: intent.shareReason,
       significance: intent.affinity,
-      metadata: {
-        song_item_id: songItemId,
-        spotify_url: spotifyUrl,
-        catalog_url: track.catalogUrl,
-        cover_url: track.coverUrl,
-        reason: intent.reason,
-        reaction: intent.reaction,
-        share_reason: intent.shareReason,
-        affinity: intent.affinity,
-      },
+      metadata: musicEventMetadata,
     });
     if (eventError) throw eventError;
+  } else {
+    const { error: eventUpdateError } = await db.from("character_music_events")
+      .update({ metadata: { ...(priorEvent.metadata ?? {}), ...musicEventMetadata } })
+      .eq("id", priorEvent.id);
+    if (eventUpdateError) throw eventUpdateError;
   }
 
   const entityKey = `${normalized(track.artistName)}:${normalized(track.trackName)}`;
