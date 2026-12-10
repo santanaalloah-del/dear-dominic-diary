@@ -1703,6 +1703,9 @@ function GalleryScreen() {
   const [uploading, setUploading] =
     useState(false);
 
+  const [pendingUploadSource, setPendingUploadSource] =
+    useState<"device_upload" | "chatgpt">("device_upload");
+
   const [error, setError] =
     useState<string | null>(null);
   
@@ -1901,6 +1904,11 @@ const [selectedPhotoId, setSelectedPhotoId] =
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [selectedPhotoId]);
 
+  const openGalleryUpload = (source: "device_upload" | "chatgpt") => {
+    setPendingUploadSource(source);
+    fileInputRef.current?.click();
+  };
+
   const handleFiles =
     async (
       event: React.ChangeEvent<HTMLInputElement>
@@ -1925,6 +1933,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
                 userId:
                   session.user.id,
                 file,
+                source: pendingUploadSource,
               })
             )
           );
@@ -1946,6 +1955,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
         );
       } finally {
         setUploading(false);
+        setPendingUploadSource("device_upload");
 
         if (
           fileInputRef.current
@@ -2423,20 +2433,14 @@ onClick={() =>
             <button
               type="button"
               className="gallery-add-button"
-              onClick={() =>
-                fileInputRef.current?.click()
-              }
-              disabled={
-                uploading
-              }
+              onClick={() => openGalleryUpload("device_upload")}
+              disabled={uploading}
             >
-              <span aria-hidden="true">
-                ＋
-              </span>
-
-              {uploading
-                ? "Adding…"
-                : "Add photos"}
+              <span aria-hidden="true">＋</span>
+              {uploading ? "Adding…" : "Add photos"}
+            </button>
+            <button type="button" className="gallery-add-button gallery-add-button-secondary" onClick={() => openGalleryUpload("chatgpt")} disabled={uploading}>
+              Import from ChatGPT
             </button>
           )}
         </section>
@@ -2562,20 +2566,14 @@ onClick={() =>
             <button
               type="button"
               className="gallery-add-button"
-              onClick={() =>
-                fileInputRef.current?.click()
-              }
-              disabled={
-                uploading
-              }
+              onClick={() => openGalleryUpload("device_upload")}
+              disabled={uploading}
             >
-              <span aria-hidden="true">
-                ＋
-              </span>
-
-              {uploading
-                ? "Adding…"
-                : "Add more photos"}
+              <span aria-hidden="true">＋</span>
+              {uploading ? "Adding…" : "Add more photos"}
+            </button>
+            <button type="button" className="gallery-add-button gallery-add-button-secondary" onClick={() => openGalleryUpload("chatgpt")} disabled={uploading}>
+              Import from ChatGPT
             </button>
           )}
         </>
@@ -2618,6 +2616,7 @@ onClick={() =>
             />
             <div className="gallery-lightbox-caption">
               {selectedPhoto.item.title ?? "A moment we kept"}
+              {typeof selectedPhoto.item.data?.source_label === "string" && <small>{selectedPhoto.item.data.source_label}</small>}
               <small>
                 {selectedPhoto.item.event_at
                   ? new Intl.DateTimeFormat("en", {
