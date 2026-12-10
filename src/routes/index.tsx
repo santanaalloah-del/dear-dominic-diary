@@ -13195,20 +13195,75 @@ const handleSpotifyDisconnect =
             <button
               type="button"
               className="settings-row"
-              onClick={() => { if (!pushEnabled) void handlePushEnable(); }}
+              onClick={() => { if (pushEnabled) void handlePushDisable(); else void handlePushEnable(); }}
               aria-pressed={pushEnabled}
-              disabled={pushBusy || pushEnabled}
+              disabled={pushBusy}
             >
               <div>
                 <Send size={19} strokeWidth={1.4} />
                 <span>
-                  <strong>{pushEnabled ? "Notifications enabled" : "Enable notifications"}</strong>
-                  <small>{pushBusy ? "asking this device…" : pushEnabled ? "Dominic can notify this device when you're away" : "allow Dominic to reach you when Diário is closed"}</small>
+                  <strong>{pushEnabled ? "Disable notifications" : "Enable notifications"}</strong>
+                  <small>{pushBusy ? "updating this device…" : pushEnabled ? "Dominic can reach this device when Diário is closed" : "allow Dominic to reach you when Diário is closed"}</small>
                 </span>
               </div>
               <i className={pushEnabled ? "settings-toggle on" : "settings-toggle"} aria-hidden="true" />
             </button>
             {pushError && <p role="alert">{pushError}</p>}
+          </section>
+
+          <section className="settings-group notification-preferences-group" aria-label="Quiet hours">
+            <header>
+              <span>gentle boundaries</span>
+              <strong>Quiet hours</strong>
+            </header>
+            <label className="settings-row notification-quiet-toggle">
+              <span>
+                <strong>Pause push overnight</strong>
+                <small>Chat messages stay in Diário; push waits until quiet hours end.</small>
+              </span>
+              <input
+                type="checkbox"
+                checked={notificationPreferences.quiet_hours_enabled}
+                onChange={(event) => {
+                  setNotificationPreferences((current) => ({ ...current, quiet_hours_enabled: event.target.checked }));
+                  setNotificationPreferencesSaved(false);
+                }}
+              />
+            </label>
+            <div className="notification-quiet-hours-fields">
+              <label>
+                <span>From</span>
+                <input
+                  type="time"
+                  value={notificationPreferences.quiet_hours_start.slice(0, 5)}
+                  onChange={(event) => {
+                    setNotificationPreferences((current) => ({ ...current, quiet_hours_start: event.target.value }));
+                    setNotificationPreferencesSaved(false);
+                  }}
+                  disabled={!notificationPreferences.quiet_hours_enabled}
+                />
+              </label>
+              <label>
+                <span>Until</span>
+                <input
+                  type="time"
+                  value={notificationPreferences.quiet_hours_end.slice(0, 5)}
+                  onChange={(event) => {
+                    setNotificationPreferences((current) => ({ ...current, quiet_hours_end: event.target.value }));
+                    setNotificationPreferencesSaved(false);
+                  }}
+                  disabled={!notificationPreferences.quiet_hours_enabled}
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="notification-preferences-save"
+              onClick={() => void handleNotificationPreferencesSave()}
+              disabled={notificationPreferencesBusy}
+            >
+              {notificationPreferencesBusy ? "Saving…" : notificationPreferencesSaved ? "Preferences saved" : "Save notification preferences"}
+            </button>
           </section>
 
           <section className="settings-group">
