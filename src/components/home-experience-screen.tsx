@@ -11,6 +11,7 @@ import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
 import "./home-world-photography.css";
+import livingRoomPhoto from "@/assets/living-room.jpeg";
 
 type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
@@ -100,6 +101,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       </header>
 
       <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
+        <img className="home-apartment-photo" src={livingRoomPhoto} alt="The living room in our apartment" />
         <div className="home-scene-sky" />
         <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
         <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
