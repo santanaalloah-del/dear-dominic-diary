@@ -2430,18 +2430,20 @@ onClick={() =>
 
           {galleryView ===
             "photos" && (
-            <button
-              type="button"
-              className="gallery-add-button"
-              onClick={() => openGalleryUpload("device_upload")}
-              disabled={uploading}
-            >
-              <span aria-hidden="true">＋</span>
-              {uploading ? "Adding…" : "Add photos"}
-            </button>
-            <button type="button" className="gallery-add-button gallery-add-button-secondary" onClick={() => openGalleryUpload("chatgpt")} disabled={uploading}>
-              Import from ChatGPT
-            </button>
+            <>
+              <button
+                type="button"
+                className="gallery-add-button"
+                onClick={() => openGalleryUpload("device_upload")}
+                disabled={uploading}
+              >
+                <span aria-hidden="true">＋</span>
+                {uploading ? "Adding…" : "Add photos"}
+              </button>
+              <button type="button" className="gallery-add-button gallery-add-button-secondary" onClick={() => openGalleryUpload("chatgpt")} disabled={uploading}>
+                Import from ChatGPT
+              </button>
+            </>
           )}
         </section>
       ) : (
