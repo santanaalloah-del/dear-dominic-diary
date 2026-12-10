@@ -928,6 +928,8 @@ onOpen: (
               next[item.id] = "accepted";
             } else if (details.declined_by === "alloah") {
               next[item.id] = "declined";
+            } else if (details.invitation_pending === true) {
+              delete next[item.id];
             } else if (details.source === "dominic_chat_invitation") {
               next[item.id] = "closed";
             }
