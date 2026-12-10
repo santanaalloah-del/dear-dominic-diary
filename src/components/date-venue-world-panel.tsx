@@ -461,7 +461,10 @@ function DateVenueItemCard({
         item.id
       );
 
-  const visualPurchase = myPurchase ?? dominicPurchase;
+  const visualPurchase =
+    [myPurchase, dominicPurchase].find((purchase) => Boolean(purchase?.visualStoragePath)) ??
+    myPurchase ??
+    dominicPurchase;
   const [visualUrl, setVisualUrl] = useState<string | null>(null);
 
   useEffect(() => {
