@@ -2283,6 +2283,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
               </div>
             ) : (
               <>
+                {selectionTools()}
                 <div className="gallery-photo-grid">
                   {photos
                     .filter((photo) =>
