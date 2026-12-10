@@ -1,0 +1,361 @@
+/* Dear Dominic Diary — illustrated world visual pass */
+.bottom-nav {
+  left: 10px !important;
+  right: 10px !important;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  height: 72px !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  padding: 6px !important;
+  border-radius: 26px !important;
+  align-items: stretch;
+}
+.bottom-nav button {
+  min-width: 0 !important;
+  min-height: 56px !important;
+  width: 100%;
+  gap: 4px !important;
+  border-radius: 19px !important;
+  font-size: clamp(8px, 2.35vw, 10px) !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+}
+.bottom-nav button svg { width: 19px; height: 19px; flex: 0 0 auto; }
+.bottom-nav button.active { background: color-mix(in oklab, var(--blush) 54%, transparent); }
+.screen-scroll { padding-bottom: 126px !important; }
+
+/* Letters should feel like a shared correspondence box, not a filter dashboard. */
+.letters-filter { display: none !important; }
+.letters-screen .letters-drawer-filled {
+  margin: 20px 16px 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.letters-drawer-filled > header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 3px 12px;
+  border-bottom: 1px solid color-mix(in oklab, var(--wine) 20%, transparent);
+}
+.letters-drawer-filled > header div { display: grid; gap: 3px; }
+.letters-drawer-filled > header div > span {
+  color: var(--cherry);
+  font: 9px var(--font-body);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.letters-drawer-filled > header strong {
+  color: var(--wine);
+  font: 25px/1 var(--font-display);
+  font-weight: 500;
+}
+.letters-saved-list { display: grid; gap: 15px; padding: 15px 2px 8px; }
+.letters-saved-item {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--wine) 18%, var(--border));
+  border-radius: 4px 15px 5px 5px;
+  background:
+    linear-gradient(135deg, color-mix(in oklab, var(--cream) 94%, white), var(--paper)),
+    repeating-linear-gradient(0deg, transparent 0 26px, color-mix(in oklab, var(--rose) 12%, transparent) 27px);
+  box-shadow: 0 8px 20px rgb(57 31 25 / 8%), inset 0 1px 0 rgb(255 255 255 / 65%);
+}
+.letters-saved-item:nth-child(odd) { transform: rotate(-.22deg); }
+.letters-saved-item:nth-child(even) { transform: rotate(.24deg); }
+.letters-saved-item::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  opacity: .48;
+  background:
+    radial-gradient(circle at 0 5px, transparent 3px, color-mix(in oklab, var(--rose) 36%, var(--paper)) 3.7px) 0 0 / 8px 11px repeat-y;
+  pointer-events: none;
+}
+.letter-envelope-button {
+  display: grid !important;
+  grid-template-columns: 82px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 13px !important;
+  width: 100%;
+  min-height: 112px;
+  padding: 14px 15px 14px 18px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--brown) !important;
+  text-align: left;
+}
+.letter-envelope-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 66px;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--wine) 22%, transparent);
+  border-radius: 4px;
+  color: var(--wine);
+  background:
+    radial-gradient(circle at 5px 5px, rgb(255 255 255 / 74%) 1px, transparent 1.6px) 0 0 / 8px 8px,
+    linear-gradient(145deg, #f8e9dc, #e9d4c4);
+  box-shadow: 0 4px 9px rgb(60 34 28 / 10%);
+}
+.letter-envelope-visual::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px dashed color-mix(in oklab, var(--wine) 34%, transparent);
+  pointer-events: none;
+}
+.letter-envelope-visual svg { z-index: 1; width: 25px; height: 25px; }
+.letter-envelope-flap {
+  position: absolute;
+  top: -24px;
+  width: 56px;
+  height: 56px;
+  border: 1px solid color-mix(in oklab, var(--wine) 22%, transparent);
+  background: color-mix(in oklab, #f3dfd0 88%, white);
+  transform: rotate(45deg);
+}
+.letter-envelope-copy { display: grid; gap: 5px; min-width: 0; }
+.letter-envelope-copy small {
+  color: var(--cherry);
+  font: 8px var(--font-body);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+}
+.letter-envelope-copy strong {
+  color: var(--wine);
+  font: 20px/1.05 var(--font-display);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.letter-envelope-copy > span {
+  color: var(--brown-soft);
+  font: italic 11px var(--font-display);
+}
+.letter-open-content {
+  margin: 0 13px 14px 96px;
+  padding: 13px 14px;
+  border-left: 2px solid color-mix(in oklab, var(--rose) 48%, transparent);
+  background:
+    repeating-linear-gradient(180deg, color-mix(in oklab, var(--cream) 96%, white) 0 25px, color-mix(in oklab, var(--rose) 15%, var(--cream)) 26px 27px);
+  color: var(--brown);
+  box-shadow: inset 0 0 0 1px rgb(120 70 58 / 6%);
+}
+.letter-open-content p { font: 16px/1.65 var(--font-hand); white-space: pre-wrap; }
+.letter-connected-button { border-radius: 999px !important; }
+
+/* Gallery: larger photographs, quiet controls and a real image viewer. */
+.gallery-photo-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 15px !important;
+  padding: 0 16px 14px !important;
+}
+.gallery-photo-item { min-width: 0; margin: 0; cursor: zoom-in; }
+.gallery-photo-media {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border: 6px solid color-mix(in oklab, var(--cream) 96%, white);
+  background: var(--paper-deep);
+  box-shadow: 0 7px 18px rgb(50 28 25 / 12%);
+}
+.gallery-photo-media img,
+.gallery-photo-item > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.gallery-photo-item figcaption { padding: 7px 4px 0; color: var(--brown-soft); font: 10px var(--font-body); }
+.gallery-lightbox {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) 12px max(20px, env(safe-area-inset-bottom));
+  background: rgb(24 15 17 / 96%);
+  overscroll-behavior: contain;
+}
+.gallery-lightbox-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: 16px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgb(255 245 232 / 32%);
+  border-radius: 50%;
+  background: rgb(255 245 232 / 10%);
+  color: #fff6e9;
+  font-size: 27px;
+  line-height: 1;
+}
+.gallery-lightbox-frame {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 720px);
+  max-height: 100%;
+}
+.gallery-lightbox-frame img {
+  display: block;
+  max-width: 100%;
+  max-height: 82dvh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.gallery-lightbox-caption {
+  max-width: 90%;
+  color: #f7eadc;
+  text-align: center;
+  font: 16px var(--font-display);
+}
+.gallery-lightbox-caption small {
+  display: block;
+  margin-top: 4px;
+  color: rgb(247 234 220 / 68%);
+  font: 9px var(--font-body);
+}
+
+/* Keepsakes: a little illustrated collection box, not a list of test rows. */
+.keepsakes-memory-box {
+  margin: 18px 15px 24px !important;
+  padding: 15px !important;
+  border: 1px solid color-mix(in oklab, var(--wine) 23%, var(--border)) !important;
+  border-radius: 18px 18px 7px 7px !important;
+  background: linear-gradient(145deg, #f2dfcc, #e4c9b4 54%, #d9bba7) !important;
+  box-shadow: 0 12px 28px rgb(67 37 29 / 12%), inset 0 1px 0 rgb(255 255 255 / 65%);
+}
+.keepsakes-box-lid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 12px;
+  color: var(--wine);
+}
+.keepsakes-box-lid small { font: 8px var(--font-body); letter-spacing: .16em; }
+.keepsakes-box-lid strong { display: block; font: 23px var(--font-display); font-weight: 500; }
+.keepsakes-box-tray {
+  padding: 12px !important;
+  border: 1px solid rgb(100 55 42 / 18%) !important;
+  border-radius: 9px !important;
+  background: linear-gradient(135deg, #d5b59e, #e8d1bd) !important;
+  box-shadow: inset 0 3px 9px rgb(71 39 30 / 12%);
+}
+.keepsakes-archive { display: grid; gap: 12px !important; }
+.keepsake-index-card {
+  display: grid !important;
+  grid-template-columns: 104px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: center;
+  padding: 10px !important;
+  border: 1px solid rgb(104 67 53 / 16%) !important;
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #fff9ef, #f1e3d4) !important;
+  box-shadow: 0 5px 13px rgb(68 43 33 / 10%);
+}
+.keepsake-index-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 104px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid rgb(104 67 53 / 17%);
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / 72%), transparent 55%),
+    linear-gradient(145deg, #ead3c1, #cfae9c);
+  color: #743b43;
+}
+.keepsake-index-card[data-keepsake-type="flower"] .keepsake-index-visual,
+.keepsake-box-object[data-keepsake-type="flower"] .keepsake-box-object-visual { background: linear-gradient(145deg, #f4d8d5, #d8a9a9); color: #8b3949; }
+.keepsake-index-card[data-keepsake-type="ticket"] .keepsake-index-visual,
+.keepsake-index-card[data-keepsake-type="receipt"] .keepsake-index-visual { background: linear-gradient(145deg, #f8e9c9, #d9bd91); color: #76512f; }
+.keepsake-index-card[data-keepsake-type="food"] .keepsake-index-visual,
+.keepsake-index-card[data-keepsake-type="dessert"] .keepsake-index-visual,
+.keepsake-index-card[data-keepsake-type="drink"] .keepsake-index-visual { background: linear-gradient(145deg, #f4dfc7, #d4b49a); color: #754331; }
+.keepsake-index-visual img { width: 100%; height: 100%; min-height: 104px; object-fit: cover; }
+.keepsake-index-card > header { display: grid; gap: 5px; min-width: 0; }
+.keepsake-index-card > header span { color: var(--cherry); font: 8px var(--font-body); letter-spacing: .12em; text-transform: uppercase; }
+.keepsake-index-card > header strong { color: var(--wine); font: 20px/1.05 var(--font-display); font-weight: 500; overflow-wrap: anywhere; }
+.keepsake-index-card .letter-connected-button { grid-column: 2; justify-self: start; }
+
+/* Memories and timeline: larger scrapbook moments, with empty states that still feel intentional. */
+.connected-screen-intro,
+.connected-detail-header { padding: 24px 20px 16px !important; }
+.connected-screen-intro h1,
+.connected-detail-header h1 { font-size: 42px !important; }
+.connected-memory-toolbar,
+.connected-timeline-tabs { padding: 8px 18px 16px !important; gap: 8px; }
+.connected-memory-toolbar button,
+.connected-timeline-tabs button {
+  min-height: 36px !important;
+  padding: 7px 13px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+}
+.connected-memory-timeline { padding: 8px 18px 34px !important; gap: 25px !important; }
+.connected-memory-node {
+  min-height: 118px;
+  padding: 16px !important;
+  border-radius: 4px 14px 5px 5px;
+  box-shadow: 0 7px 17px rgb(58 37 29 / 8%);
+}
+.connected-memory-node > strong { font-size: 21px !important; }
+.connected-memory-previews img { width: 58px !important; height: 58px !important; }
+.connected-empty {
+  margin: 16px 18px 22px !important;
+  padding: 28px 20px !important;
+  border: 1px dashed color-mix(in oklab, var(--wine) 28%, var(--border)) !important;
+  border-radius: 14px !important;
+  background: color-mix(in oklab, var(--paper) 82%, var(--blush)) !important;
+  text-align: center;
+  line-height: 1.55;
+}
+.connected-empty strong { display: block; margin: 9px 0 5px; font: 22px var(--font-display); font-weight: 500; color: var(--wine); }
+
+/* Calendar and Dates use the same paper, ink and rounded interaction language. */
+.calendar-month-header,
+.calendar-day-detail,
+.calendar-legend { margin-left: 16px !important; margin-right: 16px !important; }
+.calendar-month-header { padding: 14px 16px !important; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--paper) 92%, var(--blush)); }
+.calendar-grid { gap: 5px !important; padding: 12px !important; border-radius: 0 0 14px 14px; background: color-mix(in oklab, var(--paper) 86%, white); }
+.calendar-day { min-height: 42px !important; border-radius: 12px !important; }
+.calendar-day.selected { background: var(--wine) !important; color: var(--cream) !important; }
+.calendar-day-detail { margin-top: 15px !important; padding: 15px !important; border-radius: 14px; background: var(--paper); }
+.date-flow-intro { margin-bottom: 26px !important; }
+.date-flow-intro h1 { font-size: 48px !important; }
+.date-flow-tabs { gap: 5px !important; padding: 5px !important; border-radius: 18px !important; }
+.date-flow-tabs button { border-radius: 13px !important; min-height: 40px; }
+.date-flow-card { border-radius: 15px !important; padding: 17px !important; box-shadow: 0 7px 17px rgb(58 37 29 / 7%); }
+.date-flow-card strong { font-size: 23px !important; }
+@media (max-width: 360px) {
+  .bottom-nav { left: 6px !important; right: 6px !important; gap: 1px !important; padding: 5px !important; }
+  .bottom-nav button { font-size: 7px !important; }
+  .bottom-nav button svg { width: 17px; height: 17px; }
+  .keepsake-index-card { grid-template-columns: 84px minmax(0, 1fr) !important; }
+  .keepsake-index-visual { min-height: 84px; }
+}
