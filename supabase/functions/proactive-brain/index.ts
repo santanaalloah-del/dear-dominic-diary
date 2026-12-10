@@ -237,7 +237,7 @@ async function callGemini(
   const raw = payload?.choices?.[0]?.message?.content?.trim();
   if (!raw) throw new Error("OpenRouter returned an empty proactive response.");
 
-  const cleaned = raw.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/i, "").trim();
+  const cleaned = raw.replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/i, "").trim();
   let parsed: ProactiveDecision;
   try {
     parsed = JSON.parse(cleaned);
@@ -1752,6 +1752,7 @@ Decide whether Dominic naturally initiates contact now.
         .from("proactive_events")
         .update({
           status: "pending",
+          scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
           processed_at: null,
           decision_reason:
             `processing_error:${details}`,
