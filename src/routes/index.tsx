@@ -1143,6 +1143,21 @@ function LettersScreen() {
   const [body, setBody] =
     useState("");
 
+  const [presentation, setPresentation] =
+    useState<"envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home">("envelope");
+
+  const [deliveryLocation, setDeliveryLocation] =
+    useState("");
+
+  const [galleryPhotos, setGalleryPhotos] =
+    useState<GalleryPhoto[]>([]);
+
+  const [selectedPhotoIds, setSelectedPhotoIds] =
+    useState<string[]>([]);
+
+  const [letterPhotosById, setLetterPhotosById] =
+    useState<Record<string, GalleryPhoto[]>>({});
+
   const [saving, setSaving] =
     useState(false);
 
@@ -1188,7 +1203,38 @@ const [activeLetterId, setActiveLetterId] =
     };
   }, [session.user.id]);
 
+  useEffect(() => {
+    if (!writing) return;
+    let active = true;
+    getGalleryPhotos(session.user.id)
+      .then((photos) => {
+        if (active) setGalleryPhotos(photos);
+      })
+      .catch((photoError) => {
+        console.error("Could not load Gallery photos for a letter:", photoError);
+        if (active) setError("Gallery photos could not be loaded for this letter.");
+      });
+    return () => { active = false; };
+  }, [writing, session.user.id]);
+
   const visibleLetters = letters;
+
+  const loadLetterPhotos = async (letterId: string) => {
+    try {
+      const photoIds = await getLetterPhotoIds({ userId: session.user.id, letterId });
+      if (photoIds.length === 0) {
+        setLetterPhotosById((current) => ({ ...current, [letterId]: [] }));
+        return;
+      }
+      const photos = await getGalleryPhotos(session.user.id);
+      setLetterPhotosById((current) => ({
+        ...current,
+        [letterId]: photos.filter((photo) => photoIds.includes(photo.item.id)),
+      }));
+    } catch (photoError) {
+      console.error("Could not load letter photographs:", photoError);
+    }
+  };
 
   const saveLetter = async () => {
     if (!body.trim()) return;
@@ -1203,6 +1249,8 @@ const [activeLetterId, setActiveLetterId] =
           owner: "alloah",
           title,
           body,
+          presentation,
+          deliveryLocation,
         });
 
       setLetters((currentLetters) => [
@@ -1212,7 +1260,23 @@ const [activeLetterId, setActiveLetterId] =
 
       setTitle("");
       setBody("");
+      setPresentation("envelope");
+      setDeliveryLocation("");
+      const photoIdsToAttach = [...selectedPhotoIds];
+      setSelectedPhotoIds([]);
       setWriting(false);
+      if (photoIdsToAttach.length > 0) {
+        try {
+          await addPhotosToLetter({
+            userId: session.user.id,
+            letterId: savedLetter.id,
+            photoIds: photoIdsToAttach,
+          });
+        } catch (attachmentError) {
+          console.error("Letter saved, but its photo attachments failed:", attachmentError);
+          setError("Your letter was saved, but one or more photos could not be attached. You can try again by editing the letter.");
+        }
+      }
     } catch (saveError) {
       console.error(
         "Could not save letter:",
@@ -1233,11 +1297,9 @@ const handleOpenLetter = async (
     letter.data?.opened === true;
 
   if (alreadyOpen) {
-    setActiveLetterId(
-      activeLetterId === letter.id
-        ? null
-        : letter.id
-    );
+    const shouldExpand = activeLetterId !== letter.id;
+    setActiveLetterId(shouldExpand ? letter.id : null);
+    if (shouldExpand) void loadLetterPhotos(letter.id);
     return;
   }
 
@@ -1256,9 +1318,8 @@ const handleOpenLetter = async (
       )
     );
 
-    setActiveLetterId(
-      updated.id
-    );
+    setActiveLetterId(updated.id);
+    void loadLetterPhotos(updated.id);
   } catch (openError) {
     console.error(
       "Could not open letter:",
@@ -1315,6 +1376,23 @@ const handleOpenLetter = async (
             placeholder="Title"
           />
 
+          <label className="letter-format-field">
+            <span>How should this arrive?</span>
+            <select value={presentation} onChange={(event) => setPresentation(event.target.value as typeof presentation)}>
+              <option value="envelope">A sealed letter</option>
+              <option value="napkin_note">A note on a napkin</option>
+              <option value="hand_delivered_note">Handed to me</option>
+              <option value="left_at_home">Left at home</option>
+            </select>
+          </label>
+          {(presentation === "hand_delivered_note" || presentation === "left_at_home") && (
+            <input
+              type="text"
+              value={deliveryLocation}
+              onChange={(event) => setDeliveryLocation(event.target.value)}
+              placeholder={presentation === "left_at_home" ? "Where was it left?" : "Where was it handed to you?"}
+            />
+          )}
           <textarea
             value={body}
             onChange={(event) =>
@@ -1326,6 +1404,38 @@ const handleOpenLetter = async (
             rows={12}
             autoFocus
           />
+          <section className="letter-photo-picker" aria-label="Attach Gallery photographs">
+            <header>
+              <strong>Photographs to tuck inside</strong>
+              <small>{selectedPhotoIds.length} selected</small>
+            </header>
+            {galleryPhotos.length === 0 ? (
+              <p>Add real photographs to Gallery first, then you can tuck them into this letter.</p>
+            ) : (
+              <div className="letter-photo-picker-grid">
+                {galleryPhotos.map((photo) => {
+                  const selected = selectedPhotoIds.includes(photo.item.id);
+                  return (
+                    <button
+                      type="button"
+                      key={photo.item.id}
+                      className={selected ? "is-selected" : ""}
+                      aria-pressed={selected}
+                      aria-label={selected ? "Remove photograph from letter" : "Add photograph to letter"}
+                      onClick={() => setSelectedPhotoIds((current) =>
+                        current.includes(photo.item.id)
+                          ? current.filter((id) => id !== photo.item.id)
+                          : [...current, photo.item.id]
+                      )}
+                    >
+                      <img src={photo.url} alt="" loading="lazy" />
+                      {selected && <span aria-hidden="true">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
           <div className="diary-editor-actions">
             <button
@@ -1334,6 +1444,9 @@ const handleOpenLetter = async (
                 setWriting(false);
                 setTitle("");
                 setBody("");
+                setPresentation("envelope");
+                setDeliveryLocation("");
+                setSelectedPhotoIds([]);
                 setError(null);
               }}
               disabled={saving}
@@ -1493,6 +1606,13 @@ const handleOpenLetter = async (
 {opened &&
   expanded && (
     <div className="letter-open-content">
+      {(letterPhotosById[letter.id] ?? []).length > 0 && (
+        <div className="letter-enclosed-photos">
+          {(letterPhotosById[letter.id] ?? []).map((photo) => (
+            <img key={photo.item.id} src={photo.url} alt="A photograph tucked inside this letter" loading="lazy" />
+          ))}
+        </div>
+      )}
       <p>
         {letter.body}
       </p>
