@@ -330,9 +330,9 @@ type ChatMedia = {
 
   giftSaved?: boolean;
 
-  giftSaving?: boolean;
+  giftNote?: string;
 
-  giftError?: string;
+  giftOrigin?: string;
 
   physicalAction?:
     string;
@@ -387,6 +387,14 @@ type ChatMessage = {
   giftImageUrl?: string;
 
   giftSaved?: boolean;
+
+  giftNote?: string;
+
+  giftOrigin?: string;
+
+  giftSaving?: boolean;
+
+  giftError?: string;
 
   physicalAction?:
     string;
@@ -2865,7 +2873,7 @@ if (
               ...(actionType === "give_gift" ? await (async () => {
                 const { data: gift } = await supabase
                   .from("diario_items")
-                  .select("id,status,data")
+                  .select("id,status,data,body")
                   .eq("user_id", session.user.id)
                   .eq("id", targetItemId)
                   .eq("kind", "keepsake")
@@ -2878,6 +2886,8 @@ if (
                 return {
                   giftImageUrl: giftUrl ?? undefined,
                   giftSaved: gift?.status === "active" && giftData.saved_to_box === true,
+                  giftNote: typeof gift?.body === "string" ? gift.body : undefined,
+                  giftOrigin: typeof giftData.origin === "string" ? giftData.origin : undefined,
                 };
               })() : {}),
             };
@@ -3033,6 +3043,12 @@ if (
 
         giftSaved:
           media.giftSaved,
+
+        giftNote:
+          media.giftNote,
+
+        giftOrigin:
+          media.giftOrigin,
       })
     );
 
@@ -5651,6 +5667,8 @@ const inviteToListenTogether = () => {
       <small>A LITTLE SOMETHING FOR YOU</small>
       <strong>{message.actionTitle ?? "A gift from Dominic"}</strong>
       <span>{message.giftSaved ? "Safely tucked into your Keepsakes box" : "He wanted you to have this."}</span>
+      {message.giftNote && <p>{message.giftNote}</p>}
+      {message.giftOrigin && <small>From {message.giftOrigin}</small>}
     </div>
     {message.giftSaved ? (
       <button type="button" className="chat-gift-saved" onClick={() => message.diaryItemId && setSelectedChatObjectId(message.diaryItemId)}>
