@@ -1639,7 +1639,7 @@ Decide whether Dominic naturally initiates contact now.
         (processingError.status === 402 || processingError.status === 403)
       ) {
         const scheduledFor = new Date(Date.now() + 24 * 60 * 60_000);
-        await supabase
+        const { error: budgetRetryError } = await supabase
           .from("proactive_events")
           .update({
             status: "pending",
@@ -1649,6 +1649,7 @@ Decide whether Dominic naturally initiates contact now.
           })
           .eq("id", event.id)
           .eq("status", "processing");
+        if (budgetRetryError) throw budgetRetryError;
         return jsonResponse({
           ok: true,
           processed: false,
@@ -1701,7 +1702,7 @@ Decide whether Dominic naturally initiates contact now.
                 60_000,
           );
 
-        await supabase
+        const { error: providerRetryError } = await supabase
           .from("proactive_events")
           .update({
             status:
@@ -1722,6 +1723,7 @@ Decide whether Dominic naturally initiates contact now.
             "status",
             "processing",
           );
+        if (providerRetryError) throw providerRetryError;
 
         return jsonResponse({
           ok: true,
@@ -1752,7 +1754,7 @@ Decide whether Dominic naturally initiates contact now.
        * must never leave an event stuck
        * forever in processing.
        */
-      await supabase
+      const { error: processingRetryError } = await supabase
         .from("proactive_events")
         .update({
           status: "pending",
@@ -1769,6 +1771,7 @@ Decide whether Dominic naturally initiates contact now.
           "status",
           "processing",
         );
+      if (processingRetryError) throw processingRetryError;
 
       throw processingError;
     }

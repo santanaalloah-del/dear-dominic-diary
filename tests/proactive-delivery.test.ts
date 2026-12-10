@@ -38,6 +38,12 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
       .toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
+  test("checks database errors when rescheduling provider and technical failures", () => {
+    expect(brain).toContain("if (budgetRetryError) throw budgetRetryError;");
+    expect(brain).toContain("if (providerRetryError) throw providerRetryError;");
+    expect(brain).toContain("if (processingRetryError) throw processingRetryError;");
+  });
+
   test("strips optional JSON code fences and backs off transient processing failures", () => {
     expect(brain).toContain('replace(/^\\`\\`\\`(?:json)?\\s*/i');
     expect(brain).toContain('replace(/\\s*\\`\\`\\`$/i');
