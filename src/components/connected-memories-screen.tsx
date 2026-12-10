@@ -13,6 +13,7 @@ import {
 } from "@/lib/diario-world";
 import {
   connectedKindLabel,
+  getRecentRealMoments,
   getConnectableDiaryItems,
   getMemoryConnectedItems,
   getMemoryConnectionMap,
@@ -59,6 +60,7 @@ export function ConnectedMemoriesScreen() {
     useState<string | null>(null);
 
   const [memories, setMemories] = useState<DiarioItem[]>([]);
+  const [realMoments, setRealMoments] = useState<ConnectedDiaryView[]>([]);
   const [connectionMap, setConnectionMap] =
     useState<MemoryConnectionMap>({});
   const [selectedMemory, setSelectedMemory] =
@@ -78,8 +80,12 @@ export function ConnectedMemoriesScreen() {
   const [error, setError] = useState<string | null>(null);
 
   async function loadMemories() {
-    const loaded = await getMemories(session.user.id);
+    const [loaded, moments] = await Promise.all([
+      getMemories(session.user.id),
+      getRecentRealMoments(session.user.id),
+    ]);
     setMemories(loaded);
+    setRealMoments(moments);
 
     const map = await getMemoryConnectionMap({
       userId: session.user.id,
@@ -95,8 +101,11 @@ export function ConnectedMemoriesScreen() {
     setLoading(true);
     setError(null);
 
-    void getMemories(session.user.id)
-      .then(async (loaded) => {
+    void Promise.all([
+      getMemories(session.user.id),
+      getRecentRealMoments(session.user.id),
+    ])
+      .then(async ([loaded, moments]) => {
         if (!active) return;
 
         const map = await getMemoryConnectionMap({
@@ -107,6 +116,7 @@ export function ConnectedMemoriesScreen() {
         if (!active) return;
 
         setMemories(loaded);
+        setRealMoments(moments);
         setConnectionMap(map);
       })
       .catch((nextError) => {
@@ -135,6 +145,12 @@ export function ConnectedMemoriesScreen() {
       )
     );
   }, [memories, connectionMap, filter]);
+
+  const visibleRealMoments = useMemo(() => {
+    const kind = wantedKind(filter);
+    if (!kind) return realMoments;
+    return realMoments.filter((view) => view.item.kind === kind);
+  }, [realMoments, filter]);
 
   const groupedMemories = useMemo(() => {
     const groups: Array<{
@@ -488,7 +504,7 @@ export function ConnectedMemoriesScreen() {
 
       {loading ? (
         <div className="connected-empty">Opening Memories…</div>
-      ) : groupedMemories.length === 0 ? (
+      ) : groupedMemories.length === 0 && visibleRealMoments.length === 0 ? (
         <div className="connected-empty">
           <ImageIcon size={26} strokeWidth={1.3} />
           <strong>No memories here yet.</strong>
@@ -561,6 +577,24 @@ export function ConnectedMemoriesScreen() {
             </section>
           ))}
         </div>
+      )}
+
+      {visibleRealMoments.length > 0 && (
+        <section className="connected-memory-objects connected-real-moments">
+          <header>
+            <div>
+              <small>ALREADY IN YOUR DIARY</small>
+              <strong>Moments you can revisit</strong>
+            </div>
+          </header>
+          {visibleRealMoments.map((view) => (
+            <ConnectedDiaryObject
+              key={view.item.id}
+              view={view}
+              onOpen={() => setSelectedObjectId(view.item.id)}
+            />
+          ))}
+        </section>
       )}
 
       {error && <p className="connected-error">{error}</p>}
