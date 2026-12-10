@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, Clapperboard, Coffee, Compass, Heart, LoaderCircle, MapPin, Music2, Store, Trees, Waves } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, Clapperboard, Coffee, Heart, LoaderCircle, MapPin, Music2, Store, Trees, Waves } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
 import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-world";
 import { createContextualDate } from "@/lib/date-flow";
 import { WORLD_DISTRICTS, WORLD_PLACES, getWorldDistrict, getWorldPlacesInDistrict, type WorldPlace, type WorldDistrictId } from "@/lib/fictional-world";
+import { WorldMapIllustration } from "@/components/world-map-illustration";
 
 type Destination = "dates";
 const categoryIcons: Record<string, typeof Coffee> = {
@@ -102,11 +103,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         <p className="intro-copy">A fictional place of our own. Choose a neighborhood, find somewhere to go, and keep the places you want to return to.</p>
       </header>
       <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>Little corners to discover, places to return to, and more of the city waiting beyond them.</p></div>
-      <section className="world-city-panorama" aria-label="Illustrated city overview">
-        <div className="world-panorama-sky" /><div className="world-panorama-sun" />
-        <div className="world-panorama-buildings"><i /><i /><i /><i /><i /></div><div className="world-panorama-water" />
-        <div className="world-panorama-label"><Compass size={15} /> A city of our own</div>
-      </section>
+      <WorldMapIllustration selectedDistrict={districtId} onSelectDistrict={chooseDistrict} />
       <section className="world-district-section">
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
