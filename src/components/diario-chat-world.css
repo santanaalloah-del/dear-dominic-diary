@@ -1122,3 +1122,18 @@
 @media (prefers-reduced-motion: reduce) {
   .screen-chat .chat-gift-save { transition: none; }
 }
+
+.screen-chat .chat-gift-copy p {
+  margin: 3px 0 0;
+  color: #684b46;
+  font: 12px/1.55 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.screen-chat .chat-gift-copy > small:last-child {
+  color: #9a5960;
+  font: 10px/1.4 var(--font-body);
+}
+.screen-chat .chat-gift-error {
+  color: #a13f4c;
+  font: 11px/1.4 var(--font-body);
+}
