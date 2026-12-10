@@ -69,7 +69,7 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain).toContain("staleClaimBefore");
     expect(brain).toContain('decision_reason: "stale_processing_recovered"');
     expect(brain).toContain('.eq("status", "processing")');
-    expect(brain).toContain('.lt("processed_at", staleClaimBefore)');
+    expect(brain).toContain('.or(`processed_at.lt.${staleClaimBefore},processed_at.is.null`)');
     expect(brain.indexOf("stale_processing_recovered")).toBeLessThan(brain.indexOf("Find one due opportunity"));
     expect(brain.indexOf("stale_processing_recovered")).toBeLessThan(brain.indexOf("Atomic-ish claim"));
   });

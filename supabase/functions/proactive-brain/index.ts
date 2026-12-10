@@ -658,7 +658,7 @@ Deno.serve(async (req) => {
         decision_reason: "stale_processing_recovered",
       })
       .eq("status", "processing")
-      .lt("processed_at", staleClaimBefore);
+      .or(`processed_at.lt.${staleClaimBefore},processed_at.is.null`);
     if (staleClaimRecoveryError) throw staleClaimRecoveryError;
 
     /*
