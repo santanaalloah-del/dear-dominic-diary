@@ -1,133 +1,403 @@
+export type MusicIntent = {
+  artist: string;
+  track: string;
+  reason: string;
+  reaction: string | null;
+  shareReason: string;
+  affinity: number;
+};
 
-const obj=(v:any):Record<string,any>=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
-const str=(v:any,n=300)=>typeof v==="string"?v.trim().slice(0,n):"";
-export const normalized=(v:any)=>str(v).normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
-export function musicIntent(v:any) {
-  const p=obj(v);
-  if(!str(p.artist,100)||!str(p.track,150)||!str(p.reason,500))return null;
-  return {artist:str(p.artist,100),track:str(p.track,150),reason:str(p.reason,500),
-    reaction:str(p.reaction,400),save:p.save===true,share:p.share===true&&!!str(p.share_reason,400),
-    share_reason:str(p.share_reason,400),affinity:Number.isInteger(p.affinity)?Math.max(0,Math.min(100,p.affinity)):50};
+export type VerifiedMusicTrack = {
+  trackName: string;
+  artistName: string;
+  albumName: string | null;
+  catalogUrl: string;
+  coverUrl: string | null;
+  durationMs: number | null;
+  catalogTrackId: string | null;
+  spotifyUrl: string;
+};
+
+export type PreparedMusicShare = {
+  intent: MusicIntent;
+  verified_track: VerifiedMusicTrack;
+  existing_song_item_id: string | null;
+};
+
+export type PersistedMusicShare = {
+  songItemId: string;
+  chatMediaId: string;
+  title: string;
+  artist: string;
+  album: string | null;
+  spotifyUrl: string;
+  catalogUrl: string;
+  coverUrl: string | null;
+  reason: string;
+  shareReason: string;
+  affinity: number;
+};
+
+export function normalized(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }
-async function idFor(value:string) {
-  const b=new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value))).slice(0,16);
-  b[6]=(b[6]&15)|80;b[8]=(b[8]&63)|128;
-  const h=Array.from(b,n=>n.toString(16).padStart(2,"0")).join("");
-  return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].join("-");
+
+export function musicIntent(raw: unknown): MusicIntent | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const value = raw as Record<string, unknown>;
+  const artist = typeof value.artist === "string" ? value.artist.trim().slice(0, 160) : "";
+  const track = typeof value.track === "string" ? value.track.trim().slice(0, 180) : "";
+  const reason = typeof value.reason === "string" ? value.reason.trim().slice(0, 500) : "";
+  const shareReason = typeof value.share_reason === "string"
+    ? value.share_reason.trim().slice(0, 500)
+    : "";
+  if (!artist || !track || !reason || !shareReason) return null;
+  const affinityValue = typeof value.affinity === "number" && Number.isFinite(value.affinity)
+    ? value.affinity
+    : 60;
+  return {
+    artist,
+    track,
+    reason,
+    reaction: typeof value.reaction === "string" ? value.reaction.trim().slice(0, 500) || null : null,
+    shareReason,
+    affinity: Math.max(0, Math.min(100, Math.round(affinityValue))),
+  };
 }
-export function findVerifiedTrack(results:any[],intent:any) {
-  return results.find(t=>t.kind==="song"&&Number.isSafeInteger(t.trackId)&&t.trackId>0
-    &&normalized(t.trackName)===normalized(intent.track)&&normalized(t.artistName)===normalized(intent.artist))??null;
+
+export function findVerifiedTrack(intent: Pick<MusicIntent, "artist" | "track">, results: any[]): VerifiedMusicTrack | null {
+  const expectedTrack = normalized(intent.track);
+  const expectedArtist = normalized(intent.artist);
+  const match = results.find((candidate: any) =>
+    candidate?.kind === "song" &&
+    typeof candidate.trackName === "string" &&
+    typeof candidate.artistName === "string" &&
+    typeof candidate.trackViewUrl === "string" &&
+    normalized(candidate.trackName) === expectedTrack &&
+    normalized(candidate.artistName) === expectedArtist
+  );
+  if (!match) return null;
+  const trackName = String(match.trackName).trim();
+  const artistName = String(match.artistName).trim();
+  return {
+    trackName,
+    artistName,
+    albumName: typeof match.collectionName === "string" ? match.collectionName : null,
+    catalogUrl: String(match.trackViewUrl),
+    coverUrl: typeof match.artworkUrl100 === "string" ? match.artworkUrl100 : null,
+    durationMs: typeof match.trackTimeMillis === "number" ? match.trackTimeMillis : null,
+    catalogTrackId: match.trackId != null ? String(match.trackId) : null,
+    spotifyUrl: `https://open.spotify.com/search/${encodeURIComponent(`${artistName} ${trackName}`)}`,
+  };
 }
-export async function verifyMusic(intent:any) {
-  const query=new URLSearchParams({term:intent.artist+" "+intent.track,entity:"song",media:"music",country:"US",limit:"15"});
-  const response=await fetch("https://itunes.apple.com/search?"+query,{signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw new Error("catalog_"+response.status);
-  const data=await response.json();
-  const found=findVerifiedTrack(Array.isArray(data.results)?data.results:[],intent);
-  if(!found)return null;
-  return {title:found.trackName,artist:found.artistName,album:found.collectionName??null,
-    catalogId:String(found.trackId),catalogUrl:typeof found.trackViewUrl==="string"&&/^https:\/\/(music|itunes)\.apple\.com\//.test(found.trackViewUrl)?found.trackViewUrl:null,
-    durationMs:Math.max(0,Math.round(Number(found.trackTimeMillis)||0)),
-    spotifyUrl:"https://open.spotify.com/search/"+encodeURIComponent(found.artistName+" "+found.trackName)};
-}
-export async function applyMusicAutonomy(db:any,uid:string,actionId:any) {
-  const {data:a,error:ae}=await db.from("character_actions").select("*").eq("user_id",uid).eq("id",actionId).single();
-  if(ae)throw ae;
-  if(a.status!=="completed"||a.source_type!=="dominic_life_loop"||!a.lived_event_id)return;
-  const intent=musicIntent(a.payload?.music_intent);
-  if(!intent||obj(a.result).music_autonomy?.done===true)return;
-  const old=obj(a.result).music_autonomy;
-  if(old?.status==="running"&&Date.now()-Date.parse(old.started_at)<120000)return;
-  const {data:claimed,error:ce}=await db.from("character_actions")
-    .update({result:{...obj(a.result),music_autonomy:{status:"running",started_at:new Date().toISOString()}}})
-    .eq("user_id",uid).eq("id",a.id).eq("updated_at",a.updated_at).select("id");
-  if(ce)throw ce;if(!claimed?.length)return;
-  async function finish(state:any) {
-    const {data:current,error}=await db.from("character_actions").select("result").eq("user_id",uid).eq("id",a.id).single();
-    if(error)throw error;
-    const {error:ue}=await db.from("character_actions").update({result:{...obj(current.result),music_autonomy:state}})
-      .eq("user_id",uid).eq("id",a.id);
-    if(ue)throw ue;
-  }
+
+export async function verifyMusic(intent: MusicIntent): Promise<VerifiedMusicTrack | null> {
+  const url = new URL("https://itunes.apple.com/search");
+  url.searchParams.set("term", `${intent.artist} ${intent.track}`);
+  url.searchParams.set("entity", "song");
+  url.searchParams.set("limit", "10");
+  url.searchParams.set("country", "BR");
   try {
-    const track=await verifyMusic(intent);
-    if(!track){await finish({done:true,status:"unverified_track"});return;}
-    const at=a.completed_at??new Date().toISOString();
-    const key=normalized(track.artist)+":"+normalized(track.title);
-    let songId:string|null=null;
-    const {data:songs,error:se}=await db.from("diario_items").select("id,title,status,data").eq("user_id",uid).eq("kind","song").eq("owner","dominic");
-    if(se)throw se;
-    const existing=(songs??[]).find((s:any)=>normalized(s.title)===normalized(track.title)&&normalized(s.data?.artist)===normalized(track.artist));
-    // Respect a deleted/archived song; never resurrect it automatically.
-    if(existing)songId=existing.status==="active"?existing.id:null;
-    else if(intent.save) {
-      songId=await idFor(uid+":dominic:music:"+key);
-      const {error}=await db.from("diario_items").upsert({
-        id:songId,user_id:uid,kind:"song",owner:"dominic",status:"active",title:track.title,
-        body:intent.reaction||intent.reason,event_at:at,planned_for:null,
-        data:{artist:track.artist,album:track.album,spotifyId:null,spotifyUri:null,spotifyUrl:track.spotifyUrl,
-          coverUrl:null,durationMs:track.durationMs,favorite:false,autonomous:true,
-          source:"dominic_music_autonomy",catalog_provider:"itunes",catalog_id:track.catalogId,catalog_url:track.catalogUrl,
-          life_action_id:a.id,lived_event_id:a.lived_event_id,saved_reason:intent.reason}
-      },{onConflict:"id",ignoreDuplicates:true});
-      if(error)throw error;
-    }
-    const {data:prior,error:priorError}=await db.from("character_music_events").select("id").eq("user_id",uid)
-      .eq("source_type","dominic_music_autonomy").eq("source_context_id",String(a.id)).limit(1);
-    if(priorError)throw priorError;
-    if(!prior?.length) {
-      const {error}=await db.from("character_music_events").insert({
-        user_id:uid,character_name:"Dominic",event_type:"character_choice",
-        artist_name:track.artist,track_name:track.title,album_name:track.album,occurred_at:at,
-        source_type:"dominic_music_autonomy",source_context_type:"character_action",source_context_id:String(a.id),
-        reason:intent.reason,significance:intent.affinity,
-        metadata:{fictional_listening:true,saved:intent.save&&!!songId,song_item_id:songId,
-          reaction:intent.reaction,lived_event_id:a.lived_event_id,catalog_id:track.catalogId}
-      });
-      if(error)throw error;
-    }
-    const {error:affError}=await db.from("character_music_affinity").upsert({
-      user_id:uid,character_name:"Dominic",entity_type:"track",entity_key:(track.artist.trim()+"::"+track.title.trim()).toLowerCase(),
-      artist_name:track.artist,track_name:track.title,affinity_score:intent.affinity,
-      last_seen_at:at,metadata:{source:"dominic_music_autonomy",reaction:intent.reaction,action_id:a.id}
-    },{onConflict:"user_id,character_name,entity_type,entity_key"});
-    if(affError)throw affError;
-    if(intent.share) {
-      const eventId=await idFor(uid+":music-share:"+a.id);
-      const {error}=await db.from("proactive_events").upsert({
-        id:eventId,user_id:uid,event_type:"life_consequence",status:"pending",scheduled_for:new Date().toISOString(),
-        context:{source:"dominic_music_autonomy",character_action_id:a.id,reason:intent.share_reason,
-          music:{title:track.title,artist:track.artist,url:existing?.data?.spotifyUrl||track.spotifyUrl,
-            song_item_id:songId,reaction:intent.reaction,saved_by_dominic:intent.save&&!!songId}}
-      },{onConflict:"id",ignoreDuplicates:true});
-      if(error)throw error;
-    }
-    // Let the normal consequence linker connect the newly saved original song.
-    if(songId){
-      const {data:latest,error:le}=await db.from("character_actions").select("payload,result").eq("user_id",uid).eq("id",a.id).single();
-      if(le)throw le;
-      const payload=obj(latest.payload),consequences=obj(payload.life_consequences);
-      const related=Array.from(new Set([songId,...(Array.isArray(consequences.related_item_ids)?consequences.related_item_ids:[])])).slice(0,4);
-      const result=obj(latest.result), completed=obj(result.life_consequences);
-      if(completed.version===1){
-        for(const id of completed.created_item_ids??[]){
-          const {error:linkError}=await db.from("diario_links").upsert({
-            user_id:uid,source_item_id:id,target_item_id:songId,relation:"contains",
-            data:{source:"dominic_music_autonomy",lived_event_id:a.lived_event_id}
-          },{onConflict:"user_id,source_item_id,target_item_id,relation",ignoreDuplicates:true});
-          if(linkError)throw linkError;
-        }
-        result.life_consequences={...completed,related_item_ids:related};
-      }
-      const {error}=await db.from("character_actions").update({result,payload:{...payload,life_consequences:{...consequences,related_item_ids:related}}})
-        .eq("user_id",uid).eq("id",a.id);
-      if(error)throw error;
-    }
-    await finish({done:true,status:"complete",song_item_id:songId,saved:intent.save&&!!songId,share_opportunity:intent.share,
-      title:track.title,artist:track.artist,completed_at:new Date().toISOString()});
-  }catch(error){
-    await finish({done:false,status:"failed",error:error instanceof Error?error.message:"music_failed"});
-    throw error;
+    const response = await fetch(url.toString(), { signal: AbortSignal.timeout(12_000) });
+    if (!response.ok) return null;
+    const payload = await response.json();
+    return findVerifiedTrack(intent, Array.isArray(payload?.results) ? payload.results : []);
+  } catch (error) {
+    console.warn("Music catalog verification failed:", error);
+    return null;
   }
+}
+
+async function idFor(seed: string) {
+  const bytes = new TextEncoder().encode(seed);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hex = [...new Uint8Array(digest)].slice(0, 16)
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function asPreparedMusicShare(raw: unknown): PreparedMusicShare | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const value = raw as Record<string, any>;
+  const intent = musicIntent(value.intent);
+  const rawTrack = value.verified_track;
+  if (!intent || !rawTrack || typeof rawTrack !== "object") return null;
+  const track = findVerifiedTrack(intent, [{
+    kind: "song",
+    trackName: rawTrack.trackName,
+    artistName: rawTrack.artistName,
+    collectionName: rawTrack.albumName,
+    trackViewUrl: rawTrack.catalogUrl,
+    artworkUrl100: rawTrack.coverUrl,
+    trackTimeMillis: rawTrack.durationMs,
+    trackId: rawTrack.catalogTrackId,
+  }]);
+  if (!track) return null;
+  if (typeof rawTrack.spotifyUrl === "string" && /^https:\/\/open\.spotify\.com\/(track|search)\//.test(rawTrack.spotifyUrl)) {
+    track.spotifyUrl = rawTrack.spotifyUrl;
+  }
+  return {
+    intent,
+    verified_track: track,
+    existing_song_item_id: typeof value.existing_song_item_id === "string" ? value.existing_song_item_id : null,
+  };
+}
+
+export async function prepareMusicShare(
+  db: any,
+  userId: string,
+  rawIntent: unknown,
+): Promise<PreparedMusicShare | null> {
+  const intent = musicIntent(rawIntent);
+  if (!intent) return null;
+  const track = await verifyMusic(intent);
+  if (!track) return null;
+
+  const { data: songs, error } = await db.from("diario_items")
+    .select("id,title,status,data")
+    .eq("user_id", userId)
+    .eq("kind", "song")
+    .eq("owner", "dominic")
+    .limit(200);
+  if (error) throw error;
+
+  const existing = (songs ?? []).find((item: any) =>
+    normalized(String(item.title ?? "")) === normalized(track.trackName) &&
+    normalized(String(item.data?.artist ?? "")) === normalized(track.artistName)
+  ) ?? null;
+  if (existing && existing.status !== "active") return null;
+
+  if (typeof existing?.data?.spotifyUrl === "string" &&
+      /^https:\/\/open\.spotify\.com\/(track|search)\//.test(existing.data.spotifyUrl)) {
+    track.spotifyUrl = existing.data.spotifyUrl;
+  }
+
+  return {
+    intent,
+    verified_track: track,
+    existing_song_item_id: typeof existing?.id === "string" ? existing.id : null,
+  };
+}
+
+export async function persistMusicShare(
+  db: any,
+  userId: string,
+  proactiveEventId: number | string,
+  message: string,
+  rawPreparedShare: unknown,
+  occurredAt = new Date().toISOString(),
+): Promise<PersistedMusicShare | null> {
+  const prepared = asPreparedMusicShare(rawPreparedShare);
+  if (!prepared) return null;
+  const { intent, verified_track: track } = prepared;
+  const sourceContextId = String(proactiveEventId);
+
+  const { data: priorEvents, error: priorError } = await db.from("character_music_events")
+    .select("id,track_name,artist_name,metadata")
+    .eq("user_id", userId)
+    .eq("character_name", "Dominic")
+    .eq("source_type", "dominic_proactive_brain")
+    .eq("source_context_type", "proactive_event")
+    .eq("source_context_id", sourceContextId)
+    .limit(1);
+  if (priorError) throw priorError;
+  const priorEvent = priorEvents?.[0] ?? null;
+
+  let songItemId = typeof priorEvent?.metadata?.song_item_id === "string"
+    ? priorEvent.metadata.song_item_id
+    : prepared.existing_song_item_id;
+  let spotifyUrl = typeof priorEvent?.metadata?.spotify_url === "string"
+    ? priorEvent.metadata.spotify_url
+    : track.spotifyUrl;
+
+  let existingSong: any = null;
+  if (songItemId) {
+    const { data, error } = await db.from("diario_items")
+      .select("id,title,status,data")
+      .eq("id", songItemId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (error) throw error;
+    existingSong = data;
+  } else {
+    const { data: songs, error } = await db.from("diario_items")
+      .select("id,title,status,data")
+      .eq("user_id", userId)
+      .eq("kind", "song")
+      .eq("owner", "dominic")
+      .limit(200);
+    if (error) throw error;
+    existingSong = (songs ?? []).find((item: any) =>
+      normalized(String(item.title ?? "")) === normalized(track.trackName) &&
+      normalized(String(item.data?.artist ?? "")) === normalized(track.artistName)
+    ) ?? null;
+    songItemId = typeof existingSong?.id === "string" ? existingSong.id : null;
+  }
+
+  if (existingSong && existingSong.status !== "active") return null;
+
+  if (!songItemId) {
+    songItemId = await idFor(`${userId}:dominic:music:${normalized(track.artistName)}:${normalized(track.trackName)}`);
+    const { error: saveError } = await db.from("diario_items").upsert({
+      id: songItemId,
+      user_id: userId,
+      kind: "song",
+      owner: "dominic",
+      status: "active",
+      title: track.trackName,
+      body: intent.reason,
+      event_at: occurredAt,
+      planned_for: null,
+      data: {
+        artist: track.artistName,
+        album: track.albumName,
+        spotifyUrl,
+        catalogUrl: track.catalogUrl,
+        coverUrl: track.coverUrl,
+        durationMs: track.durationMs,
+        catalogTrackId: track.catalogTrackId,
+        favorite: false,
+        source: "dominic_meaningful_initiative",
+        proactive_event_id: sourceContextId,
+        saved_reason: intent.reason,
+        share_reason: intent.shareReason,
+        reaction: intent.reaction,
+        autonomous: true,
+      },
+    }, { onConflict: "id" });
+    if (saveError) throw saveError;
+  } else if (typeof existingSong?.data?.spotifyUrl === "string" &&
+      /^https:\/\/open\.spotify\.com\/(track|search)\//.test(existingSong.data.spotifyUrl)) {
+    spotifyUrl = existingSong.data.spotifyUrl;
+  }
+
+  if (!priorEvent) {
+    const { error: eventError } = await db.from("character_music_events").insert({
+      user_id: userId,
+      character_name: "Dominic",
+      event_type: "shared",
+      artist_name: track.artistName,
+      track_name: track.trackName,
+      album_name: track.albumName,
+      spotify_track_id: null,
+      spotify_artist_id: null,
+      occurred_at: occurredAt,
+      source_type: "dominic_proactive_brain",
+      source_context_type: "proactive_event",
+      source_context_id: sourceContextId,
+      reason: intent.shareReason,
+      significance: intent.affinity,
+      metadata: {
+        song_item_id: songItemId,
+        spotify_url: spotifyUrl,
+        catalog_url: track.catalogUrl,
+        cover_url: track.coverUrl,
+        reason: intent.reason,
+        reaction: intent.reaction,
+        share_reason: intent.shareReason,
+        affinity: intent.affinity,
+      },
+    });
+    if (eventError) throw eventError;
+  }
+
+  const entityKey = `${normalized(track.artistName)}:${normalized(track.trackName)}`;
+  const { data: affinity, error: affinityLookupError } = await db.from("character_music_affinity")
+    .select("id,interaction_count,metadata")
+    .eq("user_id", userId)
+    .eq("character_name", "Dominic")
+    .eq("entity_type", "track")
+    .eq("entity_key", entityKey)
+    .maybeSingle();
+  if (affinityLookupError) throw affinityLookupError;
+  const affinityAlreadyCounted = affinity?.metadata?.last_proactive_event_id === sourceContextId;
+  const affinityPayload = {
+    affinity_score: intent.affinity,
+    interaction_count: (affinity?.interaction_count ?? 0) + (affinityAlreadyCounted ? 0 : 1),
+    last_seen_at: occurredAt,
+    metadata: {
+      source: "dominic_proactive_brain",
+      last_proactive_event_id: sourceContextId,
+      last_reason: intent.shareReason,
+      reaction: intent.reaction,
+    },
+  };
+  if (affinity) {
+    const { error } = await db.from("character_music_affinity").update(affinityPayload).eq("id", affinity.id);
+    if (error) throw error;
+  } else {
+    const { error } = await db.from("character_music_affinity").insert({
+      user_id: userId,
+      character_name: "Dominic",
+      entity_type: "track",
+      entity_key: entityKey,
+      artist_name: track.artistName,
+      track_name: track.trackName,
+      first_seen_at: occurredAt,
+      became_favorite_at: null,
+      ...affinityPayload,
+    });
+    if (error) throw error;
+  }
+
+  const { data: existingChatMedia, error: chatLookupError } = await db.from("diario_items")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("kind", "chat_media")
+    .contains("data", { source: "proactive-brain", proactive_event_id: sourceContextId })
+    .maybeSingle();
+  if (chatLookupError) throw chatLookupError;
+  const chatMediaId = existingChatMedia?.id ??
+    await idFor(`${userId}:dominic:music-chat-share:${sourceContextId}`);
+  const { error: chatMediaError } = await db.from("diario_items").upsert({
+    id: chatMediaId,
+    user_id: userId,
+    kind: "chat_media",
+    owner: "dominic",
+    status: "active",
+    title: "Shared song",
+    body: message,
+    event_at: occurredAt,
+    planned_for: null,
+    data: {
+      source: "proactive-brain",
+      proactive_event_id: sourceContextId,
+      media_type: "shared_item",
+      chat_sender: "dominic",
+      shared_kind: "song",
+      shared_title: track.trackName,
+      shared_subtitle: `Dominic's pick · ${track.artistName}`,
+      shared_item_id: songItemId,
+      spotify_url: spotifyUrl,
+    },
+  }, { onConflict: "id" });
+  if (chatMediaError) throw chatMediaError;
+
+  const { error: linkError } = await db.from("diario_links").upsert({
+    user_id: userId,
+    source_item_id: chatMediaId,
+    target_item_id: songItemId,
+    relation: "shared",
+    data: { source: "proactive-brain", proactive_event_id: sourceContextId },
+  }, { onConflict: "user_id,source_item_id,target_item_id,relation" });
+  if (linkError) throw linkError;
+
+  return {
+    songItemId,
+    chatMediaId,
+    title: track.trackName,
+    artist: track.artistName,
+    album: track.albumName,
+    spotifyUrl,
+    catalogUrl: track.catalogUrl,
+    coverUrl: track.coverUrl,
+    reason: intent.reason,
+    shareReason: intent.shareReason,
+    affinity: intent.affinity,
+  };
 }
