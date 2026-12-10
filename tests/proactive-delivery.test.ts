@@ -33,6 +33,11 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
+  test("validates the model key before reserving AI budget", () => {
+    expect(brain.indexOf('if (!geminiApiKey) throw new Error("Missing OPENROUTER_API_KEY.")'))
+      .toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
+  });
+
   test("strips optional JSON code fences and backs off transient processing failures", () => {
     expect(brain).toContain('replace(/^\\`\\`\\`(?:json)?\\s*/i');
     expect(brain).toContain('replace(/\\s*\\`\\`\\`$/i');

@@ -1336,6 +1336,10 @@ Do not invent studio sessions, rehearsals, friends, work shifts, or completed ac
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
+      // Prepared follow-ups do not need a model key. Validate it only when
+      // Brain2 is about to author a new initiative, before reserving any budget.
+      if (!geminiApiKey) throw new Error("Missing OPENROUTER_API_KEY.");
+
       // Keep AI usage reservations solely for accurate provider-cost accounting.
       const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
