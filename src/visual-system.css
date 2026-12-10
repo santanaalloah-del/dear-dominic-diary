@@ -3,6 +3,31 @@
    The time-mood engine continues to supply the live semantic color values. */
 
 :root {
+  /* Dear Dominic Diary · fixed physical palette.
+     These are material colors, not time themes. The time-mood engine continues
+     to drive semantic UI colors smoothly across the day. */
+  --dd-cream: #f8f0e2;
+  --dd-aged-paper: #eee0cc;
+  --dd-paper-shadow: #d8c2aa;
+  --dd-sorbet: #f2d9d8;
+  --dd-dusty-rose: #c9878d;
+  --dd-rosewood: #9f5962;
+  --dd-cherry: #783541;
+  --dd-wine: #4b202b;
+  --dd-ink: #342329;
+  --dd-rich-wood: #382824;
+  --dd-antique-gold: #b59662;
+  --dd-olive: #777451;
+
+  /* Material recipes: use sparingly so every object keeps its own identity. */
+  --dd-material-paper: linear-gradient(155deg, #fbf4e8 0%, #eee0cc 100%);
+  --dd-material-rose-paper: linear-gradient(145deg, #f8e7e3 0%, #e8c6c5 100%);
+  --dd-material-wine-paper: linear-gradient(145deg, #783d4b 0%, #3d202d 100%);
+  --dd-material-wood: linear-gradient(145deg, #594037 0%, #302321 100%);
+  --dd-edge-paper: 1px solid rgb(104 69 59 / 24%);
+  --dd-shadow-keepsake: 0 10px 26px rgb(54 31 37 / 13%), 0 2px 5px rgb(54 31 37 / 7%);
+  --dd-shadow-photo: 0 5px 14px rgb(31 20 20 / 18%);
+
   --type-display: "Cormorant Garamond", Georgia, serif;
   --type-body: "Libre Franklin", Arial, sans-serif;
   --type-intimate: "Cormorant Garamond", Georgia, serif;

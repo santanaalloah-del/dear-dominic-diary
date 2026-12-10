@@ -91,7 +91,7 @@ describe("same-completion follow-up integration", () => {
     expect(chat.slice(start, end)).not.toContain("paidFetch(");
   });
 
-  test("delivers prepared follow-ups and spontaneous initiatives without send/skip gates", () => {
+  test("delivers prepared follow-ups separately and routes spontaneous initiatives through Brain2", () => {
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).toContain("/functions/v1/proactive-brain");
     expect(brain).not.toContain("prepared_followup_deferred_during_quiet_hours");
@@ -104,15 +104,19 @@ describe("same-completion follow-up integration", () => {
     expect(scheduler).toContain("/functions/v1/proactive-brain");
     expect(brain).toContain("event_type.eq.conversation_opportunity");
     expect(brain).toContain("context->>generated_by.eq.proactive-scheduler");
+    expect(brain).toContain("event_type.eq.dominic_state_checkin");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
-    expect(brain).toContain('event.context?.generated_by === "proactive-scheduler"');
-    expect(brain).toContain("genericInitiativeFallback(String(event.id))");
+    expect(brain).not.toContain("genericInitiativeFallback");
+    expect(brain).not.toContain('message: "I wanted to send you this one: "');
+    expect(brain).toContain('if (!["send", "reschedule"].includes(parsed.decision))');
+    expect(brain).not.toContain('decision: "skip"');
+    expect(brain).not.toContain('status: "skipped"');
     expect(dispatcher).not.toContain("openrouter.ai");
     expect(scheduler).not.toContain("openrouter.ai");
     expect(scheduler).not.toContain("reserve_ai_budget");
-    const deterministicFallback = brain.indexOf('event.context?.generated_by === "proactive-scheduler"');
-    const paidModelPath = brain.indexOf("if (!geminiApiKey)");
-    expect(deterministicFallback).toBeGreaterThan(-1);
-    expect(deterministicFallback).toBeLessThan(paidModelPath);
+    const scheduledOpportunityQuery = brain.indexOf("dueQuery = dueQuery.or(");
+    const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
+    expect(scheduledOpportunityQuery).toBeGreaterThan(-1);
+    expect(scheduledOpportunityQuery).toBeLessThan(paidModelPath);
   });
 });

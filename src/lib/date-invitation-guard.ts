@@ -6,9 +6,9 @@ export type InvitationDateShape = {
 };
 export function isPendingDominicInvitation(date: InvitationDateShape): boolean {
   const info = date.data ?? {};
-  if (info.accepted_at) return false;
-  return (info.source === "dominic_chat_invitation" && info.invitation_pending === true) ||
-    (date.owner === "dominic" && info.proposed_by === "dominic" && info.requires_user_action === true);
+  if (info.accepted_at || info.declined_at || info.declined_by === "alloah") return false;
+  if (info.source === "dominic_chat_invitation") return info.invitation_pending === true;
+  return date.owner === "dominic" && info.proposed_by === "dominic" && info.requires_user_action === true;
 }
 export function pendingInvitationHasAgreedDetails(date: InvitationDateShape): boolean {
   if (!isPendingDominicInvitation(date)) return false;

@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
       dry_run: true,
       onesignal_key_configured: Boolean(ONESIGNAL_KEY),
       pending_recent_messages: pending.count ?? 0,
-      older_pending_messages_not_sent: stale.count ?? 0,
+      older_pending_messages_included_in_dispatch: stale.count ?? 0,
       active_web_subscriptions: devices.count ?? 0,
     }, ONESIGNAL_KEY ? 200 : 503);
   }
@@ -193,22 +193,42 @@ Deno.serve(async (req: Request) => {
     }, 503);
   }
 
-  // A previous interrupted invocation may have left a claimed row behind.
-  // OneSignal idempotency keys make a retry safe if the provider accepted it.
-  const { error: recoveryError } = await admin.from("push_outbox")
-    .update({ status: "pending" })
+  // Recover only claims old enough to be abandoned. Never reset a row that
+  // another dispatcher invocation may still be sending.
+  const { data: processingRows, error: recoveryReadError } = await admin.from("push_outbox")
+    .select("id,failure_reason,created_at")
     .eq("status", "processing")
     .eq("notification_type", "message");
-  if (recoveryError) {
-    console.error("Could not recover interrupted push claims:", recoveryError.message);
-    return json({ ok: false, error: "claim_recovery_failed" }, 500);
+  if (recoveryReadError) {
+    console.error("Could not inspect interrupted push claims:", recoveryReadError.message);
+    return json({ ok: false, error: "claim_recovery_read_failed" }, 500);
+  }
+  const recoveryNow = Date.now();
+  for (const processingRow of processingRows ?? []) {
+    const marker = typeof processingRow.failure_reason === "string"
+      ? processingRow.failure_reason.match(/^processing_started_at:(.+)$/)
+      : null;
+    const claimedAt = Date.parse(marker?.[1] ?? processingRow.created_at);
+    const staleAfterMs = marker ? 20 * 60_000 : 30 * 60_000;
+    if (!Number.isFinite(claimedAt) || recoveryNow - claimedAt < staleAfterMs) continue;
+
+    let recoveryQuery = admin.from("push_outbox")
+      .update({ status: "pending", failure_reason: "recovered_stale_processing_claim" })
+      .eq("id", processingRow.id)
+      .eq("status", "processing");
+    if (marker) recoveryQuery = recoveryQuery.eq("failure_reason", processingRow.failure_reason);
+    const { error: recoveryError } = await recoveryQuery;
+    if (recoveryError) {
+      console.error("Could not recover stale push claim:", processingRow.id, recoveryError.message);
+      return json({ ok: false, error: "claim_recovery_failed" }, 500);
+    }
   }
 
   const { data: rows, error: rowsError } = await admin.from("push_outbox")
     .select("id,user_id,message_id,title,body,target_route,metadata,created_at")
     .eq("status", "pending")
     .eq("notification_type", "message")
-    .gte("created_at", cutoff)
+    // Deliver older pending rows too; the 24-hour cutoff is diagnostic only.
     .order("created_at", { ascending: true })
     .limit(5);
 
@@ -223,7 +243,7 @@ Deno.serve(async (req: Request) => {
 
   for (const row of rows ?? []) {
     const { data: claimed, error: claimError } = await admin.from("push_outbox")
-      .update({ status: "processing", failure_reason: null })
+      .update({ status: "processing", failure_reason: `processing_started_at:${new Date().toISOString()}` })
       .eq("id", row.id)
       .eq("status", "pending")
       .select("id")
@@ -245,12 +265,28 @@ Deno.serve(async (req: Request) => {
       .limit(1)
       .maybeSingle();
 
-    if (deviceError || !device?.push_token) {
-      await admin.from("push_outbox").update({
+    if (deviceError) {
+      const { error: retryError } = await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `device_lookup_retry:${deviceError.message.slice(0, 300)}`,
+      }).eq("id", row.id).eq("status", "processing");
+      if (retryError) {
+        console.error("Could not requeue push after device lookup error:", row.id, retryError.message);
+      }
+      deferred++;
+      break;
+    }
+    if (!device?.push_token) {
+      const { error: noDeviceError } = await admin.from("push_outbox").update({
         status: "failed",
         failed_at: new Date().toISOString(),
-        failure_reason: deviceError ? "device_lookup_failed" : "no_active_onesignal_subscription",
+        failure_reason: "no_active_onesignal_subscription",
       }).eq("id", row.id).eq("status", "processing");
+      if (noDeviceError) {
+        console.error("Could not finalize push without active subscription:", row.id, noDeviceError.message);
+        deferred++;
+        break;
+      }
       failed++;
       continue;
     }
@@ -284,10 +320,14 @@ Deno.serve(async (req: Request) => {
       providerText = await providerResponse.text();
     } catch (error) {
       const detail = error instanceof Error ? error.message : "network_error";
-      await admin.from("push_outbox").update({
+      const { error: networkRetryError } = await admin.from("push_outbox").update({
         status: "pending",
         failure_reason: `onesignal_network_error:${detail.slice(0, 300)}`,
       }).eq("id", row.id).eq("status", "processing");
+      if (networkRetryError) {
+        console.error("Could not requeue push after network error:", row.id, networkRetryError.message);
+        return json({ ok: false, error: "network_retry_persistence_failed", outbox_id: row.id }, 500);
+      }
       deferred++;
       break;
     }
@@ -306,11 +346,15 @@ Deno.serve(async (req: Request) => {
         providerResponse.status === 429 ||
         providerResponse.status >= 500;
 
-      await admin.from("push_outbox").update({
+      const { error: providerUpdateError } = await admin.from("push_outbox").update({
         status: transient ? "pending" : "failed",
         ...(transient ? {} : { failed_at: new Date().toISOString() }),
         failure_reason: `onesignal_http_${providerResponse.status}:${detail}`,
       }).eq("id", row.id).eq("status", "processing");
+      if (providerUpdateError) {
+        console.error("Could not persist OneSignal delivery outcome:", row.id, providerUpdateError.message);
+        return json({ ok: false, error: "provider_outcome_persistence_failed", outbox_id: row.id }, 500);
+      }
 
       if (transient) {
         deferred++;
@@ -321,11 +365,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!providerPayload?.id) {
-      await admin.from("push_outbox").update({
+      const { error: invalidAcceptanceError } = await admin.from("push_outbox").update({
         status: "failed",
         failed_at: new Date().toISOString(),
         failure_reason: "onesignal_accepted_without_notification_id_no_valid_subscription",
       }).eq("id", row.id).eq("status", "processing");
+      if (invalidAcceptanceError) {
+        console.error("Could not persist invalid OneSignal acceptance:", row.id, invalidAcceptanceError.message);
+        return json({ ok: false, error: "invalid_acceptance_persistence_failed", outbox_id: row.id }, 500);
+      }
       failed++;
       continue;
     }

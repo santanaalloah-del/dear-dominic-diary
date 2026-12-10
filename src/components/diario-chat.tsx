@@ -852,7 +852,7 @@ onOpen: (
   };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [expandedInvitationIds, setExpandedInvitationIds] = useState<string[]>([]);
-  const [invitationResponses, setInvitationResponses] = useState<Record<string, "accepted" | "declined" | "closed">>({});
+  const [invitationResponses, setInvitationResponses] = useState<Record<string, "accepted" | "declined" | "closed" | "confirmed">>({});
   const [invitationBusyId, setInvitationBusyId] = useState<string | null>(null);
   const [invitationError, setInvitationError] = useState<string | null>(null);
 
@@ -871,16 +871,16 @@ onOpen: (
         .single();
       if (readError) throw readError;
       const details = (current?.data ?? {}) as Record<string, unknown>;
-      if (details.source !== "dominic_chat_invitation" || details.invitation_pending !== true) {
+      if (details.source !== "dominic_chat_invitation" || details.invitation_pending !== true ||
+          details.accepted_by === "alloah" || details.declined_by === "alloah") {
         throw new Error("This invitation has already been answered or is no longer available.");
       }
       const now = new Date().toISOString();
       const nextData = {
         ...details,
-        invitation_pending: false,
         ...(response === "accepted"
-          ? { accepted_at: now, accepted_by: "alloah", user_accepted_idea: true, flow_state: "idea" }
-          : { declined_at: now, declined_by: "alloah", flow_state: "idea" }),
+          ? { accepted_by: "alloah", idea_accepted_at: now, user_accepted_idea: true, flow_state: "idea" }
+          : { invitation_pending: false, declined_at: now, declined_by: "alloah", flow_state: "idea" }),
       };
       const { data: updated, error: updateError } = await supabase
         .from("diario_items")
@@ -924,12 +924,14 @@ onOpen: (
           const next = { ...current };
           for (const item of data ?? []) {
             const details = (item.data ?? {}) as Record<string, unknown>;
-            if (details.invitation_pending === true) {
-              delete next[item.id];
+            if (details.accepted_at) {
+              next[item.id] = "confirmed";
             } else if (details.accepted_by === "alloah") {
               next[item.id] = "accepted";
             } else if (details.declined_by === "alloah") {
               next[item.id] = "declined";
+            } else if (details.invitation_pending === true) {
+              delete next[item.id];
             } else if (details.source === "dominic_chat_invitation") {
               next[item.id] = "closed";
             }
@@ -3483,7 +3485,15 @@ async function generateReadyDominicInitiative() {
     await loadDominicState(
       session.user.id
     );
-  if (!state) return false;
+  if (!state) {
+    await supabase.from("proactive_events").update({
+      status: "pending",
+      processed_at: null,
+      scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
+      decision_reason: "Dominic state unavailable; retry after context refresh.",
+    }).eq("id", event.id);
+    return false;
+  }
   const presence =
     await resolveDominicPresence(
       session.user.id
@@ -3543,11 +3553,11 @@ async function generateReadyDominicInitiative() {
     await supabase
       .from("proactive_events")
       .update({
-        status: "skipped",
-        processed_at:
-          new Date().toISOString(),
+        status: "pending",
+        processed_at: null,
+        scheduled_for: new Date(Date.now() + 20 * 60_000).toISOString(),
         decision_reason:
-          "The proactive generator found no natural initiative worth sending.",
+          "The proactive generator returned no message; retry with refreshed context.",
       })
       .eq("id", event.id);
 
@@ -5599,9 +5609,11 @@ const inviteToListenTogether = () => {
         <span className="date-invitation-heading">
           <small>A LITTLE DATE IDEA</small>
           <strong>{(message.sharedTitle ?? "A date idea").replace(/^Date idea\s*[·—-]\s*/i, "")}</strong>
-          <em>{invitationResponses[message.diaryItemId ?? ""] === "accepted"
-            ? "You liked his idea"
-            : invitationResponses[message.diaryItemId ?? ""] === "declined"
+          <em>{invitationResponses[message.diaryItemId ?? ""] === "confirmed"
+            ? "Your Date is confirmed"
+            : invitationResponses[message.diaryItemId ?? ""] === "accepted"
+              ? "You liked his idea"
+              : invitationResponses[message.diaryItemId ?? ""] === "declined"
               ? "You passed on this idea"
               : invitationResponses[message.diaryItemId ?? ""] === "closed"
                 ? "This invitation is no longer open"
@@ -5615,9 +5627,11 @@ const inviteToListenTogether = () => {
           {invitationResponses[message.diaryItemId ?? ""] ? (
             <div className="date-invitation-response">
               <Heart size={14} />
-              {invitationResponses[message.diaryItemId ?? ""] === "accepted"
-                ? "You said you'd love the idea. You can figure out the details together."
-                : invitationResponses[message.diaryItemId ?? ""] === "declined"
+              {invitationResponses[message.diaryItemId ?? ""] === "confirmed"
+                ? "You both agreed on the details. Your Date is now in the plan."
+                : invitationResponses[message.diaryItemId ?? ""] === "accepted"
+                  ? "You said you'd love the idea. You can figure out the details together."
+                  : invitationResponses[message.diaryItemId ?? ""] === "declined"
                   ? "You passed on this one. The idea stays safely in your chat history."
                   : "This invitation is no longer available to answer."}
             </div>

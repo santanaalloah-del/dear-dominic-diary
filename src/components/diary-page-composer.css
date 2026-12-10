@@ -87,3 +87,114 @@
     transition: none;
   }
 }
+
+
+/* Direction A · let the journal read as a physical keepsake, not a UI card. */
+.journal-paper {
+  border-color: color-mix(in srgb, var(--dd-aged-paper, #eee0cc) 58%, var(--dd-rich-wood, #382824));
+  background: var(--dd-material-paper, linear-gradient(155deg, #fbf4e8, #eee0cc));
+  box-shadow: var(--dd-shadow-keepsake, 0 10px 26px rgb(54 31 37 / 13%));
+}
+
+.journal-paper--rose {
+  background: var(--dd-material-rose-paper, linear-gradient(145deg, #f8e7e3, #e8c6c5));
+}
+
+.journal-paper--wine {
+  background: var(--dd-material-wine-paper, linear-gradient(145deg, #783d4b, #3d202d));
+}
+
+.journal-object--photo {
+  border: 1px solid rgb(104 69 59 / 12%);
+  background: #fbf6eb;
+  box-shadow: var(--dd-shadow-photo, 0 5px 14px rgb(31 20 20 / 18%));
+}
+
+.journal-object--ticket {
+  border-color: color-mix(in srgb, var(--dd-antique-gold, #b59662) 72%, var(--dd-rich-wood, #382824));
+  background: linear-gradient(145deg, #f3e5c9, #dfc69e);
+  color: var(--dd-wine, #4b202b);
+}
+
+
+/* Direction A · composer controls feel like stationery laid beside the page. */
+.journal-composer{
+  gap:14px;
+}
+.journal-toolbar,
+.journal-elements,
+.journal-gallery-picker,
+.journal-object-controls{
+  padding:12px;
+  border:1px solid color-mix(in srgb,var(--dd-rich-wood,#382824) 13%,transparent);
+  border-radius:2px;
+  background:color-mix(in srgb,var(--dd-aged-paper,#eee0cc) 72%,#fffaf1);
+  box-shadow:0 3px 9px rgb(54 31 37 / 6%);
+}
+.journal-toolbar label,
+.journal-gallery-picker label{
+  color:var(--dd-wine,#4b202b);
+  font-family:var(--type-body,var(--font-body, sans-serif));
+  font-size:9px;
+  font-weight:650;
+  letter-spacing:.14em;
+}
+.journal-toolbar select,
+.journal-gallery-picker select{
+  min-height:38px;
+  border:1px solid color-mix(in srgb,var(--dd-antique-gold,#b59662) 45%,var(--dd-rich-wood,#382824));
+  border-radius:1px;
+  background:var(--dd-material-paper,#fbf4e8);
+  color:var(--dd-ink,#39272a);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / 55%);
+}
+.journal-elements-title{
+  color:var(--dd-wine,#4b202b);
+  font-size:15px;
+}
+.journal-elements button,
+.journal-gallery-picker button,
+.journal-object-controls button{
+  min-height:38px;
+  border:1px solid color-mix(in srgb,var(--dd-antique-gold,#b59662) 55%,var(--dd-rich-wood,#382824));
+  border-radius:1px;
+  background:linear-gradient(180deg,#fbf3e7,#eee0cc);
+  color:var(--dd-wine,#4b202b);
+  font-family:var(--type-body,var(--font-body,sans-serif));
+  box-shadow:0 2px 0 rgb(56 40 36 / 9%);
+}
+.journal-object.is-selected{
+  outline:1px dashed var(--dd-cherry,#8a2d3b);
+  outline-offset:5px;
+  filter:drop-shadow(0 2px 3px rgb(56 25 32 / 14%));
+}
+.journal-object--photo{
+  border:1px solid rgb(104 69 59 / 15%);
+  background:#fffaf0;
+}
+.journal-object--ticket{
+  background:
+    repeating-linear-gradient(90deg,transparent 0 7px,rgb(116 76 48 / 7%) 7px 8px),
+    linear-gradient(145deg,#f4e6ca,#dfc69e);
+}
+.journal-object-controls span{
+  color:var(--dd-wine,#4b202b);
+  font-family:var(--type-intimate,var(--font-display,serif));
+  font-style:italic;
+}
+@media(max-width:430px){
+  .journal-toolbar,
+  .journal-elements,
+  .journal-gallery-picker,
+  .journal-object-controls{
+    padding:10px;
+    gap:7px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .journal-elements button,
+  .journal-gallery-picker button,
+  .journal-object-controls button{
+    transition:none !important;
+  }
+}

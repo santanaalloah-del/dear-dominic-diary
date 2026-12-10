@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // Schedule natural contact; the dispatcher sends directly without a paid send/skip decision.
+const PROACTIVE_ENABLED = true; // Schedule genuine opportunities for Brain2 to write in Dominic's voice.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -164,7 +164,7 @@ function getLocalHour(date = new Date()) {
   const hour = new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
     hour: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).format(date);
   return Number(hour);
 }
@@ -215,18 +215,15 @@ function createOpportunityTime(
 }
 
 /*
- * Pick a varied daily target once per universe/day. The seeded draw makes
- * repeated scheduler runs idempotent: a quiet day stays quiet instead of
- * rerolling zero into opportunities on the next cron tick.
+ * Pick a varied daily target once per universe/day. The seeded draw keeps
+ * scheduler retries idempotent while guaranteeing at least one opportunity.
  *
- * Weighted distribution: 0 (12%), 1 (23%), 2 (35%), 3 (30%).
- * The brain has a matching hard ceiling of three paid generic initiatives/day.
+ * Weighted distribution: 1 (26%), 2 (40%), 3 (34%).
  */
 function chooseOpportunityCount(seed: string) {
   const draw = createSeededRandom(`${seed}:daily-count`)();
-  if (draw < 0.12) return 0;
-  if (draw < 0.35) return 1;
-  if (draw < 0.70) return 2;
+  if (draw < 0.26) return 1;
+  if (draw < 0.66) return 2;
   return 3;
 }
 
@@ -409,28 +406,33 @@ Deno.serve(async (req) => {
             generated_by: "proactive-scheduler",
             schedule_date: targetDateKey,
           })
-          .neq("status", "cancelled");
+          .not("status", "in", '("cancelled","skipped")');
 
         if (existingError) throw existingError;
 
-        if ((existing?.length ?? 0) === 0) {
-          const {
-            data: legacyExisting,
-            error: legacyExistingError,
-          } = await supabase
-            .from("proactive_events")
-            .select("id, status, scheduled_for, context")
-            .eq("user_id", userId)
-            .contains("context", {
-              generated_by: "proactive-scheduler",
-            })
-            .gte("scheduled_for", dayStart.toISOString())
-            .lt("scheduled_for", dayEnd.toISOString())
-            .neq("status", "cancelled");
+        // Always include legacy date-range rows as well as new schedule_date
+        // rows. A rescheduled legacy opportunity can coexist with a new-format
+        // row for the same day, so querying legacy rows only when the first
+        // query is empty can accidentally create duplicate daily slots.
+        const {
+          data: legacyExisting,
+          error: legacyExistingError,
+        } = await supabase
+          .from("proactive_events")
+          .select("id, status, scheduled_for, context")
+          .eq("user_id", userId)
+          .contains("context", {
+            generated_by: "proactive-scheduler",
+          })
+          .gte("scheduled_for", dayStart.toISOString())
+          .lt("scheduled_for", dayEnd.toISOString())
+          .not("status", "in", '("cancelled","skipped")');
 
-          if (legacyExistingError) throw legacyExistingError;
-          existing = legacyExisting ?? [];
-        }
+        if (legacyExistingError) throw legacyExistingError;
+        const existingById = new Map(
+          [...(existing ?? []), ...(legacyExisting ?? [])].map((row: any) => [row.id, row]),
+        );
+        existing = [...existingById.values()];
 
         const existingWindows = new Set<string>(
           (existing ?? [])
@@ -671,6 +673,7 @@ Deno.serve(async (req) => {
       );
       brainHandoff = {
         status: brainResponse.status,
+        ok: brainResponse.ok,
         body: (await brainResponse.text()).slice(0, 1200),
       };
     } catch (brainError) {
@@ -679,8 +682,10 @@ Deno.serve(async (req) => {
       };
     }
 
+    const brainHandoffOk = (brainHandoff as { ok?: boolean } | null)?.ok === true ||
+      (brainHandoff as { status?: number } | null)?.status === 200;
     return jsonResponse({
-      ok: true,
+      ok: brainHandoffOk,
       processed: true,
       architecture: "brain2",
       time_zone: TIME_ZONE,
@@ -690,7 +695,7 @@ Deno.serve(async (req) => {
       quiet_days: quietDays,
       brain_handoff: brainHandoff,
       note: "Opportunities are scheduled and due opportunities are handed to the proactive brain.",
-    });
+    }, brainHandoffOk ? 200 : 503);
   } catch (error) {
     console.error(
       "proactive-scheduler:",

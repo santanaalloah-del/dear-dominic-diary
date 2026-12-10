@@ -107,12 +107,11 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   return (
     <section className="world-experience-screen visual-polished">
       <header className="world-heading">
-        <p className="type-overline">THE WORLD · EXPLORATION</p>
-        <h1>The city, still unfolding.</h1>
-        <p className="intro-copy">A fictional place of our own. Choose a neighborhood, find somewhere to go, and keep the places you want to return to.</p>
+        <p className="type-overline">OUR FICTIONAL CITY</p>
+        <h1>A city of our own.</h1>
+        <p className="intro-copy">This is the little city that belongs to your story — not a real-world map. Start with a neighborhood, then choose a place to visit or keep for later.</p>
       </header>
       <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>Little corners to discover, places to return to, and more of the city waiting beyond them.</p></div>
-      <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
       <section className="world-district-section">
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
@@ -124,6 +123,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
           ))}
         </div>
       </section>
+      <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
       <section className="world-places-section">
         <div className="world-section-heading"><div><span className="type-overline">{district.name.toUpperCase()}</span><h2>Places to discover</h2></div><span>{places.length} places</span></div>
         <p className="world-district-atmosphere">{district.atmosphere}</p>

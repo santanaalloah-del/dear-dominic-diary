@@ -25,6 +25,10 @@ import {
 } from "@/lib/diario-world";
 
 import {
+  getTimelineDisposition,
+} from "@/lib/timeline-classification";
+
+import {
   collectDateConnectedMoments,
   type DateConnectedMoment,
 } from "@/lib/date-connected-moments";
@@ -329,23 +333,24 @@ export function ConnectedTimelineScreen() {
               ({
                 item,
               }) => {
-                const planned =
-                  !item.event_at &&
-                  Boolean(
-                    item.planned_for
+                const disposition =
+                  getTimelineDisposition(
+                    item
                   );
 
                 if (
                   view ===
                   "planned"
                 ) {
-                  return planned;
+                  return disposition ===
+                    "planned";
                 }
 
                 if (
                   view ===
                   "lived" &&
-                  planned
+                  disposition !==
+                    "lived"
                 ) {
                   return false;
                 }
@@ -353,7 +358,8 @@ export function ConnectedTimelineScreen() {
                 if (
                   item.kind ===
                     "date" &&
-                  !planned &&
+                  disposition !==
+                    "planned" &&
                   dateIdsWithMoments.has(
                     item.id
                   )
