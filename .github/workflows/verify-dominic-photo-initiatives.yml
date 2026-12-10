@@ -115,3 +115,8 @@ jobs:
         run: bun test tests/letter-inbox.test.ts
       - name: Verify Dominic shared music on Home
         run: bun test tests/home-shared-music.test.ts
+
+      - name: Run the complete repository test suite
+        run: bun test
+      - name: Run ESLint across the repository
+        run: bun run lint
