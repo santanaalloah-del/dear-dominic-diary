@@ -75,6 +75,23 @@ function getBrazilDateTime(date = new Date()) {
   }).format(date);
 }
 
+function getBrazilDayWindow(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  const year = Number(value("year"));
+  const month = Number(value("month"));
+  const day = Number(value("day"));
+  // America/Sao_Paulo currently observes UTC-03:00.
+  const start = new Date(Date.UTC(year, month - 1, day, 3));
+  const end = new Date(Date.UTC(year, month - 1, day + 1, 3));
+  return { start, end };
+}
+
 function clampRescheduleMinutes(value: unknown) {
   if (
     typeof value !== "number" ||
@@ -1034,6 +1051,38 @@ Deno.serve(async (req) => {
         return jsonResponse({ok:true,processed:false,decision:"reschedule",reason:"recent_proactive_message"});
       }
 
+      const brazilDay = getBrazilDayWindow(now);
+      const { data: sentToday, error: sentTodayError } = await supabase
+        .from("messages")
+        .select("id")
+        .eq("user_id", userId)
+        .contains("attachment_context", { source: "proactive-brain" })
+        .gte("created_at", brazilDay.start.toISOString())
+        .lt("created_at", brazilDay.end.toISOString())
+        .limit(3);
+      if (sentTodayError) throw sentTodayError;
+      if ((sentToday ?? []).length >= 3) {
+        const nextMorning = new Date(brazilDay.end.getTime() + 7 * 60 * 60_000 + 15 * 60_000);
+        const { error: cadenceError } = await supabase
+          .from("proactive_events")
+          .update({
+            status: "pending",
+            scheduled_for: nextMorning.toISOString(),
+            processed_at: null,
+            decision_reason: "daily_initiative_cadence_deferred_until_tomorrow",
+          })
+          .eq("id", event.id)
+          .eq("status", "processing");
+        if (cadenceError) throw cadenceError;
+        return jsonResponse({
+          ok: true,
+          processed: false,
+          decision: "reschedule",
+          reason: "daily_initiative_cadence_deferred_until_tomorrow",
+          scheduled_for: nextMorning.toISOString(),
+        });
+      }
+
       const systemInstruction = `
 ${staticPrompt}
 
@@ -1243,9 +1292,8 @@ Do not invent studio sessions, rehearsals, friends, work shifts, or completed ac
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // The scheduler already bounds generic opportunity frequency. Each
-      // eligible event gets one Brain2-authored completion; reservations are
-      // retained for accurate usage accounting, not used as a skip quota.
+      // Enforce the three-message cadence against real delivered messages,
+      // never against paid attempts. A full day defers the event to tomorrow.
       const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
           p_source: "proactive-brain",

@@ -87,10 +87,13 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(dispatcher).not.toContain("only_scheduled_initiatives: true");
   });
 
-  test("keeps real conversation and proactive cooldowns as deferrals, not discards", () => {
+  test("keeps conversation cooldowns and the daily sent-message cadence as deferrals", () => {
     expect(brain).toContain("recent_active_conversation");
     expect(brain).toContain("deferred_after_recent_proactive_message");
     expect(brain).toContain('status: "pending"');
+    expect(brain).toContain('decision_reason: "daily_initiative_cadence_deferred_until_tomorrow"');
+    expect(brain).toContain('.contains("attachment_context", { source: "proactive-brain" })');
+    expect(brain).toContain(".limit(3)");
     expect(brain).not.toContain('decision: "skip"');
     expect(brain).not.toContain('status: "skipped"');
   });
