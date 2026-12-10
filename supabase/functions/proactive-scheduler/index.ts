@@ -673,6 +673,7 @@ Deno.serve(async (req) => {
       );
       brainHandoff = {
         status: brainResponse.status,
+        ok: brainResponse.ok,
         body: (await brainResponse.text()).slice(0, 1200),
       };
     } catch (brainError) {
@@ -681,8 +682,10 @@ Deno.serve(async (req) => {
       };
     }
 
+    const brainHandoffOk = (brainHandoff as { ok?: boolean } | null)?.ok === true ||
+      (brainHandoff as { status?: number } | null)?.status === 200;
     return jsonResponse({
-      ok: true,
+      ok: brainHandoffOk,
       processed: true,
       architecture: "brain2",
       time_zone: TIME_ZONE,
@@ -692,7 +695,7 @@ Deno.serve(async (req) => {
       quiet_days: quietDays,
       brain_handoff: brainHandoff,
       note: "Opportunities are scheduled and due opportunities are handed to the proactive brain.",
-    });
+    }, brainHandoffOk ? 200 : 503);
   } catch (error) {
     console.error(
       "proactive-scheduler:",

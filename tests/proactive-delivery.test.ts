@@ -151,6 +151,13 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).toContain("daily_target_count:");
   });
 
+  test("surfaces a failed Brain2 handoff from the scheduler", () => {
+    expect(scheduler).toContain("ok: brainResponse.ok");
+    expect(scheduler).toContain("const brainHandoffOk =");
+    expect(scheduler).toContain("brainHandoffOk ? 200 : 503");
+    expect(push).toContain("older_pending_messages_included_in_dispatch");
+  });
+
   test("dispatches all pending outbox rows regardless of age", () => {
     const pendingQuery = dispatcher.slice(dispatcher.indexOf('const { data: rows, error: rowsError }'), dispatcher.indexOf('if (rowsError)'));
     expect(pendingQuery).toContain('.eq("status", "pending")');

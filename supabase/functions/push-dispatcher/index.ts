@@ -84,7 +84,7 @@ Deno.serve(async (req: Request) => {
       dry_run: true,
       onesignal_key_configured: Boolean(ONESIGNAL_KEY),
       pending_recent_messages: pending.count ?? 0,
-      older_pending_messages_not_sent: stale.count ?? 0,
+      older_pending_messages_included_in_dispatch: stale.count ?? 0,
       active_web_subscriptions: devices.count ?? 0,
     }, ONESIGNAL_KEY ? 200 : 503);
   }
