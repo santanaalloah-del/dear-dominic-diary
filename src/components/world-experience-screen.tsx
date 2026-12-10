@@ -54,6 +54,14 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
     setNotice(null);
   }
 
+  function choosePlaceFromMap(placeId: string) {
+    const place = WORLD_PLACES.find((item) => item.id === placeId);
+    if (!place) return;
+    setDistrictId(place.districtId);
+    setSelectedPlaceId(place.id);
+    setNotice(null);
+  }
+
   async function savePlace(place: WorldPlace) {
     if (savedCatalogIds.has(place.id)) return;
     setBusyAction("save"); setError(null); setNotice(null);
@@ -103,7 +111,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         <p className="intro-copy">A fictional place of our own. Choose a neighborhood, find somewhere to go, and keep the places you want to return to.</p>
       </header>
       <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>Little corners to discover, places to return to, and more of the city waiting beyond them.</p></div>
-      <WorldMapIllustration selectedDistrict={districtId} onSelectDistrict={chooseDistrict} />
+      <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
       <section className="world-district-section">
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
