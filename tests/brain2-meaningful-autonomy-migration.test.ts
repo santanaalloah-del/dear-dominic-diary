@@ -10,7 +10,7 @@ describe("Brain2 meaningful autonomy prompt migration", () => {
   test("adds one idempotent behavior module to each character config", () => {
     expect(migration).toContain("'behavior.meaningful_autonomy_contract'");
     expect(migration).toContain("where not exists");
-    expect(migration).toContain("cc.character_config_id");
+    expect(migration).toContain("cc.id");
     expect(migration).toContain("'behavior'");
     expect(migration).toContain("220");
   });
