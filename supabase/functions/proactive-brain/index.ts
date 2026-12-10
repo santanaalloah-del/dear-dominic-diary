@@ -1693,6 +1693,8 @@ Decide whether Dominic naturally initiates contact now.
         source: "proactive-brain",
         proactive_event_id: event.id,
         voice_note: proactiveVoiceNoteCreated,
+        world_action_type: decision.world_action?.type ?? null,
+        world_action_title: decision.world_action?.title ?? null,
         music_share: preparedMusicShare ? {
           title: preparedMusicShare.verified_track.trackName,
           artist: preparedMusicShare.verified_track.artistName,
