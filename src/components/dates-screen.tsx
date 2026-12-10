@@ -102,6 +102,7 @@ type DateView =
   | "ideas";
 
 type DateOpenScreen =
+  | "chat"
   | "world"
   | "wardrobe"
   | "gallery"
@@ -3536,11 +3537,20 @@ const selectedDate =
         </h1>
 
         <p>
-          Add whatever you already know.
-          The Date becomes an idea or a plan
-          from the context itself.
+          A shared plan, from the first little idea to the memory you keep.
         </p>
       </header>
+
+      <section className="date-planner-bridge">
+        <div className="date-planner-bridge-copy">
+          <span>LET'S MAKE A PLAN</span>
+          <strong>Start with a conversation.</strong>
+          <p>Ask Dominic for a date idea, talk through the details and bring the invitation back here when you are ready.</p>
+        </div>
+        <button type="button" onClick={() => onOpen?.("chat")}>
+          Plan with Dominic <ChevronRight size={15} />
+        </button>
+      </section>
 
       <div
         className="date-flow-tabs"
@@ -3566,36 +3576,18 @@ const selectedDate =
 
         <button
           type="button"
-          className={
-            view ===
-            "past"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setView(
-              "past"
-            )
-          }
+          className={view === "ideas" ? "active" : ""}
+          onClick={() => setView("ideas")}
         >
-          Past
+          Ideas
         </button>
 
         <button
           type="button"
-          className={
-            view ===
-            "ideas"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setView(
-              "ideas"
-            )
-          }
+          className={view === "past" ? "active" : ""}
+          onClick={() => setView("past")}
         >
-          Ideas
+          Past
         </button>
       </div>
 
