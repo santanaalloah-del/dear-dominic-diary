@@ -5698,6 +5698,7 @@ const inviteToListenTogether = () => {
         <Heart size={15} fill="currentColor" /> {message.giftArchived ? "In your archive" : "In your Keepsakes"}
       </button>
     ) : (
+      <>
       <button
         type="button"
         className="chat-gift-save"
@@ -5717,6 +5718,7 @@ const inviteToListenTogether = () => {
         <Gift size={15} /> {message.giftSaving ? "Guardando…" : "Guardar na minha caixinha"}
       </button>
       {message.giftError && <small className="chat-gift-error" role="alert">{message.giftError}</small>}
+      </>
     )}
   </div>
 ) : message.kind ===
