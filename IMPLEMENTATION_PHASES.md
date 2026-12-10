@@ -16,7 +16,7 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 | Phase | Status | Scope and completion gate |
 |---|---|---|
 | 1. Audit and stabilization | **Concluído e testado** | Candidate frontend/backend audit, auth, persistence, messaging, push, RLS, migrations and deployed functions. Build, lint, Edge Function type checks and regression suite passed. |
-| 2. Dominic Brain 2.0 | **Código concluído e testado; paridade de produção pendente** | Canon/personality, prompt pack, episodic/semantic memory, provenance/confidence, relationship state, emotional context, consent, coherent Chat, cost accounting and proactive decision logic are in the candidate. Hosted Edge Function parity and a new canonical DB prompt-alignment migration remain release gates. |
+| 2. Dominic Brain 2.0 | **Código e migração concluídos; paridade de produção pendente** | Canon/personality, prompt pack, episodic/semantic memory, provenance/confidence, relationship state, emotional context, consent, coherent Chat, cost accounting and proactive decision logic are in the candidate. The new idempotent meaningful-autonomy prompt module migration is included. Hosted Edge Function parity remains a release gate. |
 | 3. Meaningful autonomy | **Concluído e testado no candidato** | Event-driven meaningful initiatives only. Verified song sharing persists to Music and links to the Chat card; Date ideas and memories use real world records. Retired Life Loop remains disabled. The active push dispatcher invokes the deterministic scheduler, which hands due opportunities to Brain2. |
 | 4. Photo creation and approval | **Concluído e testado por automação** | Current Look and Wardrobe references can be downloaded for manual ChatGPT attachment. Gallery has an explicit ChatGPT import path and records user-declared source/approval provenance. No retired photo worker or internal generator was reactivated. |
 | 5. Letters, notes and gifts | **Concluído e testado por automação** | One calm correspondence drawer; envelopes, napkin notes, hand-delivered/left-at-home notes; optional Gallery photo inserts; paper texture and opening motion. Existing varied gift flow remains pending until explicit “Guardar na minha caixinha”. |
@@ -71,3 +71,5 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 6. Scan production logs and confirm no regressions, duplicate records, unexpected AI spend or disabled-worker activity.
 
 **Release gate:** Do not merge or deploy until Phase 10 is complete and Alloah explicitly approves the single coordinated release.
+
+- Brain2 prompt audit (read-only): `get_brain2_prompt_pack(uuid)` aggregates active `character_prompt_modules`; the new migration adds an idempotent behavior module at priority 220 to make the meaningful-autonomy contract explicit without overwriting the existing character modules.
