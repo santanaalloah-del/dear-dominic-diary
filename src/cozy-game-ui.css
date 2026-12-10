@@ -98,3 +98,362 @@
   .screen-home .home-quick-links { gap:5px; }
   .screen-home .home-quick-links button { font-size:9px; }
 }
+
+
+/* ---------------------------------------------------------
+   Cohesive mobile layout pass · December 2026
+   One clear hierarchy, equal cards, and a composer anchored
+   to the bottom of the conversation rather than the viewport.
+   --------------------------------------------------------- */
+.phone-shell .bottom-nav{
+  height:78px;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  padding:7px 10px calc(8px + env(safe-area-inset-bottom));
+  gap:6px;
+}
+.phone-shell .bottom-nav button{
+  position:relative;
+  min-width:0;
+  min-height:54px;
+  padding:7px 3px 5px;
+  border-radius:16px;
+  gap:5px;
+  font-size:9px;
+  line-height:1;
+}
+.phone-shell .bottom-nav button.active{
+  background:rgba(157,91,99,.09);
+}
+.phone-shell .bottom-nav button.active:after{
+  bottom:2px;
+  width:20px;
+}
+.screen-scroll:has(.messenger-chat){
+  height:calc(100dvh - 112px)!important;
+  min-height:0!important;
+  padding-bottom:0!important;
+  overflow:hidden!important;
+}
+.messenger-chat.live-chat-screen{
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+}
+.messenger-chat .messenger-conversation{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+}
+.messenger-chat .messenger-messages{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  padding-bottom:18px!important;
+}
+.messenger-chat .messenger-composer-wrap{
+  position:relative!important;
+  inset:auto!important;
+  z-index:8!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  margin-top:auto!important;
+  padding:9px 12px calc(10px + env(safe-area-inset-bottom))!important;
+  border-top:1px solid color-mix(in oklab,var(--chat-ink) 13%,transparent)!important;
+  background:color-mix(in oklab,var(--chat-panel) 97%,transparent)!important;
+}
+.home-experience-screen{
+  padding-bottom:28px;
+}
+.screen-home .home-experience-heading{
+  padding:22px 20px 8px!important;
+}
+.screen-home .home-heading-row{
+  align-items:end;
+  gap:10px;
+}
+.screen-home .home-heading-row h1{
+  max-width:12ch;
+  font-size:clamp(34px,9vw,43px)!important;
+  line-height:.94!important;
+}
+.screen-home .home-intro-copy{
+  max-width:34ch;
+  margin-top:10px!important;
+  line-height:1.45;
+}
+.screen-home .home-apartment-scene{
+  margin:12px 14px 22px!important;
+  height:clamp(270px,68vw,330px)!important;
+  min-height:270px!important;
+  border-radius:24px!important;
+}
+.screen-home .home-scene-caption{
+  left:14px!important;
+  right:14px!important;
+  bottom:12px!important;
+  padding:10px 13px!important;
+}
+.screen-home .home-scene-caption p{
+  margin:4px 0 0!important;
+  font:italic 17px/1.2 var(--font-display)!important;
+}
+/* The same four objects were being shown twice. Keep one tidy,
+   consistently sized collection below the apartment scene. */
+.screen-home .home-scene-hotspots{display:none!important}
+.screen-home .home-object-index{
+  margin:0 16px 24px!important;
+  padding:0!important;
+}
+.screen-home .home-section-heading{
+  align-items:end!important;
+  margin:0 0 12px!important;
+}
+.screen-home .home-section-heading h2{
+  font-size:clamp(25px,6.4vw,30px)!important;
+  line-height:1!important;
+}
+.screen-home .home-object-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+.screen-home .home-object-link{
+  min-width:0!important;
+  min-height:82px!important;
+  display:grid!important;
+  grid-template-columns:38px minmax(0,1fr) 14px!important;
+  align-items:center!important;
+  gap:9px!important;
+  padding:12px 10px!important;
+  border-radius:18px!important;
+  text-align:left!important;
+}
+.screen-home .home-object-icon{
+  width:36px!important;height:36px!important;
+  display:grid!important;place-items:center!important;
+  border-radius:13px!important;
+}
+.screen-home .home-object-link strong{
+  display:block;
+  font:500 15px/1.05 var(--font-display)!important;
+}
+.screen-home .home-object-link small{
+  display:block;
+  margin-top:4px;
+  font-size:9px!important;
+  line-height:1.25!important;
+}
+.screen-home .home-dominic-now{
+  width:calc(100% - 32px)!important;
+  margin:0 16px 22px!important;
+  grid-template-columns:42px minmax(0,1fr) 16px!important;
+  padding:13px!important;
+  border-radius:19px!important;
+}
+.screen-home .home-dominic-now-copy strong{
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  font-size:16px!important;
+}
+.screen-home .home-world-snapshot{
+  margin:0 16px 24px!important;
+  padding:0!important;
+}
+.screen-home .home-snapshot-grid{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+  align-items:stretch!important;
+}
+.screen-home .home-snapshot-grid>button,
+.screen-home .home-snapshot-grid>button:nth-child(3){
+  grid-column:auto!important;
+  min-width:0!important;
+  min-height:126px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:9px!important;
+  padding:11px 9px!important;
+  border-radius:16px!important;
+}
+.screen-home .home-snapshot-count{
+  width:30px!important;height:30px!important;
+  flex:0 0 30px;
+  font-size:16px!important;
+}
+.screen-home .home-snapshot-grid>button>span:nth-child(2){
+  display:grid!important;
+  gap:5px!important;
+  min-width:0!important;
+}
+.screen-home .home-snapshot-grid strong{
+  font:500 13px/1.05 var(--font-display)!important;
+  overflow-wrap:anywhere;
+}
+.screen-home .home-snapshot-grid small{
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  font-size:8px!important;
+  line-height:1.3!important;
+}
+.screen-home .home-snapshot-grid>button>svg{
+  display:none;
+}
+.screen-home .home-next-steps{
+  margin:0 16px!important;
+}
+.screen-home .home-world-link{
+  width:100%!important;
+  min-height:82px!important;
+  margin:0!important;
+  grid-template-columns:42px minmax(0,1fr) 16px!important;
+  border-radius:19px!important;
+}
+.screen-home .home-quick-links{
+  margin:10px 0 0!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+.screen-home .home-quick-links button{
+  min-width:0!important;
+  min-height:42px!important;
+  border-radius:14px!important;
+  font-size:9px!important;
+}
+.world-experience-screen .world-heading,
+.world-experience-screen .world-preview-note,
+.world-experience-screen .world-district-section,
+.world-experience-screen .world-places-section{
+  margin-left:16px!important;
+  margin-right:16px!important;
+}
+.world-experience-screen .world-map-card{
+  width:calc(100% - 20px)!important;
+  margin:18px 10px 26px!important;
+  padding:15px 10px 13px!important;
+  border-radius:18px!important;
+}
+.world-experience-screen .world-map-canvas{
+  border-radius:12px!important;
+}
+.world-experience-screen .world-map-svg{
+  width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  display:block!important;
+}
+.world-experience-screen .world-map-legend{
+  gap:9px 14px!important;
+  font-size:9px!important;
+}
+.world-experience-screen .world-district-list{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+.world-experience-screen .world-district-choice{
+  min-width:0!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 18px!important;
+  align-items:stretch!important;
+}
+.world-experience-screen .world-district-choice .world-district-art{
+  grid-column:1/-1;
+  height:92px!important;
+  min-height:92px!important;
+}
+.world-experience-screen .world-district-copy{
+  min-width:0!important;
+  padding:11px!important;
+}
+.world-experience-screen .world-district-copy strong{
+  display:block;
+  font:500 18px/1 var(--font-display)!important;
+  overflow-wrap:anywhere;
+}
+.world-experience-screen .world-district-copy em{
+  display:block;
+  font-size:9px!important;
+  line-height:1.3!important;
+}
+.world-experience-screen .world-district-choice>svg{
+  align-self:center;
+  margin-right:8px;
+}
+.world-experience-screen .world-place-list{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:9px!important;
+}
+.world-experience-screen .world-place-row{
+  min-width:0!important;
+  min-height:118px!important;
+  display:grid!important;
+  grid-template-columns:46px minmax(0,1fr) 14px!important;
+  align-content:center!important;
+  align-items:center!important;
+  gap:8px!important;
+  padding:10px!important;
+}
+.world-experience-screen .world-place-thumb{
+  width:46px!important;height:46px!important;flex-basis:46px!important;
+  border-radius:13px!important;
+}
+.world-experience-screen .world-place-copy{
+  min-width:0!important;
+}
+.world-experience-screen .world-place-copy strong{
+  display:block;
+  font:500 15px/1.05 var(--font-display)!important;
+  overflow-wrap:anywhere;
+}
+.world-experience-screen .world-place-copy em{
+  display:block;
+  margin-top:4px;
+  font-size:9px!important;
+  line-height:1.25!important;
+  overflow-wrap:anywhere;
+}
+.world-experience-screen .world-place-row>svg{
+  width:13px;height:13px;
+}
+.world-experience-screen .world-place-detail{
+  margin:18px 16px 24px!important;
+  overflow:hidden;
+  border-radius:18px!important;
+}
+.world-experience-screen .world-place-illustration{
+  min-height:260px!important;
+  height:clamp(260px,70vw,340px)!important;
+  border-radius:0!important;
+}
+.world-experience-screen .world-place-detail-copy{
+  padding:18px!important;
+}
+@media(max-width:380px){
+  .screen-home .home-object-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .screen-home .home-object-link{grid-template-columns:32px minmax(0,1fr)!important}
+  .screen-home .home-object-link>svg{display:none}
+  .screen-home .home-snapshot-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .screen-home .home-snapshot-grid>button{padding:9px 7px!important;min-height:132px!important}
+  .screen-home .home-snapshot-grid strong{font-size:12px!important}
+  .world-experience-screen .world-place-list{grid-template-columns:1fr!important}
+  .world-experience-screen .world-district-choice .world-district-art{height:78px!important;min-height:78px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .screen-home .home-object-link,
+  .screen-home .home-world-link,
+  .world-experience-screen .world-place-row,
+  .world-experience-screen .world-district-choice{transition:none!important}
+}
