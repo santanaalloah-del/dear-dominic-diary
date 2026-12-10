@@ -533,6 +533,7 @@ export async function openLetter({
 type UploadGalleryPhotoInput = {
   userId: string;
   file: File;
+  source?: "device_upload" | "chatgpt";
 };
 
 export type GalleryPhoto = {
@@ -622,6 +623,7 @@ export async function uploadHomeObjectImage({
 export async function uploadGalleryPhoto({
   userId,
   file,
+  source = "device_upload",
 }: UploadGalleryPhotoInput): Promise<GalleryPhoto> {
   if (!file.type.startsWith("image/")) {
     throw new Error(
@@ -664,10 +666,9 @@ export async function uploadGalleryPhoto({
       kind: "photo",
       owner: "alloah",
       status: "active",
-      title: file.name || "Photo",
+      title: null,
       body: null,
-      event_at:
-        new Date().toISOString(),
+      event_at: new Date().toISOString(),
       data: {
         storage_bucket:
           "diario-media",
@@ -679,8 +680,18 @@ export async function uploadGalleryPhoto({
           file.type,
         size:
           file.size,
-        favorite:
-          false,
+        favorite: false,
+        source,
+        source_label: source === "chatgpt" ? "Imported from ChatGPT" : "Imported from device",
+        provenance: {
+          source,
+          source_label: source === "chatgpt" ? "Imported from ChatGPT" : "Imported from device",
+          declared_by_user: true,
+          user_approved: true,
+          imported_at: new Date().toISOString(),
+          import_method: "gallery_file_picker",
+          context_version: source === "chatgpt" ? "chatgpt-photo-context-v1" : null,
+        },
       },
     })
     .select("*")
