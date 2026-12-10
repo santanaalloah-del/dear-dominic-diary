@@ -7,6 +7,7 @@ const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/i
 const heartbeat = readFileSync(new URL("../src/routes/api.dominic-heartbeat.ts", import.meta.url), "utf8");
 const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
+const service = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
 
 describe("proactive Chat delivery is safe from duplicated paid sends", () => {
   test("finds a previously delivered event before reserving AI budget", () => {
@@ -223,6 +224,13 @@ describe("Dominic initiative decisions allow meaningful silence", () => {
     expect(brain).not.toContain("genericInitiativeFallback");
     expect(brain).toContain("SCHEDULED GENERIC OPPORTUNITY RULE");
     expect(brain).not.toContain("SCHEDULED GENERIC OPPORTUNITY OVERRIDE");
+  });
+
+  test("Chat Brain2 prevents routine simulation and accepts meaningful silence", () => {
+    expect(service).toContain("AUTONOMY AND BACKGROUND ACTIVITY BOUNDARY:");
+    expect(service).toContain("Autonomy does not mean continuous off-screen simulation.");
+    expect(service).toContain("silence is correct.");
+    expect(brain).toContain("Never invent an activity, mood, discovery, or event to justify a message.");
   });
 });
 describe("proactive AI spend and feature boundaries", () => {
