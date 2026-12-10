@@ -164,7 +164,7 @@ function getLocalHour(date = new Date()) {
   const hour = new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
     hour: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).format(date);
   return Number(hour);
 }

@@ -95,6 +95,11 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).not.toContain("return 4;");
   });
 
+  test("uses a 00-23 local clock so midnight does not suppress today's morning windows", () => {
+    expect(scheduler).toContain('hourCycle: "h23"');
+    expect(scheduler).not.toContain('hour12: false');
+  });
+
   test("keeps the daily draw stable and prevents duplicate schedule slots", () => {
     expect(scheduler).toContain('const dailySeed = `${userId}:${targetDateKey}`');
     expect(scheduler).toContain('createSeededRandom(`${seed}:daily-count`)');
