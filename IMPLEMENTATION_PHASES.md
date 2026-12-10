@@ -22,7 +22,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 |---|---|---|
 | 1. Audit and stabilization | **Concluído e testado** | Audit frontend/backend, auth, persistence, messages, push, RLS, migrations and deployed functions; fix known build/test issues; validate app build, lint, type checks and regression suite. Completed on the candidate branch. |
 | 2. Dominic Brain 2.0 | **Concluído e testado** | Canonical personality and prompt pack; episodic/semantic memory; provenance/confidence; relationship state; emotional context, humor, opinions, vulnerability and intimacy/consent; coherent chat and proactive behavior; same-completion follow-ups; cost accounting; meaningful initiative policy. Candidate-branch completion is validated; hosted parity and the canonical DB prompt migration remain in the final-release gate. |
-| 3. Meaningful Life Loop / autonomy | **Planejado** | Rebuild as event-driven, user-facing initiatives only. No continuous mundane routine simulation or artificial status/history. Decouple music sharing and meaningful discoveries from the retired Life Loop. Remove obsolete scheduled calls to retired workers in the coordinated release. |
+| 3. Meaningful Life Loop / autonomy | **Concluído e testado** | Reframed as meaningful, event-driven initiatives only. No continuous routine simulation or artificial status/history. Brain2 can share a verified song in the same proactive message, persist it to Music and show a shared-song Chat card; real memories remain grounded in recorded lived events; Date ideas use the existing world-action path. The retired Life Loop is not reactivated. Scheduler/runner activation is a final-release task. |
 | 4. Photo Engine 2.0 | **Planejado** | Create/curate photos with identity references and wardrobe/context; user approval before import to Gallery; preserve provenance and real/private photos. Do not reactivate retired photo workers without explicit approval. |
 | 5. Letters, notes and gifts | **Planejado — partial code exists** | Complete the stationery/letter experience, notes and varied gifts; preserve the explicit “Guardar na minha caixinha” action and origin/story; only saved gifts enter Keepsakes. |
 | 6. Dates | **Planejado — existing module needs completion** | Polish the date catalog, choices, purchase persistence, venue artwork and resulting keepsakes without duplicate purchases or fake items. |
@@ -47,7 +47,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 - Candidate branch contains the Brain 2.0 prompt pack, canon, relationship state, episodic/semantic memory and proactive delivery implementation.
 - Added a meaningful-initiative boundary: one optional generic opportunity per Brazil calendar day; Brain2 can send, reschedule or skip; a skipped opportunity consumes that day's slot; expired generic opportunities are closed rather than retried forever.
 - Chat and proactive prompts explicitly prohibit routine simulation, invented status/mood/activity updates and filler messages.
-- Latest candidate commit: `ec0d1610578553e92f9f2838035b45ea4575c738`.
+- Phase 2 closure commit: `ec0d1610578553e92f9f2838035b45ea4575c738`.
 - Latest full CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48640852661 — 269 tests across 42 files, no failures; app build, lint and Edge Function type checks passed.
 - Vercel Preview for the candidate app code is READY at https://dear-dominic-diary-eqbddebiz-diario3.vercel.app; it is not production.
 - Live Supabase source drift still exists in `clever-service`, `proactive-brain`, `proactive-scheduler` and `push-dispatcher`; `memory` matches the candidate. Reconcile these in the single release, not by deploying partial functions.
@@ -55,6 +55,15 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 - Music autonomy currently depends on the retired Life Loop action source; decouple it during Phase 3 rather than reactivating the old worker.
 - Retired Life Loop and Photo Autonomy cron entries still call endpoints that return HTTP 410. They do not execute their retired AI work, but their scheduled calls should be cleaned up in the appropriate Phase 3/4 release migration.
 - No production deployment, merge or live database mutation has been made. The Vercel Preview is for validation only.
+
+### Phase 3 — completed in the candidate branch
+
+- Replaced the retired Life Loop music dependency with a Brain2 `music_intent` action. Dominic can share a real song only when there is a personal reason; the exact artist/title is verified against the Brazil music catalog before sending.
+- A verified song is persisted in Music, recorded as `character_music_events.event_type = shared_discovery`, updates music affinity, and is linked to the proactive Chat message as a `shared_item` song card. The same Brain2 response sends the message; no second model call is needed.
+- Recovery is idempotent: if the message is already persisted, the music artifact is completed from its stored attachment context before another model call. Archived tracks are not reactivated; active Dominic/shared songs are reused; Alloah-only songs are not duplicated into Dominic's collection.
+- Refactored `music-autonomy.ts` to use existing tables without the missing `character_actions` table, and removed the orphaned `life-consequences.ts` helper. The old `dominic-life-loop` endpoint remains retired.
+- GitHub Actions run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48643396489 — 278 tests across 43 files, no failures; build, lint, Chat and mirrored Edge Function type checks passed.
+- Read-only cron audit: only `push-dispatcher-runner` is active (`*/10 * * * *`). `proactive-scheduler-daily` (`5 8,12,16,20 * * *`) and `proactive-brain-runner` (`*/15 * * * *`) are currently disabled; `dominic-life-loop` and `dominic-photo-autonomy-runner` are also disabled. Final release must enable only the proactive scheduler and Brain2 runner, keep the retired workers disabled, and leave push dispatcher active.
 
 ## Release gate
 
