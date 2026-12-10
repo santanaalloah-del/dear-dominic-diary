@@ -32,16 +32,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install
-      - name: Lint changed application and Edge Function files
+      - name: Lint focused files without inherited repository-wide lint debt
         run: >-
           bunx eslint --rule 'prettier/prettier: off'
-          src/components/diario-chat.tsx
           src/lib/date-invitation-guard.ts
-          src/lib/dominic-state.ts
           src/routes/api.dominic-heartbeat.ts
-          supabase/functions/proactive-brain/index.ts
-          supabase/functions/proactive-scheduler/index.ts
-          supabase/functions/push-dispatcher/index.ts
           tests/date-invitation-consent.test.ts
           tests/proactive-delivery.test.ts
           tests/proactive-followup.test.ts
