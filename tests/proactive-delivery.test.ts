@@ -57,6 +57,8 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(chat).toContain('idea_accepted_at: now');
     expect(chat).toContain('details.accepted_by === "alloah"');
     expect(chat).toContain('details.invitation_pending === true');
+    expect(chat).toContain('invitationResponses[message.diaryItemId ?? ""] === "confirmed"');
+    expect(chat).toContain("Your Date is confirmed");
     expect(brain).toContain("A Date idea is only an invitation, never a booking or an agreed plan.");
     expect(brain).not.toContain("dominic-life-loop");
   });
