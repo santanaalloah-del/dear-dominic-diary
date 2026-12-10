@@ -2816,9 +2816,24 @@ const [selectedPhotoId, setSelectedPhotoId] =
             className="gallery-lightbox-frame"
             onClick={(event) => event.stopPropagation()}
           >
+            <div className="gallery-viewer-controls">
+              <button
+                type="button"
+                className={selectedPhotoIds.includes(selectedPhoto.item.id) ? "gallery-viewer-select active" : "gallery-viewer-select"}
+                aria-pressed={selectedPhotoIds.includes(selectedPhoto.item.id)}
+                onClick={() => togglePhotoSelection(selectedPhoto.item.id)}
+              >
+                {selectedPhotoIds.includes(selectedPhoto.item.id) ? "✓ Selected" : "Select"}
+              </button>
+              <div>
+                <button type="button" aria-label="Previous photo" disabled={viewerPhotos.length < 2} onClick={() => navigatePhoto("previous")}>‹</button>
+                <button type="button" aria-label="Next photo" disabled={viewerPhotos.length < 2} onClick={() => navigatePhoto("next")}>›</button>
+              </div>
+            </div>
             <GalleryPinchImage
               src={selectedPhoto.url}
               alt={selectedPhoto.item.title ?? "A photograph from our gallery"}
+              onSwipe={navigatePhoto}
             />
             <div className="gallery-lightbox-caption">
               {selectedPhoto.item.title ?? "A moment we kept"}
