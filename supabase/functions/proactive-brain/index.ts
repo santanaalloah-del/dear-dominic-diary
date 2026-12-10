@@ -1099,7 +1099,7 @@ Deno.serve(async (req) => {
         // already persisted world facts. These reads do not invoke an AI model.
         supabase
           .from("diario_items")
-          .select("title,body,created_at,owner,data")
+          .select("id,title,body,created_at,owner,data")
           .eq("user_id", userId)
           .eq("kind", "song")
           .eq("status", "active")
