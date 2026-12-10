@@ -1053,12 +1053,13 @@ Deno.serve(async (req) => {
 
       const brazilDay = getBrazilDayWindow(now);
       const { data: sentToday, error: sentTodayError } = await supabase
-        .from("messages")
+        .from("proactive_events")
         .select("id")
         .eq("user_id", userId)
-        .contains("attachment_context", { source: "proactive-brain" })
-        .gte("created_at", brazilDay.start.toISOString())
-        .lt("created_at", brazilDay.end.toISOString())
+        .eq("status", "sent")
+        .in("event_type", ["conversation_opportunity", "life_consequence"])
+        .gte("processed_at", brazilDay.start.toISOString())
+        .lt("processed_at", brazilDay.end.toISOString())
         .limit(3);
       if (sentTodayError) throw sentTodayError;
       if ((sentToday ?? []).length >= 3) {

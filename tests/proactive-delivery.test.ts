@@ -93,7 +93,9 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(brain).toContain("deferred_after_recent_proactive_message");
     expect(brain).toContain('status: "pending"');
     expect(brain).toContain('decision_reason: "daily_initiative_cadence_deferred_until_tomorrow"');
-    expect(brain).toContain('.contains("attachment_context", { source: "proactive-brain" })');
+    expect(brain).toContain('.from("proactive_events")');
+    expect(brain).toContain('.in("event_type", ["conversation_opportunity", "life_consequence"])');
+    expect(brain).toContain('.gte("processed_at", brazilDay.start.toISOString())');
     expect(brain).toContain(".limit(3)");
     expect(brain).not.toContain('decision: "skip"');
     expect(brain).not.toContain('status: "skipped"');
