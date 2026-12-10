@@ -228,6 +228,34 @@ describe("Dominic initiative decisions allow meaningful silence", () => {
     expect(brain).not.toContain("SCHEDULED GENERIC OPPORTUNITY OVERRIDE");
   });
 
+  test("legacy heartbeat is retired instead of running a second personality pipeline", () => {
+    expect(heartbeat).toContain("legacy heartbeat is retired");
+    expect(heartbeat).toContain("Brain2 proactive-brain pipeline");
+    expect(heartbeat).not.toContain('status: "skipped"');
+  });
+
+  test("state check-ins are never scheduled less than eight minutes from now", () => {
+    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
+    expect(schedulerBody).toContain("Math.max(\n      now + 8 * 60_000");
+    expect(schedulerBody).toContain("Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)");
+  });
+
+  test("state-check-in scheduling surfaces database read and insert failures", () => {
+    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
+    expect(schedulerBody).toContain("if (pendingError) throw pendingError;");
+    expect(schedulerBody).toContain("if (insertError) throw insertError;");
+  });
+
+  test("the legacy state helper and chat delivery helper retain their retry safeguards", () => {
+    expect(state).toContain('decision: "send" | "reschedule"');
+    expect(state).not.toContain('decision: "skip"');
+    expect(state).not.toContain('status: "skipped"');
+    expect(state).toContain('status: "pending"');
+    expect(chat).not.toContain('status: "skipped"');
+    expect(chat).toContain("The proactive generator returned no message; retry with refreshed context.");
+    expect(chat).toContain("Dominic state unavailable; retry after context refresh.");
+  });
+
   test("Chat Brain2 prevents routine simulation and accepts meaningful silence", () => {
     expect(service).toContain("AUTONOMY AND BACKGROUND ACTIVITY BOUNDARY:");
     expect(service).toContain("Autonomy does not mean continuous off-screen simulation.");
