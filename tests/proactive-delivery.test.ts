@@ -158,6 +158,16 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(push).toContain("older_pending_messages_included_in_dispatch");
   });
 
+
+  test("checks persistence of every OneSignal retry and terminal outcome", () => {
+    expect(dispatcher).toContain("networkRetryError");
+    expect(dispatcher).toContain("network_retry_persistence_failed");
+    expect(dispatcher).toContain("providerUpdateError");
+    expect(dispatcher).toContain("provider_outcome_persistence_failed");
+    expect(dispatcher).toContain("invalidAcceptanceError");
+    expect(dispatcher).toContain("invalid_acceptance_persistence_failed");
+  });
+
   test("dispatches all pending outbox rows regardless of age", () => {
     const pendingQuery = dispatcher.slice(dispatcher.indexOf('const { data: rows, error: rowsError }'), dispatcher.indexOf('if (rowsError)'));
     expect(pendingQuery).toContain('.eq("status", "pending")');

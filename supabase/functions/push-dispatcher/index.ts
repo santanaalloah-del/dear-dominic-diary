@@ -320,10 +320,14 @@ Deno.serve(async (req: Request) => {
       providerText = await providerResponse.text();
     } catch (error) {
       const detail = error instanceof Error ? error.message : "network_error";
-      await admin.from("push_outbox").update({
+      const { error: networkRetryError } = await admin.from("push_outbox").update({
         status: "pending",
         failure_reason: `onesignal_network_error:${detail.slice(0, 300)}`,
       }).eq("id", row.id).eq("status", "processing");
+      if (networkRetryError) {
+        console.error("Could not requeue push after network error:", row.id, networkRetryError.message);
+        return json({ ok: false, error: "network_retry_persistence_failed", outbox_id: row.id }, 500);
+      }
       deferred++;
       break;
     }
@@ -342,11 +346,15 @@ Deno.serve(async (req: Request) => {
         providerResponse.status === 429 ||
         providerResponse.status >= 500;
 
-      await admin.from("push_outbox").update({
+      const { error: providerUpdateError } = await admin.from("push_outbox").update({
         status: transient ? "pending" : "failed",
         ...(transient ? {} : { failed_at: new Date().toISOString() }),
         failure_reason: `onesignal_http_${providerResponse.status}:${detail}`,
       }).eq("id", row.id).eq("status", "processing");
+      if (providerUpdateError) {
+        console.error("Could not persist OneSignal delivery outcome:", row.id, providerUpdateError.message);
+        return json({ ok: false, error: "provider_outcome_persistence_failed", outbox_id: row.id }, 500);
+      }
 
       if (transient) {
         deferred++;
@@ -357,11 +365,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!providerPayload?.id) {
-      await admin.from("push_outbox").update({
+      const { error: invalidAcceptanceError } = await admin.from("push_outbox").update({
         status: "failed",
         failed_at: new Date().toISOString(),
         failure_reason: "onesignal_accepted_without_notification_id_no_valid_subscription",
       }).eq("id", row.id).eq("status", "processing");
+      if (invalidAcceptanceError) {
+        console.error("Could not persist invalid OneSignal acceptance:", row.id, invalidAcceptanceError.message);
+        return json({ ok: false, error: "invalid_acceptance_persistence_failed", outbox_id: row.id }, 500);
+      }
       failed++;
       continue;
     }
