@@ -1473,7 +1473,7 @@ Decide whether Dominic naturally initiates contact now.
         try {
           proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action, message);
         } catch (artifactError) {
-          console.error("Proactive letter/gift persistence failed; retrying without another model call:", artifactError);
+          console.error("Proactive world-action persistence failed; retrying without another model call:", artifactError);
           const retryAt = new Date(Date.now() + 5 * 60_000);
           const { error: retryError } = await supabase.from("proactive_events").update({
             status: "pending",

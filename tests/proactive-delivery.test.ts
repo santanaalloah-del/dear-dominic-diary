@@ -33,6 +33,12 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
+  test("strips optional JSON code fences and backs off transient processing failures", () => {
+    expect(brain).toContain('replace(/^\\`\\`\\`(?:json)?\\s*/i');
+    expect(brain).toContain('replace(/\\s*\\`\\`\\`$/i');
+    expect(brain).toContain('scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString()');
+  });
+
   test("recovers abandoned processing claims before selecting due opportunities", () => {
     expect(brain).toContain("staleClaimBefore");
     expect(brain).toContain('decision_reason: "stale_processing_recovered"');
