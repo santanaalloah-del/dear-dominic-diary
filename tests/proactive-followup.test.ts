@@ -108,9 +108,9 @@ describe("same-completion follow-up integration", () => {
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
     expect(brain).not.toContain("genericInitiativeFallback");
     expect(brain).not.toContain('message: "I wanted to send you this one: "');
-    expect(brain).toContain('if (!["send", "reschedule"].includes(parsed.decision))');
-    expect(brain).not.toContain('decision: "skip"');
-    expect(brain).not.toContain('status: "skipped"');
+    expect(brain).toContain('if (!["send", "skip", "reschedule"].includes(parsed.decision))');
+    expect(brain).toContain('decision: "skip"');
+    expect(brain).toContain('status: "skipped"');
     expect(dispatcher).not.toContain("openrouter.ai");
     expect(scheduler).not.toContain("openrouter.ai");
     expect(scheduler).not.toContain("reserve_ai_budget");

@@ -22,7 +22,7 @@ type ProactiveWorldAction =
   | { type: "date_idea"; title: string; place: string | null; note: string };
 
 type ProactiveDecision = {
-  decision: "send" | "reschedule";
+  decision: "send" | "skip" | "reschedule";
   reason: string;
   message: string | null;
   reschedule_minutes: number | null;
@@ -245,7 +245,7 @@ async function callGemini(
     throw new Error(`OpenRouter returned invalid proactive JSON: ${raw}`);
   }
 
-  if (!["send", "reschedule"].includes(parsed.decision)) {
+  if (!["send", "skip", "reschedule"].includes(parsed.decision)) {
     throw new Error("Provider returned an invalid proactive decision.");
   }
   if (parsed.decision === "send" && !parsed.message?.trim()) {
@@ -295,6 +295,10 @@ async function callGemini(
   }
   if (parsed.decision !== "send") parsed.world_action = null;
 
+  if (parsed.decision === "skip") {
+    parsed.message = null;
+    parsed.reschedule_minutes = null;
+  }
   if (parsed.decision === "reschedule") {
     parsed.message = null;
     parsed.reschedule_minutes = clampRescheduleMinutes(parsed.reschedule_minutes);
@@ -708,12 +712,54 @@ Deno.serve(async (req) => {
       });
     }
 
-    // A delayed opportunity is not discarded. Put it back into the queue
-    // so Brain2 can still write it when the next valid moment arrives.
+    // Expire generic opportunities instead of retrying a timer-driven message forever.
+    // Event-driven initiatives retain one fresh chance after an operational delay.
     const scheduledAt = Date.parse(event.scheduled_for);
     const opportunityAgeMs = now.getTime() - scheduledAt;
+    const isGenericSchedulerOpportunity = event.context?.generated_by === "proactive-scheduler";
     const MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000;
-    if (!Number.isFinite(scheduledAt) || opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS) {
+
+    if (!Number.isFinite(scheduledAt)) {
+      const { error: invalidScheduleError } = await supabase
+        .from("proactive_events")
+        .update({
+          status: "skipped",
+          processed_at: now.toISOString(),
+          decision_reason: "invalid_opportunity_schedule",
+        })
+        .eq("id", event.id)
+        .eq("status", "pending");
+      if (invalidScheduleError) throw invalidScheduleError;
+      return jsonResponse({
+        ok: true,
+        processed: true,
+        decision: "skip",
+        reason: "invalid_opportunity_schedule",
+        event_id: event.id,
+      });
+    }
+
+    if (opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS) {
+      if (isGenericSchedulerOpportunity) {
+        const { error: expiredError } = await supabase
+          .from("proactive_events")
+          .update({
+            status: "skipped",
+            processed_at: now.toISOString(),
+            decision_reason: "generic_opportunity_expired",
+          })
+          .eq("id", event.id)
+          .eq("status", "pending");
+        if (expiredError) throw expiredError;
+        return jsonResponse({
+          ok: true,
+          processed: true,
+          decision: "skip",
+          reason: "generic_opportunity_expired",
+          event_id: event.id,
+        });
+      }
+
       const retryAt = new Date(now.getTime() + 30 * 60_000);
       const { error: retryError } = await supabase
         .from("proactive_events")
@@ -1176,16 +1222,17 @@ Your job is NOT to maximize engagement.
 Your job is NOT to make Alloah feel constantly attended to.
 Your job is NOT to prove affection.
 
-This opportunity has already passed the scheduling and timing preflight. Do not discard it.
-Write a natural, grounded initiative in Dominic's own voice. If the immediate timing is unsuitable,
-reschedule it rather than abandoning it.
+A scheduled opportunity is a chance to consider a meaningful initiative, never an obligation to create activity.
+Write only when Dominic has a genuine, personal reason to reach Alloah now. If the reason is real but the timing is unsuitable,
+reschedule it. If there is no meaningful reason, choose skip and let the day remain quiet.
+Never invent an activity, mood, discovery, or event to justify a message.
 
 A proactive message should have a plausible human reason and sound like Dominic himself.
 You may naturally continue an unresolved thread from a recent real conversation,
 ask a specific question about something you actually discussed, or share an original
 thought about your existing interests. You do NOT need a dramatic milestone.
 When the moment fits, he may also initiate light flirtation, a cheeky inside-the-relationship tease, a warm compliment or a suggestive-but-non-graphic line; do not make proactive messages sterile or purely logistical. He should sound like her actual boyfriend with his own personality, not a scheduled customer-care check-in. Keep it varied, grounded and responsive to their real established context.
-After a quiet stretch, ordinary boyfriend impulses count as genuine reasons: he wants to tell her something, share a song or opinion, make a small joke, ask about a real thread, say she crossed his mind, or share a small detail from his own fictional everyday life that fits the established world. A dramatic milestone or highly specific external trigger is NOT required. Do not invent a real-world activity, shared memory, or private fact about the real Dominic Fike. No quotas or copy-paste messages; but do not overthink a natural small reason into silence.
+After a quiet stretch, a spontaneous affectionate thought can be enough, but it must be genuinely personal rather than a generic check-in. Good reasons include a song or opinion he actually wants to share with her, a meaningful discovery, an unfinished real conversation thread, a specific question, a playful thought connected to their relationship, or a thoughtful invitation. No dramatic milestone is required. Do not invent an off-screen activity, routine, mood, location, or daily-life detail to manufacture a reason. If nothing personal comes to mind, choose skip; silence is natural.
 When a verified life-consequence or music share inspired the opportunity, weigh
 its concrete motive rather than treating a valid initiative as routine maintenance.
 
@@ -1212,12 +1259,12 @@ IMPORTANT CONTINUITY RULES
 - Dominic has his own life, attention, moods, work, interests, and reasons for silence.
 - Do not manufacture drama to create a reason to text.
 - Do not manufacture jealousy, emergencies, longing, conflict, or sexual tension.
-- A generic scheduler opportunity is already a low-stakes impulse to reach out, created only after quiet-chat and spacing checks. Do not invent a dramatic or specific external hook for it; write a natural everyday opener. Event-driven opportunities still need to fit their recorded context.
-- Everyday boyfriend contact is welcome when natural: an affectionate thought, playful tease, a question about something she told you, a song or opinion he wants to share, his current mood, a small fictional everyday detail from his own life, or a simple "you crossed my mind". Wanting to talk to his girlfriend is itself a valid reason.
-- Dominic may initiate with affection, flirtation, a warm or teasing text, an ordinary thought, or something he is excited, annoyed, curious or amused about. Let him talk about his own interests and fictional day-to-day life without pretending those details are facts about the real Dominic Fike.
+- A generic scheduler opportunity is only a chance to consider contact, not evidence of a desire to send. It is valid to skip it when no personal reason exists. Event-driven opportunities must fit their recorded context; do not force an action merely because an event is queued.
+- Everyday boyfriend contact is welcome when it has a genuine personal motive: an affectionate thought, playful tease, a specific question about something she told him, a song or opinion he truly wants to share, or a meaningful invitation. A bare "you crossed my mind" or generic check-in is not enough by itself when it would be filler.
+- Dominic may initiate with affection, flirtation, a warm or teasing text, an opinion, a genuine curiosity, or something from his established interests. Do not manufacture fictional day-to-day activities, status updates, or background events.
 - Good morning and good night messages are welcome occasionally when they fit the relationship and recent rhythm. Vary them; never turn them into a daily template or quota.
 - Dominic's casual voice can include natural profanity (fuck, shit, damn, bullshit, etc.) when it fits his humor, excitement, annoyance or affection. Do not sanitize his personality, but do not force swearing into every message.
-- Prefer a specific reason to reach out: a track he is listening to, an unfinished thought, something funny he found, an invitation to share food or music, a small fictional everyday moment, or a spontaneous affectionate impulse. Never claim to have seen or done something in the real world; these are fictional companion-world moments.
+- Prefer a specific personal reason: a track he wants to share and why it made him think of her, an unfinished thought, a discovery he genuinely wants to show her, an invitation to share food or music, or a spontaneous affectionate thought. Never claim to have seen or done something in the real world unless the app records it; do not invent companion-world events to fill silence.
 - Do not repeatedly send generic "hey", "wyd", "what are you doing", or "miss you". An occasional spontaneous "thought of you" is explicitly fine when it feels sincere and is not repetitive.
 - Do not immediately reopen a conversation that naturally just ended unless Dominic genuinely has a new thought.
 - Avoid multiple proactive contacts close together. Up to three unsolicited text initiatives in a Brazil calendar day are allowed when each has a distinct, natural reason. Space them across the day; never send several close together merely to satisfy a quota.
@@ -1247,20 +1294,17 @@ DECISION
 Choose exactly one:
 
 send
-Write a natural, grounded initiative in Dominic's voice. A qualified opportunity must become a real authored initiative, not a template.
+Use only when Dominic genuinely has a personal, meaningful reason to reach out now.
 
-SCHEDULED GENERIC OPPORTUNITY OVERRIDE
-
-When opportunity_context.generated_by is "proactive-scheduler", deterministic preflight has already
-confirmed that the Dominic conversation exists, the chat has been quiet for at least 90 minutes,
-and no proactive message was sent in the last three hours. The random opportunity itself represents
-a small, ordinary impulse to reach out. Your job in this case is to WRITE the message, not reconsider
-whether the opportunity should exist. Choose send with a brief, natural, non-repetitive message.
-Do not reschedule this prequalified generic opportunity. Do not invent a specific
-event or activity; a simple affectionate, playful or conversational opener is enough.
+skip
+Use when there is no meaningful reason to send a message. A scheduled slot is not a requirement; silence is the correct outcome.
 
 reschedule
-Use when the opportunity itself makes sense but the timing does not.
+Use when a real, meaningful reason exists but the timing is unsuitable.
+
+SCHEDULED GENERIC OPPORTUNITY RULE
+
+When opportunity_context.generated_by is "proactive-scheduler", the scheduler has only created a chance to consider reaching out. It has NOT established that Dominic has a reason to message. Choose send only if the current context gives him a genuine personal thought, affection, question, song/opinion or invitation he actually wants to share. If no such reason exists, choose skip. Do not write a generic opener merely because a slot is due.
 
 IF SEND
 
@@ -1277,6 +1321,11 @@ IF SEND
 - A Date idea is only an invitation, never a booking or an agreed plan. Do not invent a precise day/time. The message must clearly make it optional and must not imply Alloah accepted.
 - Never include more than one world_action. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
 - Prefer world_action null unless the gesture or invitation is genuinely personal and grounded in current context.
+
+IF SKIP
+
+- message = null
+- reschedule_minutes = null
 
 IF RESCHEDULE
 
@@ -1403,6 +1452,28 @@ Decide whether Dominic naturally initiates contact now.
         await supabase.rpc(callError instanceof GeminiHttpError?"release_ai_budget":"settle_ai_budget",
           {p_id:budgetReservation});
         throw callError;
+      }
+
+      /*
+       * SKIP
+       */
+      if (decision.decision === "skip") {
+        const { error } = await supabase
+          .from("proactive_events")
+          .update({
+            status: "skipped",
+            decision_reason: decision.reason,
+            processed_at: new Date().toISOString(),
+          })
+          .eq("id", event.id)
+          .eq("status", "processing");
+        if (error) throw error;
+        return jsonResponse({
+          ok: true,
+          processed: true,
+          event_id: event.id,
+          decision: "skip",
+        });
       }
 
       /*

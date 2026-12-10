@@ -16,7 +16,7 @@ const budgetMigration = readFileSync(
 
 describe("Dominic proactive opportunities and OpenRouter test usage", () => {
   test("removes monthly proactive spend pacing while retaining accounting", () => {
-    expect(scheduler).toContain("return 3;");
+    expect(scheduler).toContain("return 1;");
     expect(brain).toContain("Up to three unsolicited text initiatives in a Brazil calendar day");
     expect(brain).not.toContain("monthlyProactiveAllowance");
     expect(brain).not.toContain("proactive_monthly_pacing");

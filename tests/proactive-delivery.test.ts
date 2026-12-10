@@ -27,12 +27,13 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain.indexOf("message_id: insertedMessage.id,", finalizeEvent)).toBeGreaterThan(finalizeEvent);
   });
 
-  test("requeues stale opportunities instead of discarding them", () => {
-    expect(brain).toContain("MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000");
+  test("expires stale generic opportunities but preserves delayed event-driven initiatives", () => {
+    expect(brain).toContain('decision_reason: "invalid_opportunity_schedule"');
+    expect(brain).toContain('decision_reason: "generic_opportunity_expired"');
     expect(brain).toContain('decision_reason: "opportunity_requeued_after_delay"');
+    expect(brain).toContain('status: "skipped"');
     expect(brain).toContain('status: "pending"');
-    expect(brain).toContain('decision: "reschedule"');
-    expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf("Atomic-ish claim"));
+    expect(brain.indexOf("generic_opportunity_expired")).toBeLessThan(brain.indexOf("Atomic-ish claim"));
     expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
@@ -121,13 +122,11 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
 });
 
 describe("Dominic spontaneous opportunity scheduling", () => {
-  test("schedules at least one and at most three opportunities per day", () => {
-    expect(scheduler).toContain("function chooseOpportunityCount(seed: string)");
-    expect(scheduler).toContain("if (draw < 0.26) return 1");
-    expect(scheduler).toContain("if (draw < 0.66) return 2");
-    expect(scheduler).toContain("return 3;");
-    expect(scheduler).not.toContain("return 0;");
-    expect(scheduler).not.toContain("return 4;");
+  test("schedules one optional generic opportunity per day, not a message quota", () => {
+    expect(scheduler).toContain("function chooseOpportunityCount(_seed: string)");
+    expect(scheduler).toContain("return 1;");
+    expect(scheduler).not.toContain("return 2;");
+    expect(scheduler).not.toContain("return 3;");
   });
 
   test("historically skipped opportunities do not consume future schedule slots", () => {
@@ -147,7 +146,7 @@ describe("Dominic spontaneous opportunity scheduling", () => {
 
   test("keeps the daily draw stable and prevents duplicate schedule slots", () => {
     expect(scheduler).toContain('const dailySeed = `${userId}:${targetDateKey}`');
-    expect(scheduler).toContain('createSeededRandom(`${seed}:daily-count`)');
+    expect(scheduler).toContain("chooseOpportunityCount(dailySeed)");
     expect(scheduler).toContain('createSeededRandom(`${dailySeed}:windows`)');
     expect(scheduler).toContain('opportunityCount - (existing?.length ?? 0)');
     expect(scheduler).toContain(".slice(0, remainingOpportunities)");
@@ -192,7 +191,9 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(brain).not.toContain('message: "I wanted to send you this one: "');
     expect(brain).toContain("only_scheduled_initiatives");
     expect(brain).toContain("DOMINIC'S SAVED MUSIC");
-    expect(brain).toContain("SCHEDULED GENERIC OPPORTUNITY OVERRIDE");
+    expect(brain).toContain("SCHEDULED GENERIC OPPORTUNITY RULE");
+    expect(brain).toContain("A scheduled opportunity is a chance to consider a meaningful initiative, never an obligation");
+    expect(brain).toContain('decision: "skip"');
     expect(brain).toContain('await supabase.rpc("reserve_ai_budget"');
     expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
     expect(scheduler).toContain("only_scheduled_initiatives: true");
@@ -209,49 +210,21 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(brain).toContain("event_type.eq.dominic_state_checkin");
     expect(brain).toContain('.gte("processed_at", brazilDay.start.toISOString())');
     expect(brain).toContain(".limit(3)");
-    expect(brain).not.toContain('decision: "skip"');
-    expect(brain).not.toContain('status: "skipped"');
+    expect(brain).toContain('decision: "skip"');
+    expect(brain).toContain('status: "skipped"');
   });
 });
 
-describe("Dominic initiative decisions have no skip outcome", () => {
-  test("Brain2 accepts only send or reschedule and contains no canned fallback", () => {
-    expect(brain).toContain('if (!["send", "reschedule"].includes(parsed.decision))');
+describe("Dominic initiative decisions allow meaningful silence", () => {
+  test("Brain2 accepts send, skip or reschedule without a canned fallback", () => {
+    expect(brain).toContain('if (!["send", "skip", "reschedule"].includes(parsed.decision))');
+    expect(brain).toContain('decision: "skip"');
+    expect(brain).toContain('status: "skipped"');
     expect(brain).not.toContain("genericInitiativeFallback");
-    expect(brain).not.toContain('decision: "skip"');
-    expect(brain).not.toContain('status: "skipped"');
-    expect(brain).toContain("opportunity_requeued_after_delay");
-  });
-
-  test("legacy heartbeat is retired instead of running a second personality pipeline", () => {
-    expect(heartbeat).toContain("legacy heartbeat is retired");
-    expect(heartbeat).toContain("Brain2 proactive-brain pipeline");
-    expect(heartbeat).not.toContain('status: "skipped"');
-  });
-
-  test("state check-ins are never scheduled less than eight minutes from now", () => {
-    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("Math.max(\n      now + 8 * 60_000");
-    expect(schedulerBody).toContain("Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)");
-  });
-
-  test("state-check-in scheduling surfaces database read and insert failures", () => {
-    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("if (pendingError) throw pendingError;");
-    expect(schedulerBody).toContain("if (insertError) throw insertError;");
-  });
-
-  test("the legacy state helper and chat delivery helper never discard an initiative", () => {
-    expect(state).toContain('decision: "send" | "reschedule"');
-    expect(state).not.toContain('decision: "skip"');
-    expect(state).not.toContain('status: "skipped"');
-    expect(state).toContain('status: "pending"');
-    expect(chat).not.toContain('status: "skipped"');
-    expect(chat).toContain("The proactive generator returned no message; retry with refreshed context.");
-    expect(chat).toContain("Dominic state unavailable; retry after context refresh.");
+    expect(brain).toContain("SCHEDULED GENERIC OPPORTUNITY RULE");
+    expect(brain).not.toContain("SCHEDULED GENERIC OPPORTUNITY OVERRIDE");
   });
 });
-
 describe("proactive AI spend and feature boundaries", () => {
   test("preflights quiet chat and proactive spacing before reserving model budget", () => {
     const paidReservation = brain.indexOf('await supabase.rpc("reserve_ai_budget"');

@@ -215,16 +215,12 @@ function createOpportunityTime(
 }
 
 /*
- * Pick a varied daily target once per universe/day. The seeded draw keeps
- * scheduler retries idempotent while guaranteeing at least one opportunity.
- *
- * Weighted distribution: 1 (26%), 2 (40%), 3 (34%).
+ * Schedule one optional generic opportunity per Brazil calendar day.
+ * This is a chance for Brain2 to consider a meaningful initiative, not a
+ * message quota. Brain2 may skip it without retrying.
  */
-function chooseOpportunityCount(seed: string) {
-  const draw = createSeededRandom(`${seed}:daily-count`)();
-  if (draw < 0.26) return 1;
-  if (draw < 0.66) return 2;
-  return 3;
+function chooseOpportunityCount(_seed: string) {
+  return 1;
 }
 
 Deno.serve(async (req) => {
