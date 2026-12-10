@@ -5122,6 +5122,8 @@ const inviteToListenTogether = () => {
       "- Prefer one clear, well-lit face reference per person, ideally front-facing or three-quarter view. A second angle is helpful when available; more references are not automatically better.",
       "- Treat each person's primary identity reference as the source of truth for facial structure, eyes, nose, mouth, skin tone, hairline and recognizable identity. Never blend the two faces or transfer traits between them.",
       "- Current-look references are secondary and temporary: use them for the selected hairstyle, makeup, clothing, accessories or nails only when relevant. They must not override the person's facial identity.",
+      "- Download the exact Current Look image from References > Current Look using its Download for ChatGPT control, then attach it only when relevant to the requested scene.",
+      "- For exact garments, open the clothing item in Wardrobe and use Download for ChatGPT. Attach that garment reference when the scene needs the exact item; do not infer garment details from its title alone.",
       "- Scene, pose, mood and style references guide composition only; they must not change either person's face.",
       "- Preserve natural facial proportions and recognizable details. Do not beautify, average, redesign, age-shift or replace either identity.",
       "- If a person has no attached identity reference, do not invent precise permanent facial traits. Ask me for that person's reference if exact likeness is essential.",
