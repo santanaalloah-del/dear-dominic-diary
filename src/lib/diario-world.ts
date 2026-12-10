@@ -1060,6 +1060,18 @@ export async function archiveGalleryAlbum({
   userId: string;
   albumId: string;
 }): Promise<void> {
+  const { data: album, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", albumId)
+    .eq("kind", "album")
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!album) throw new Error("This album could not be found.");
+
   const { error: linksError } = await diarioSupabase
     .from("diario_links")
     .delete()
@@ -1073,7 +1085,11 @@ export async function archiveGalleryAlbum({
     .from("diario_items")
     .update({
       status: "archived",
-      data: { gallery_album_archived: true, gallery_album_archived_at: new Date().toISOString() },
+      data: {
+        ...(album.data ?? {}),
+        gallery_album_archived: true,
+        gallery_album_archived_at: new Date().toISOString(),
+      },
     })
     .eq("user_id", userId)
     .eq("id", albumId)
