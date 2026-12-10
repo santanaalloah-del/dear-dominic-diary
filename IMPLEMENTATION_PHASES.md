@@ -28,7 +28,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 | 6. Dates | **Concluído e testado (automação)** | Mutual invitations, Date Mode, persisted live notes/scenes, post-Date memory, connected items, venue catalog actions, purchase artwork and Keepsakes materialization are implemented. Existing purchase records are restored rather than duplicated; invitation acceptance updates the same Date row only after mutual details. Full build and regression suite pass. |
 | 7. Module integration | **Concluído e testado** | Shared connected-diary relations cover Gallery, Letters, Music, Dates, Places, Keepsakes, Wardrobe, Diary, Memories, Chat, Home and Calendar. Dates link photos/songs/places/keepsakes/looks/letters; shared music links the Chat card to its song record; purchase IDs restore Keepsakes instead of duplicating. Full regression suite and cross-module integration tests pass. |
 | 8. Design and animation | **Concluído e testado (automação)** | Shared romantic-vintage visual system, responsive layouts and reduced-motion support are in place. Gallery now has photo-first grid, swipe viewer with pinch/drag zoom, multi-select, album actions, safe confirmed archive and in-viewer organization. Final physical-device/visual preview review remains in Phase 10. |
-| 9. Notifications | **Planejado — infrastructure exists** | Validate OneSignal registration and delivery end-to-end; dedupe, deep links, quiet hours/preferences, retries, and special letter/gift cards. |
+| 9. Notifications | **Em desenvolvimento** | Added per-user push opt-out, configurable quiet hours, timezone-safe deferral, migration/RLS, and contextual push titles/data for letters, gifts, Date ideas and shared songs. OneSignal registration remains silent on startup. Validate tests and reconcile hosted Edge Function drift before the single release. |
 | 10. Final tests and optimization | **Planejado** | Full regression, performance, accessibility, security, cost/free-limit validation, data integrity and one coordinated production release. |
 
 ## Current execution record
@@ -130,3 +130,15 @@ Do not merge or deploy production until Phase 10 is complete, the hosted Edge Fu
 
 
 - Phase 8 CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48673263145 — 292 tests across 47 files, 0 failures; build, lint, Edge Function type checks and full suite passed.
+
+
+### Phase 9 — implementation candidate and production audit
+
+- Added `notification_preferences` with RLS, explicit push opt-in, quiet-hours toggle, start/end times and timezone. Existing active OneSignal devices are migrated as opted-in so their existing consent is preserved.
+- Settings now allows enabling/disabling push and saving quiet hours. Startup registration remains silent and will not reactivate a device after the user disables push.
+- Dispatcher checks the user's preference before sending. Opted-out messages are cancelled; quiet-hour messages return to pending and are retried after the quiet window. Timezone handling supports overnight and same-day windows, with a Brazil fallback.
+- Proactive push metadata now identifies letter, gift, Date idea and shared-song gestures; OneSignal payloads carry gesture type/title and the Chat deep-link route.
+- Production audit (read-only): one active `onesignal_web` device was seen on 2026-12-10; outbox has 2 accepted message pushes and 9 cancelled messages. Provider acceptance is not proof of OS-level delivery.
+- Production cron audit (read-only): `push-dispatcher-runner` is active every 10 minutes and invokes the deterministic scheduler, which hands due opportunities to Brain2; separate scheduler/brain runners and retired Life Loop/Photo workers remain disabled.
+- Hosted function drift remains: live `push-dispatcher` v31, `proactive-scheduler` v45 and `proactive-brain` v63 differ from this branch. No Edge Function, migration or production setting has been deployed or changed.
+- Regression tests added for quiet-hour boundaries, opt-out, contextual push payloads and migration policy. CI validation pending.
