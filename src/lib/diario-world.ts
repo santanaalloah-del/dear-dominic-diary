@@ -1451,11 +1451,20 @@ export async function saveGiftToKeepsakes({
     .eq("user_id", userId)
     .eq("id", keepsakeId)
     .eq("kind", "keepsake")
-    .eq("status", "pending_gift")
     .maybeSingle();
 
   if (readError) throw readError;
-  if (!current) throw new Error("This gift is no longer waiting to be saved.");
+  if (!current) throw new Error("This gift could not be found.");
+
+  // Make the action safe to retry after a slow response or a double tap.
+  // A successful first save remains successful even if the client retries.
+  if (current.status === "active" && current.data?.saved_to_box === true) {
+    return current as DiarioItem;
+  }
+
+  if (current.status !== "pending_gift") {
+    throw new Error("This gift is no longer waiting to be saved.");
+  }
 
   const { data, error } = await diarioSupabase
     .from("diario_items")
@@ -1468,10 +1477,26 @@ export async function saveGiftToKeepsakes({
     .eq("kind", "keepsake")
     .eq("status", "pending_gift")
     .select("*")
-    .single();
+    .maybeSingle();
 
   if (error) throw error;
-  return data as DiarioItem;
+  if (data) return data as DiarioItem;
+
+  // Another in-flight save may have won the race. Confirm its persisted state.
+  const { data: saved, error: confirmError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .maybeSingle();
+
+  if (confirmError) throw confirmError;
+  if (saved?.status === "active" && saved.data?.saved_to_box === true) {
+    return saved as DiarioItem;
+  }
+
+  throw new Error("This gift could not be saved yet. Please try again.");
 }
 
 export async function updateKeepsakeGeneratedVisual({
