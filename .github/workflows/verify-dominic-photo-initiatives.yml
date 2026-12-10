@@ -10,6 +10,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/disable-photo-generation-20261209
       - feat/visual-world-map-pass-20261209
+      - feat/diary-visual-identity-foundation-20261210
   pull_request:
     branches:
       - main
@@ -19,6 +20,7 @@ on:
       - feat/phase3-integrated-world-experience-20261209
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-shared-music-experience-20261209
+      - feat/visual-world-map-pass-20261209
   workflow_dispatch:
 
 jobs:
@@ -89,7 +91,7 @@ jobs:
         run: bun test tests/dominic-letter-gift-actions.test.ts
       - name: Check proactive letter and gift idempotency
         run: bun test tests/proactive-world-action-idempotency.test.ts
-      - name: Check multi-window proactive schedule and existing budget cap
+      - name: Check multi-window proactive schedule and usage accounting
         run: bun test tests/proactive-multi-window-budget.test.ts
       - name: Check currently wearing awareness without paid AI calls
         run: bun test tests/alloah-wearing-awareness.test.ts
