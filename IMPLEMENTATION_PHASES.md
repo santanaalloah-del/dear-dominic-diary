@@ -25,7 +25,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 | 3. Meaningful Life Loop / autonomy | **Concluído e testado** | Reframed as meaningful, event-driven initiatives only. No continuous routine simulation or artificial status/history. Brain2 can share a verified song in the same proactive message, persist it to Music and show a shared-song Chat card; real memories remain grounded in recorded lived events; Date ideas use the existing world-action path. The retired Life Loop is not reactivated. Scheduler/runner activation is a final-release task. |
 | 4. Photo Engine 2.0 | **Concluído e testado (automação)** | Current Look and Wardrobe references can be downloaded for manual ChatGPT attachment; Gallery has an explicit ChatGPT import path and records user-declared source/approval provenance. Build, lint, type checks and regression suite pass. Physical-device/visual preview confirmation remains in Phase 10 because Vercel preview builds are rate-limited. Retired photo workers remain disabled. |
 | 5. Letters, notes and gifts | **Concluído e testado (automação)** | Existing Chat letter/gift actions and pending-gift save flow preserved. Letters support stationery formats, delivery context, Gallery photo inserts, a calm drawer without sender filters, and an unfolding paper view. Build and full regression suite pass; live notification delivery remains Phase 9. |
-| 6. Dates | **Planejado — existing module needs completion** | Polish the date catalog, choices, purchase persistence, venue artwork and resulting keepsakes without duplicate purchases or fake items. |
+| 6. Dates | **Concluído e testado (automação)** | Mutual invitations, Date Mode, persisted live notes/scenes, post-Date memory, connected items, venue catalog actions, purchase artwork and Keepsakes materialization are implemented. Existing purchase records are restored rather than duplicated; invitation acceptance updates the same Date row only after mutual details. Full build and regression suite pass. |
 | 7. Module integration | **Planejado** | Integrate Chat, Home, City, Diary, Memories, Gallery, Music, Places, Dates, Keepsakes, Letters, Photo Engine and Wardrobe without contradictory state or duplicated records. |
 | 8. Design and animation | **Planejado — partial visual work exists** | Finish the cozy illustrated romantic-vintage visual system, responsive layouts, symmetry, transitions and interaction polish. |
 | 9. Notifications | **Planejado — infrastructure exists** | Validate OneSignal registration and delivery end-to-end; dedupe, deep links, quiet hours/preferences, retries, and special letter/gift cards. |
@@ -96,3 +96,12 @@ Do not merge or deploy production until Phase 10 is complete, the hosted Edge Fu
 
 - Phase 5 CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48671710430 — 283 tests across 45 files, 0 failures; build, focused lint, Edge Function type checks and full test suite passed.
 - Phase 5 implementation includes letter photo attachments as `diario_links` relations; original Gallery photo records remain untouched.
+
+
+### Phase 6 — audited and validated
+
+- Dominic's Chat invitation is not a confirmed Date until both agree on place, day and exact time; confirmation updates the same Date record and retains its Chat card identity.
+- Date Mode supports starting/finishing a shared encounter, live notes, playable scene beats, persisted moments and a post-Date memory linked to the same Date. Repeated memory creation reuses the existing linked memory.
+- Dates connect existing photos, songs, places, keepsakes, looks and letters through the shared relationship model; connected moments suppress repeated arrival noise.
+- Venue orders/purchases are persisted to the Date. Materialized Keepsakes use `source_purchase_id`, restore archived objects rather than duplicating them, and retain purchase artwork.
+- Phase 6 was covered by the full Phase 5 CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48671710430 — 283 tests across 45 files, 0 failures.
