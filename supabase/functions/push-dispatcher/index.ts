@@ -331,6 +331,25 @@ Deno.serve(async (req: Request) => {
       continue;
     }
 
+    const metadata = row.metadata && typeof row.metadata === "object"
+      ? row.metadata as Record<string, any>
+      : {};
+    const worldActionType = typeof metadata.world_action_type === "string"
+      ? metadata.world_action_type
+      : null;
+    const musicShare = metadata.music_share && typeof metadata.music_share === "object"
+      ? metadata.music_share as Record<string, unknown>
+      : null;
+    const pushTitle = worldActionType === "letter"
+      ? "A letter from Dominic"
+      : worldActionType === "gift"
+        ? "A little gift from Dominic"
+        : worldActionType === "date_idea"
+          ? "A date idea from Dominic"
+          : musicShare
+            ? "A song for you"
+            : String(row.title || "Dominic").slice(0, 80);
+
     const idempotencyKey = await stableIdempotencyKey(Number(row.id));
     let providerResponse: Response;
     let providerText = "";
@@ -347,12 +366,21 @@ Deno.serve(async (req: Request) => {
           app_id: APP_ID,
           include_subscription_ids: [device.push_token],
           target_channel: "push",
-          headings: { en: String(row.title || "Dominic").slice(0, 80) },
+          headings: { en: pushTitle },
           contents: { en: String(row.body || "").slice(0, 180) },
           data: {
             route: String(row.target_route || "chat"),
             message_id: row.message_id,
             outbox_id: row.id,
+            gesture_type: worldActionType ?? (musicShare ? "music" : null),
+            gesture_title: typeof metadata.world_action_title === "string"
+              ? metadata.world_action_title
+              : typeof musicShare?.title === "string" ? musicShare.title : null,
+            music_share: musicShare ? {
+              title: musicShare.title ?? null,
+              artist: musicShare.artist ?? null,
+              url: musicShare.url ?? null,
+            } : null,
           },
           idempotency_key: idempotencyKey,
         }),
