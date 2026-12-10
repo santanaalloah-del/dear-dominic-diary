@@ -15,13 +15,16 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain.indexOf('decision: "already_sent"')).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
-  test("commits message delivery before optional notification and memory steps", () => {
+  test("persists the push outbox before finalizing proactive message delivery", () => {
     expect(brain.indexOf('.from("messages")')).toBeLessThan(brain.indexOf("persistedMessageId = insertedMessage.id;"));
     const committedMessage = brain.indexOf("persistedMessageId = insertedMessage.id;");
-    const pushAfterCommit = brain.indexOf('.from("push_outbox")', committedMessage);
+    const pushOutbox = brain.indexOf("await ensureMessagePushOutbox(supabase, userId, insertedMessage.id, message", committedMessage);
+    const finalizeEvent = brain.indexOf("const { data: committed, error: deliveryError }", committedMessage);
     expect(committedMessage).toBeGreaterThan(-1);
-    expect(brain.indexOf('status: "sent"', committedMessage)).toBeLessThan(pushAfterCommit);
-    expect(brain.indexOf("message_id: insertedMessage.id,", committedMessage)).toBeLessThan(pushAfterCommit);
+    expect(pushOutbox).toBeGreaterThan(committedMessage);
+    expect(pushOutbox).toBeLessThan(finalizeEvent);
+    expect(brain.indexOf('status: "sent"', finalizeEvent)).toBeGreaterThan(finalizeEvent);
+    expect(brain.indexOf("message_id: insertedMessage.id,", finalizeEvent)).toBeGreaterThan(finalizeEvent);
   });
 
   test("requeues stale opportunities instead of discarding them", () => {
@@ -155,7 +158,7 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).toContain("ok: brainResponse.ok");
     expect(scheduler).toContain("const brainHandoffOk =");
     expect(scheduler).toContain("brainHandoffOk ? 200 : 503");
-    expect(push).toContain("older_pending_messages_included_in_dispatch");
+    expect(dispatcher).toContain("older_pending_messages_included_in_dispatch");
   });
 
 
