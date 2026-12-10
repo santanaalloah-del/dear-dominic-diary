@@ -105,6 +105,8 @@ import {
   addItemToMemory,
   addClothingToLook,
   addPhotoToGalleryAlbum,
+  addPhotosToLetter,
+  getLetterPhotoIds,
   createClothing,
   createDate,
   createGalleryAlbum,
