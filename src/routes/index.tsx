@@ -2849,6 +2849,25 @@ const [selectedPhotoId, setSelectedPhotoId] =
                   : "From our gallery"}
               </small>
             </div>
+            {selectionMode && selectedPhotoIds.length > 0 && (
+              <div className="gallery-viewer-bulk-actions">
+                <strong>{selectedPhotoIds.length} selected</strong>
+                <button type="button" onClick={() => setShowAlbumPicker((current) => !current)}>Add to album</button>
+                <button type="button" onClick={() => setConfirmDeletePhotos(true)}>Remove selected</button>
+                <button type="button" onClick={clearPhotoSelection}>Done</button>
+              </div>
+            )}
+            {showAlbumPicker && (
+              <div className="gallery-viewer-album-picker">
+                <select value={bulkAlbumId} onChange={(event) => setBulkAlbumId(event.target.value)}>
+                  <option value="">Choose existing album</option>
+                  {albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}
+                </select>
+                <button type="button" onClick={() => void addSelectedPhotosToAlbum()} disabled={!bulkAlbumId || bulkBusy}>Add selected</button>
+                <input value={bulkAlbumTitle} onChange={(event) => setBulkAlbumTitle(event.target.value)} placeholder="Or create a new album" />
+                <button type="button" onClick={() => void createAlbumFromSelectedPhotos()} disabled={!bulkAlbumTitle.trim() || bulkBusy}>Create album with selected</button>
+              </div>
+            )}
           </div>
         </div>
       )}
