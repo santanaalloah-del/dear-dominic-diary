@@ -281,7 +281,7 @@ export async function persistMusicShare(
     const { error: eventError } = await db.from("character_music_events").insert({
       user_id: userId,
       character_name: "Dominic",
-      event_type: "shared",
+      event_type: "shared_discovery",
       artist_name: track.artistName,
       track_name: track.trackName,
       album_name: track.albumName,
