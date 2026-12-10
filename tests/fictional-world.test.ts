@@ -44,6 +44,10 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(mapSource).toContain('role="button"');
     expect(mapSource).toContain("onKeyDown");
     expect(mapSource).toContain("onSelectDistrict(id)");
+    expect(mapSource).toContain("placePins");
+    expect(mapSource).toContain("onSelectPlace(place.id)");
+    expect(worldSource).toContain("choosePlaceFromMap");
+    expect(worldSource).toContain("selectedPlaceId={selectedPlaceId}");
     expect(worldSource).toContain("<WorldMapIllustration");
     expect(mapStyles).toContain(".world-map-district.is-active");
     expect(mapStyles).toContain(".world-map-district:focus-visible");
