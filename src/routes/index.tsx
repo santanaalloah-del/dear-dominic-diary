@@ -1732,6 +1732,30 @@ function GalleryScreen() {
   
 const [selectedPhotoId, setSelectedPhotoId] =
   useState<string | null>(null);
+
+  const [selectionMode, setSelectionMode] =
+    useState(false);
+
+  const [selectedPhotoIds, setSelectedPhotoIds] =
+    useState<string[]>([]);
+
+  const [showAlbumPicker, setShowAlbumPicker] =
+    useState(false);
+
+  const [bulkAlbumId, setBulkAlbumId] =
+    useState("");
+
+  const [bulkAlbumTitle, setBulkAlbumTitle] =
+    useState("");
+
+  const [bulkBusy, setBulkBusy] =
+    useState(false);
+
+  const [confirmDeletePhotos, setConfirmDeletePhotos] =
+    useState(false);
+
+  const [confirmDeleteAlbum, setConfirmDeleteAlbum] =
+    useState(false);
   
   const fileInputRef =
     useRef<HTMLInputElement>(null);
@@ -1911,19 +1935,134 @@ const [selectedPhotoId, setSelectedPhotoId] =
       ? favoritePhotos
       : photos;
 
+  const viewerPhotos =
+    galleryView === "albums" && selectedAlbum
+      ? photos.filter((photo) => albumPhotoIds.includes(photo.item.id))
+      : visiblePhotos;
+
   const selectedPhoto =
     photos.find((photo) => photo.item.id === selectedPhotoId) ?? null;
+
+  const navigatePhoto = (direction: "next" | "previous") => {
+    if (!selectedPhotoId || viewerPhotos.length < 2) return;
+    const currentIndex = viewerPhotos.findIndex((photo) => photo.item.id === selectedPhotoId);
+    if (currentIndex < 0) return;
+    const offset = direction === "next" ? 1 : -1;
+    const nextIndex = (currentIndex + offset + viewerPhotos.length) % viewerPhotos.length;
+    setSelectedPhotoId(viewerPhotos[nextIndex].item.id);
+  };
+
+  const togglePhotoSelection = (photoId: string) => {
+    setSelectionMode(true);
+    setSelectedPhotoIds((current) =>
+      current.includes(photoId)
+        ? current.filter((id) => id !== photoId)
+        : [...current, photoId]
+    );
+  };
+
+  const clearPhotoSelection = () => {
+    setSelectedPhotoIds([]);
+    setSelectionMode(false);
+    setShowAlbumPicker(false);
+    setBulkAlbumId("");
+    setBulkAlbumTitle("");
+  };
+
+  const addSelectedPhotosToAlbum = async () => {
+    if (!bulkAlbumId || selectedPhotoIds.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      await Promise.all(selectedPhotoIds.map((photoId) =>
+        addPhotoToGalleryAlbum({ userId: session.user.id, albumId: bulkAlbumId, photoId })
+      ));
+      if (selectedAlbum?.id === bulkAlbumId) {
+        setAlbumPhotoIds((current) => Array.from(new Set([...current, ...selectedPhotoIds])));
+      }
+      clearPhotoSelection();
+    } catch (albumError) {
+      console.error("Could not add selected photos to album:", albumError);
+      setError("The selected photos could not be added to that album. Try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const createAlbumFromSelectedPhotos = async () => {
+    if (!bulkAlbumTitle.trim() || selectedPhotoIds.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      const album = await createGalleryAlbum({ userId: session.user.id, title: bulkAlbumTitle });
+      setAlbums((current) => [album, ...current]);
+      await Promise.all(selectedPhotoIds.map((photoId) =>
+        addPhotoToGalleryAlbum({ userId: session.user.id, albumId: album.id, photoId })
+      ));
+      clearPhotoSelection();
+      setGalleryView("albums");
+      await openAlbum(album);
+    } catch (albumError) {
+      console.error("Could not create album from selected photos:", albumError);
+      setError("The album was created or updated only partially. Check your albums and try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const archiveSelectedPhotos = async () => {
+    if (selectedPhotoIds.length === 0 || bulkBusy) return;
+    const ids = [...selectedPhotoIds];
+    const selectedItems = photos.filter((photo) => ids.includes(photo.item.id));
+    setBulkBusy(true);
+    setError(null);
+    try {
+      await Promise.all(selectedItems.map((photo) =>
+        archiveGalleryPhoto({ userId: session.user.id, photo: photo.item })
+      ));
+      setPhotos((current) => current.filter((photo) => !ids.includes(photo.item.id)));
+      if (selectedPhotoId && ids.includes(selectedPhotoId)) setSelectedPhotoId(null);
+      clearPhotoSelection();
+      setConfirmDeletePhotos(false);
+    } catch (archiveError) {
+      console.error("Could not archive selected photos:", archiveError);
+      setError("Some photos could not be archived. Your originals remain safe; try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const archiveSelectedAlbum = async () => {
+    if (!selectedAlbum || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      await archiveGalleryAlbum({ userId: session.user.id, albumId: selectedAlbum.id });
+      setAlbums((current) => current.filter((album) => album.id !== selectedAlbum.id));
+      setSelectedAlbum(null);
+      setAlbumPhotoIds([]);
+      setEditingAlbumPhotos(false);
+      setConfirmDeleteAlbum(false);
+    } catch (albumError) {
+      console.error("Could not archive album:", albumError);
+      setError("The album could not be removed. The photos have not been deleted.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedPhotoId) return;
 
-    const closeOnEscape = (event: KeyboardEvent) => {
+    const handleViewerKeys = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSelectedPhotoId(null);
+      if (event.key === "ArrowRight") navigatePhoto("next");
+      if (event.key === "ArrowLeft") navigatePhoto("previous");
     };
 
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [selectedPhotoId]);
+    window.addEventListener("keydown", handleViewerKeys);
+    return () => window.removeEventListener("keydown", handleViewerKeys);
+  }, [selectedPhotoId, galleryView, selectedAlbum?.id, albumPhotoIds, photos]);
 
   const openGalleryUpload = (source: "device_upload" | "chatgpt") => {
     setPendingUploadSource(source);
