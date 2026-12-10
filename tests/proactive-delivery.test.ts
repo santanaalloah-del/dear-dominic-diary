@@ -177,6 +177,12 @@ describe("Dominic initiative decisions have no skip outcome", () => {
     expect(heartbeat).not.toContain('status: "skipped"');
   });
 
+  test("state check-ins are never scheduled less than eight minutes from now", () => {
+    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
+    expect(schedulerBody).toContain("Math.max(\n      now + 8 * 60_000");
+    expect(schedulerBody).toContain("Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)");
+  });
+
   test("state-check-in scheduling surfaces database read and insert failures", () => {
     const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
     expect(schedulerBody).toContain("if (pendingError) throw pendingError;");

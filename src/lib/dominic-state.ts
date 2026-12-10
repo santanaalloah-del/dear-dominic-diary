@@ -748,15 +748,13 @@ export async function scheduleDominicStateCheckIn(
   const nextChange = new Date(state.nextChangeAt).getTime();
   const delayMinutes =
     state.location === "out" ? 18 : 28;
+  const nextChangeOrFallback = Number.isFinite(nextChange)
+    ? nextChange
+    : now + 45 * 60_000;
   const scheduledAt = new Date(
-    Math.min(
-      Math.max(
-        now + delayMinutes * 60_000,
-        now + 8 * 60_000
-      ),
-      Number.isFinite(nextChange)
-        ? nextChange
-        : now + 45 * 60_000
+    Math.max(
+      now + 8 * 60_000,
+      Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)
     )
   ).toISOString();
 
