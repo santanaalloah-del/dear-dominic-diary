@@ -11,6 +11,7 @@ on:
       - feat/disable-photo-generation-20261209
       - feat/visual-world-map-pass-20261209
       - feat/diary-visual-identity-foundation-20261210
+      - feat/phase2-brain2-proactive-memory-recall-20261210
   pull_request:
     branches:
       - main
