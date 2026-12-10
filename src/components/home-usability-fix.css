@@ -1,0 +1,39 @@
+/* Home usability correction: dependable scrolling and a calmer first screen. */
+.phone-shell.app-shell .app-shell-content.screen-home {
+  display:block;width:100%;height:100%!important;min-height:0!important;max-height:100%!important;
+  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;touch-action:pan-y;
+  padding-bottom:calc(118px + env(safe-area-inset-bottom))!important;
+  scrollbar-width:thin;scrollbar-color:rgba(117,76,75,.28) transparent;
+}
+.phone-shell.app-shell .app-shell-content.screen-home::-webkit-scrollbar{width:3px}
+.phone-shell.app-shell .app-shell-content.screen-home::-webkit-scrollbar-thumb{border-radius:99px;background:rgba(117,76,75,.24)}
+.screen-home .home-experience-screen{display:flex;flex-direction:column;gap:0;min-height:100%;padding:0 0 20px;overflow:visible}
+.screen-home .home-experience-heading{padding:26px 22px 14px}
+.screen-home .home-heading-row{align-items:flex-end;gap:8px}
+.screen-home .home-heading-row h1{max-width:270px;font-size:clamp(2.25rem,9vw,3rem);line-height:.98}
+.screen-home .home-greeting{margin:0 0 8px;font-size:22px}
+.screen-home .home-time-stamp{flex:0 0 auto;margin-bottom:4px;font-size:10px}
+.screen-home .home-intro-copy{margin:10px 0 0;font-size:15px;line-height:1.35}
+.screen-home .home-apartment-scene{min-height:286px;height:286px;margin:8px 14px 22px;border-radius:18px}
+.screen-home .home-scene-caption{left:12px;right:12px;bottom:10px;padding:9px 11px}
+.screen-home .home-scene-caption p{font-size:1.05rem}
+.screen-home .home-scene-hotspots{left:10px;right:10px;bottom:82px;gap:6px}
+.screen-home .home-scene-hotspots button{min-height:34px;padding:0 8px;font-size:10px}
+.screen-home .home-section-heading{margin-inline:18px}
+.screen-home .home-object-grid{margin-inline:14px}
+.screen-home .home-object-link{min-width:0}
+.screen-home .home-object-link small{line-height:1.3}
+.screen-home .home-dominic-now,.screen-home .home-song-note{margin-inline:14px}
+.screen-home .home-world-snapshot{margin:0 14px 22px}
+.screen-home .home-world-snapshot .home-section-heading{margin-inline:2px}
+.screen-home .home-snapshot-grid>button{min-width:0}
+.screen-home .home-world-link{margin-inline:14px}
+.screen-home .home-quick-links{margin-inline:14px}
+@media(max-width:380px){
+ .screen-home .home-heading-row h1{font-size:2.2rem}
+ .screen-home .home-time-stamp{display:none}
+ .screen-home .home-apartment-scene{height:264px;min-height:264px}
+ .screen-home .home-scene-hotspots button{font-size:9px}
+}
+@media(min-width:700px){.screen-home .home-apartment-scene{height:300px;min-height:300px}}
