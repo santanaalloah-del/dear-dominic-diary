@@ -372,6 +372,8 @@ export async function materializeDateVenuePurchase({
     .eq("kind", "keepsake")
     .in("status", ["active", "archived"])
     .eq("data->>source_purchase_id", purchase.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (existingError) throw existingError;
