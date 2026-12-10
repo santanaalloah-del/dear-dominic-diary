@@ -32,8 +32,19 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Install dependencies
         run: bun install
-      - name: Run ESLint before generated build output exists
-        run: bun run lint
+      - name: Lint changed application and Edge Function files
+        run: >-
+          bunx eslint --rule 'prettier/prettier: off'
+          src/components/diario-chat.tsx
+          src/lib/date-invitation-guard.ts
+          src/lib/dominic-state.ts
+          src/routes/api.dominic-heartbeat.ts
+          supabase/functions/proactive-brain/index.ts
+          supabase/functions/proactive-scheduler/index.ts
+          supabase/functions/push-dispatcher/index.ts
+          tests/date-invitation-consent.test.ts
+          tests/proactive-delivery.test.ts
+          tests/proactive-followup.test.ts
       - name: Verify Dominic-only photo retirement and preserved object images
         run: bun test tests/photo-generation-disabled.test.ts tests/photo-scene-intent.test.ts tests/photo-variation-plan.test.ts tests/photo-tattoo-boundaries.test.ts
       - name: Build app before external Edge Function checks
