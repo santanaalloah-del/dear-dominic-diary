@@ -805,3 +805,85 @@
 .date-world-origin>span{flex-basis:100%;color:var(--text-soft);font-size:8px;font-weight:700;letter-spacing:.14em}
 .date-world-origin p{flex:1 1 140px;margin:0;color:var(--text);font:italic 15px/1.2 var(--type-display)}
 .date-world-origin button{padding:6px 9px;border:1px solid var(--border);background:var(--surface-raised);color:var(--interactive);font-size:9px}
+
+
+/* Dates: make the conversation the doorway, and the three shelves the shared history. */
+.date-planner-bridge {
+  display: grid;
+  gap: 14px;
+  margin: 18px 16px 20px;
+  padding: 18px;
+  border: 1px solid color-mix(in oklab, var(--wine) 24%, var(--border));
+  border-radius: 5px 18px 5px 18px;
+  background:
+    radial-gradient(circle at 92% 12%, rgb(183 108 121 / 13%), transparent 34%),
+    linear-gradient(145deg, #fff8ee, #f0dfd1);
+  box-shadow: 0 8px 22px rgb(61 35 30 / 8%);
+}
+.date-planner-bridge-copy { display: grid; gap: 6px; }
+.date-planner-bridge-copy > span {
+  color: #914b52;
+  font: 8px var(--font-body);
+  letter-spacing: .17em;
+}
+.date-planner-bridge-copy > strong {
+  color: #68151f;
+  font: 25px/1.05 var(--font-display);
+  font-weight: 500;
+}
+.date-planner-bridge-copy > p {
+  margin: 0;
+  color: #75534b;
+  font: 11px/1.55 var(--font-body);
+}
+.date-planner-bridge > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid #68151f;
+  border-radius: 999px;
+  background: #68151f;
+  color: #fff7ed;
+  font: 11px var(--font-body);
+  letter-spacing: .04em;
+}
+.date-flow-tabs {
+  margin: 16px 16px 18px !important;
+  padding: 5px !important;
+  border: 1px solid rgb(103 28 35 / 20%) !important;
+  background: linear-gradient(135deg, #f7ecdf, #eee0d3) !important;
+  box-shadow: inset 0 1px 2px rgb(71 40 33 / 5%);
+}
+.date-flow-tabs button {
+  min-height: 42px;
+  font-size: 9px !important;
+  letter-spacing: .11em !important;
+}
+.date-flow-tabs button.active {
+  background: linear-gradient(135deg, #762632, #5e1721) !important;
+  box-shadow: 0 3px 8px rgb(71 23 30 / 20%);
+}
+.date-flow-card {
+  border-radius: 5px 15px 5px 15px !important;
+  background: linear-gradient(145deg, #fff9f0, #f1e4d8) !important;
+  box-shadow: 0 8px 19px rgb(58 37 29 / 8%);
+}
+.date-flow-empty {
+  margin: 0 16px 22px;
+  border-radius: 5px 16px 5px 16px;
+  background: linear-gradient(145deg, #fff8ef, #f2e4d8);
+  color: #68423d;
+}
+.date-flow-empty > span {
+  display: block;
+  max-width: 260px;
+  margin: 0 auto;
+  font: 11px/1.6 var(--font-body);
+}
+@media (min-width: 520px) {
+  .date-planner-bridge { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .date-planner-bridge > button { min-width: 170px; }
+}
