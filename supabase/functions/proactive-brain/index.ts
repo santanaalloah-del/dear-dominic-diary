@@ -589,6 +589,22 @@ Deno.serve(async (req) => {
 
     const now = new Date();
 
+    // Edge Functions can be terminated between claiming an event and saving
+    // the result. Recover claims older than the execution window so they do
+    // not remain in "processing" forever. A persisted message is detected by
+    // the idempotency lookup below, so recovery cannot send it twice.
+    const staleClaimBefore = new Date(now.getTime() - 20 * 60_000).toISOString();
+    const { error: staleClaimRecoveryError } = await supabase
+      .from("proactive_events")
+      .update({
+        status: "pending",
+        processed_at: null,
+        decision_reason: "stale_processing_recovered",
+      })
+      .eq("status", "processing")
+      .lt("processed_at", staleClaimBefore);
+    if (staleClaimRecoveryError) throw staleClaimRecoveryError;
+
     /*
      * Find one due opportunity.
      *

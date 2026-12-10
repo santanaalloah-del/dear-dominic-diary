@@ -33,6 +33,15 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
+  test("recovers abandoned processing claims before selecting due opportunities", () => {
+    expect(brain).toContain("staleClaimBefore");
+    expect(brain).toContain('decision_reason: "stale_processing_recovered"');
+    expect(brain).toContain('.eq("status", "processing")');
+    expect(brain).toContain('.lt("processed_at", staleClaimBefore)');
+    expect(brain.indexOf("stale_processing_recovered")).toBeLessThan(brain.indexOf("Find one due opportunity"));
+    expect(brain.indexOf("stale_processing_recovered")).toBeLessThan(brain.indexOf("Atomic-ish claim"));
+  });
+
   test("recovers persisted messages without resending or rebilling", () => {
     expect(brain).toContain("if (persistedMessageId !== null)");
     expect(brain).toContain("recovered_after_message_persisted");
