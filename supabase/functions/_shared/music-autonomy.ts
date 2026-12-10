@@ -53,8 +53,9 @@ export function musicIntent(raw: unknown): MusicIntent | null {
   const artist = typeof value.artist === "string" ? value.artist.trim().slice(0, 160) : "";
   const track = typeof value.track === "string" ? value.track.trim().slice(0, 180) : "";
   const reason = typeof value.reason === "string" ? value.reason.trim().slice(0, 500) : "";
-  const shareReason = typeof value.share_reason === "string"
-    ? value.share_reason.trim().slice(0, 500)
+  const rawShareReason = value.share_reason ?? value.shareReason;
+  const shareReason = typeof rawShareReason === "string"
+    ? rawShareReason.trim().slice(0, 500)
     : "";
   if (!artist || !track || !reason || !shareReason) return null;
   const affinityValue = typeof value.affinity === "number" && Number.isFinite(value.affinity)
