@@ -130,8 +130,10 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).not.toContain("return 3;");
   });
 
-  test("historically skipped opportunities do not consume future schedule slots", () => {
-    expect(scheduler.match(/\.not\("status", "in", '\("cancelled","skipped"\)'\)/g)?.length).toBe(2);
+  test("skipped generic opportunities still occupy the daily slot", () => {
+    expect(scheduler.match(/\.neq\("status", "cancelled"\)/g)?.length).toBe(2);
+    expect(scheduler).not.toContain('("cancelled","skipped")');
+    expect(scheduler).toContain('decision_reason: "generic_opportunity_expired"');
   });
 
   test("merges legacy date-range opportunities even when new-format slots exist", () => {
