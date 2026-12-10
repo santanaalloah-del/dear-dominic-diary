@@ -21,7 +21,7 @@ type ProactiveWorldAction =
   | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null };
 
 type ProactiveDecision = {
-  decision: "send" | "skip" | "reschedule";
+  decision: "send" | "reschedule";
   reason: string;
   message: string | null;
   reschedule_minutes: number | null;
@@ -73,28 +73,6 @@ function getBrazilDateTime(date = new Date()) {
     second: "2-digit",
     hour12: true,
   }).format(date);
-}
-
-function genericInitiativeFallback(eventId: string, language: "pt" | "en" = "en") {
-  const messages = language === "pt" ? [
-    "Ei, amor. Tava com vontade de falar com você. Como você tá?",
-    "Vim roubar um pouquinho da sua atenção. Me conta do seu dia.",
-    "Você passou pela minha cabeça e eu resolvi aparecer. O que tá fazendo?",
-    "Oi, minha garota. Tô com saudade de conversar com você.",
-    "Uma interrupção do seu namorado: vem me contar como você tá.",
-  ] : [
-    "Hey, I felt like talking to you for a minute. How's your day going?",
-    "Okay, tiny interruption from your boyfriend: how are you doing?",
-    "Hey you. I had a little thought and wanted to come say hi.",
-    "Random little check-in because I wanted some of your attention. How are you?",
-    "I felt like hearing from you, so here I am. What's going on with you?",
-  ];
-  let hash = 2166136261;
-  for (let index = 0; index < eventId.length; index++) {
-    hash ^= eventId.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return messages[(hash >>> 0) % messages.length];
 }
 
 function clampRescheduleMinutes(value: unknown) {
@@ -249,7 +227,7 @@ async function callGemini(
     throw new Error(`OpenRouter returned invalid proactive JSON: ${raw}`);
   }
 
-  if (!["send", "skip", "reschedule"].includes(parsed.decision)) {
+  if (!["send", "reschedule"].includes(parsed.decision)) {
     throw new Error("Provider returned an invalid proactive decision.");
   }
   if (parsed.decision === "send" && !parsed.message?.trim()) {
@@ -290,10 +268,6 @@ async function callGemini(
   }
   if (parsed.decision !== "send") parsed.world_action = null;
 
-  if (parsed.decision === "skip") {
-    parsed.message = null;
-    parsed.reschedule_minutes = null;
-  }
   if (parsed.decision === "reschedule") {
     parsed.message = null;
     parsed.reschedule_minutes = clampRescheduleMinutes(parsed.reschedule_minutes);
@@ -465,11 +439,12 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   const message = typeof context.message === "string" ? context.message.trim() : "";
   if (!message || message.length > 220 || !Number.isSafeInteger(conversationId)) {
     const { error } = await supabase.from("proactive_events").update({
-      status: "skipped", processed_at: new Date().toISOString(),
-      decision_reason: "invalid_prepared_chat_followup",
+      status: "pending", scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
+      processed_at: null,
+      decision_reason: "invalid_prepared_chat_followup_retry",
     }).eq("id", event.id).eq("status", "processing");
     if (error) throw error;
-    return { processed: true, decision: "skip", cost_usd: 0 };
+    return { processed: false, decision: "retry", cost_usd: 0 };
   }
 
   const { data: conversation, error: conversationError } = await supabase.from("conversations")
@@ -617,8 +592,7 @@ Deno.serve(async (req) => {
     if (onlyPreparedFollowups) {
       dueQuery = dueQuery.eq("event_type", "chat_followup");
     } else if (onlyScheduledInitiatives) {
-      // Scheduled generic contact and catalog-verified Dominic music shares
-      // are both deterministic no-AI delivery paths.
+      // Generic contact and verified music shares are written by Brain2.
       dueQuery = dueQuery.or(
         'and(event_type.eq.conversation_opportunity,context->>generated_by.eq.proactive-scheduler),and(event_type.eq.life_consequence,context->>source.eq.dominic_music_autonomy)',
       );
@@ -645,32 +619,30 @@ Deno.serve(async (req) => {
       });
     }
 
-    // A scheduled initiative is an opportunity in a particular moment, not
-    // a message to deliver days later. Expire overdue events before claiming
-    // them or spending any model budget.
+    // A delayed opportunity is not discarded. Put it back into the queue
+    // so Brain2 can still write it when the next valid moment arrives.
     const scheduledAt = Date.parse(event.scheduled_for);
     const opportunityAgeMs = now.getTime() - scheduledAt;
     const MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000;
-    if (
-      !Number.isFinite(scheduledAt) ||
-      opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS
-    ) {
-      const { error: expiryError } = await supabase
+    if (!Number.isFinite(scheduledAt) || opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS) {
+      const retryAt = new Date(now.getTime() + 30 * 60_000);
+      const { error: retryError } = await supabase
         .from("proactive_events")
         .update({
-          status: "skipped",
-          processed_at: now.toISOString(),
-          decision_reason: "opportunity_expired_before_processing",
+          status: "pending",
+          scheduled_for: retryAt.toISOString(),
+          processed_at: null,
+          decision_reason: "opportunity_requeued_after_delay",
         })
         .eq("id", event.id)
         .eq("status", "pending");
-      if (expiryError) throw expiryError;
-
+      if (retryError) throw retryError;
       return jsonResponse({
         ok: true,
         processed: true,
-        decision: "expired",
-        reason: "The scheduled moment has passed; no message or model call was made.",
+        decision: "reschedule",
+        reason: "opportunity_requeued_after_delay",
+        scheduled_for: retryAt.toISOString(),
         event_id: event.id,
       });
     }
@@ -722,60 +694,6 @@ Deno.serve(async (req) => {
         return jsonResponse({ ok: true, event_id: event.id, ...result });
       }
 
-      // A scheduled initiative is already Dominic choosing to reach out.
-      // Deliver a varied opener directly; never ask another model whether to send.
-      if (event.context?.generated_by === "proactive-scheduler") {
-        const { data: conversation, error: conversationError } = await supabase
-          .from("conversations").select("id").eq("user_id", userId)
-          .eq("title", "Dominic").maybeSingle();
-        if (conversationError) throw conversationError;
-        if (!conversation) throw new Error("Dominic conversation not found.");
-        const directEvent = {
-          ...event,
-          context: {
-            ...event.context,
-            conversation_id: conversation.id,
-            message: genericInitiativeFallback(String(event.id)),
-            reason: "Dominic chose to reach out on his own.",
-          },
-        };
-        const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
-        return jsonResponse({ ok: true, event_id: event.id, ...result });
-      }
-
-      if (event.context?.source === "dominic_music_autonomy") {
-        const music = event.context?.music && typeof event.context.music === "object"
-          ? event.context.music
-          : {};
-        const title = typeof music.title === "string" ? music.title.trim() : "";
-        const artist = typeof music.artist === "string" ? music.artist.trim() : "";
-        const url = typeof music.url === "string" && /^https:\/\/open\.spotify\.com\/(track|search)\//.test(music.url)
-          ? music.url
-          : "";
-        if (!title || !artist || !url) {
-          throw new Error("Dominic's music share is missing its verified track details.");
-        }
-        const { data: conversation, error: conversationError } = await supabase
-          .from("conversations").select("id").eq("user_id", userId)
-          .eq("title", "Dominic").maybeSingle();
-        if (conversationError) throw conversationError;
-        if (!conversation) throw new Error("Dominic conversation not found.");
-        const directEvent = {
-          ...event,
-          context: {
-            ...event.context,
-            conversation_id: conversation.id,
-            message: "I wanted to send you this one: " + title + " by " + artist + ". Tell me what you think.\n\n" + url,
-            reason: typeof event.context.reason === "string"
-              ? event.context.reason
-              : "Dominic chose to share a song.",
-          },
-        };
-        const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
-        return jsonResponse({ ok: true, event_id: event.id, ...result });
-      }
-
-      if (!geminiApiKey) throw new Error("OPENROUTER_API_KEY is missing for this event-driven action.");
       // Find an earlier committed message before any new paid model call.
       const { data: priorMessages, error: priorError } = await supabase
         .from("messages").select("id,attachment_context").eq("user_id", userId)
@@ -1122,7 +1040,7 @@ ${staticPrompt}
 PROACTIVE MODE
 
 You are not a second version of Dominic.
-You are Dominic's existing Brain2 character model deciding whether he naturally initiates contact.
+You are Dominic's existing Brain2 character model, writing how he naturally initiates contact for this qualified opportunity.
 
 The same character, canon, knowledge boundaries, relationship continuity, communication style, agency rules, and anti-ChatGPT rules still apply.
 
@@ -1132,9 +1050,11 @@ Your job is NOT to maximize engagement.
 Your job is NOT to make Alloah feel constantly attended to.
 Your job is NOT to prove affection.
 
-Silence is a valid outcome, but perpetual silence despite grounded open conversations and opportunities is not natural either.
+This opportunity has already passed the scheduling and timing preflight. Do not discard it.
+Write a natural, grounded initiative in Dominic's own voice. If the immediate timing is unsuitable,
+reschedule it rather than abandoning it.
 
-A proactive message should happen only when Dominic has a plausible reason to initiate something himself.
+A proactive message should have a plausible human reason and sound like Dominic himself.
 You may naturally continue an unresolved thread from a recent real conversation,
 ask a specific question about something you actually discussed, or share an original
 thought about your existing interests. You do NOT need a dramatic milestone.
@@ -1145,13 +1065,13 @@ its concrete motive rather than treating a valid initiative as routine maintenan
 
 DATE INVITATION OPPORTUNITIES
 If opportunity_context.source is dominic_date_idea, Dominic has already saved an unconfirmed Date IDEA,
-not an agreed Date. He may naturally invite Alloah to that specific idea, or skip/reschedule.
+not an agreed Date. He may naturally invite Alloah to that specific idea, or reschedule if the timing is unsuitable.
 He must not claim she accepted, that anything was booked, that they attended, or that a date/time was agreed.
 Use the existing title and motive for inspiration. No quotas and no pressure.
 
 MUSIC OPPORTUNITIES
 When opportunity_context.source is dominic_music_autonomy, the track was catalog-verified and selected from your own musical identity.
-Saving and sharing are separate. You can still skip or reschedule. If sending, talk naturally about that exact track with your own opinion or reason; do not invent lyrics, past shared listening or her approval.
+Saving and sharing are separate. When this verified track is the opportunity, write a natural share with your own opinion or reason; if the moment is unsuitable, reschedule. Do not invent lyrics, past shared listening or her approval.
 Use the provided title/artist and URL; do not substitute a different song. Do not mention catalogs, databases, prompts or technical metadata.
 
 IMPORTANT CONTINUITY RULES
@@ -1181,7 +1101,7 @@ IMPORTANT CONTINUITY RULES
 - Dominic may occasionally choose a concrete physical gift or keepsake for a personal, grounded reason. These gestures are rare, not required on every proactive message, and never a retroactive fact.
 - Include a world_action only when the message itself says Dominic actually wrote, handed over, or left the item. A thought, intention, offer, or future promise is not a completed action.
 - If an artifact is chosen, the message should naturally say what he did and where she can find or receive it. Never invent a delivery location.
-- Dominic may also decide not to talk when there is genuinely nothing natural to say.
+- Do not discard a qualified initiative. If timing is unsuitable, reschedule it; otherwise write a natural, grounded message in Dominic's voice.
 
 REAL CLOCK
 
@@ -1201,7 +1121,7 @@ DECISION
 Choose exactly one:
 
 send
-Use only if Dominic genuinely has something natural to initiate now.
+Write a natural, grounded initiative in Dominic's voice. A qualified opportunity must become a real authored initiative, not a template.
 
 SCHEDULED GENERIC OPPORTUNITY OVERRIDE
 
@@ -1212,9 +1132,6 @@ a small, ordinary impulse to reach out. Your job in this case is to WRITE the me
 whether the opportunity should exist. Choose send with a brief, natural, non-repetitive message.
 Do not choose skip or reschedule for this prequalified generic opportunity. Do not invent a specific
 event or activity; a simple affectionate, playful or conversational opener is enough.
-
-skip
-Use when silence is more believable.
 
 reschedule
 Use when the opportunity itself makes sense but the timing does not.
@@ -1232,11 +1149,6 @@ IF SEND
 - Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
 - Never include both a letter and a gift in one proactive message. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
 - Prefer world_action null unless the gesture is genuinely personal and grounded in current context.
-
-IF SKIP
-
-- message = null
-- reschedule_minutes = null
 
 IF RESCHEDULE
 
@@ -1331,35 +1243,10 @@ Do not invent studio sessions, rehearsals, friends, work shifts, or completed ac
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // Keep a daily conversation cadence, but do not pace or cap model
-      // spending by month. Reservations remain for accurate usage accounting.
-      const brazilDateFormatter = new Intl.DateTimeFormat("en-CA", {
-        timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
-      });
-      const brazilDateKey = brazilDateFormatter.format(now);
-      const brazilDateParts = new Intl.DateTimeFormat("en-US",{
-        timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"
-      }).formatToParts(now);
-      const part=(type:string)=>brazilDateParts.find(item=>item.type===type)?.value||"";
-      const budgetMonth=part("year")+"-"+part("month")+"-01";
-      const {data:proactiveRows,error:proactiveError}=await supabase.from("ai_budget_reservations")
-        .select("created_at").eq("month_start",budgetMonth)
-        .eq("source","proactive-brain").neq("status","released");
-      if(proactiveError)throw proactiveError;
-      // This is a product cadence safeguard, not a provider-spend limit.
-      // The scheduler creates at most three generic opportunities per day.
-      const proactivePaidToday = (proactiveRows??[]).filter((row:any) =>
-        row.created_at && brazilDateFormatter.format(new Date(row.created_at)) === brazilDateKey
-      ).length;
-      if (genericOpportunity && proactivePaidToday >= 3) {
-        await supabase.from("proactive_events").update({
-          status: "skipped",processed_at:new Date().toISOString(),
-          decision_reason:"daily_proactive_ai_limit_reached"
-        }).eq("id",event.id).eq("status","processing");
-        return jsonResponse({ok:true,processed:true,decision:"skip",cost_usd:0});
-      }
-
-      const { data: budgetReservation, error: budgetError } =
+      // The scheduler already bounds generic opportunity frequency. Each
+      // eligible event gets one Brain2-authored completion; reservations are
+      // retained for accurate usage accounting, not used as a skip quota.
+      const { data: budgetReservation, error: budgetError } =      const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
           p_source: "proactive-brain",
           p_estimated_usd: 0.03,
@@ -1386,63 +1273,6 @@ Decide whether Dominic naturally initiates contact now.
         await supabase.rpc(callError instanceof GeminiHttpError?"release_ai_budget":"settle_ai_budget",
           {p_id:budgetReservation});
         throw callError;
-      }
-
-      // A generic opportunity reaches this point only after deterministic
-      // preflight confirms a valid Dominic conversation, a quiet chat and
-      // enough spacing from the previous proactive message. Do not spend on
-      // a model "skip": turn that already-paid generation into one short,
-      // harmless initiative instead. Event-driven opportunities retain skip.
-      if (genericOpportunity && decision.decision !== "send") {
-        decision = {
-          ...decision,
-          decision: "send",
-          reason: "prequalified_generic_initiative",
-          message: genericInitiativeFallback(String(event.id)),
-          reschedule_minutes: null,
-          world_action: null,
-        };
-      }
-
-      /*
-       * SKIP
-       */
-      if (
-        decision.decision ===
-        "skip"
-      ) {
-        const {
-          error,
-        } = await supabase
-          .from("proactive_events")
-          .update({
-            status: "skipped",
-            decision_reason:
-              decision.reason,
-            processed_at:
-              new Date()
-                .toISOString(),
-          })
-          .eq(
-            "id",
-            event.id,
-          )
-          .eq(
-            "status",
-            "processing",
-          );
-
-        if (error) {
-          throw error;
-        }
-
-        return jsonResponse({
-          ok: true,
-          processed: true,
-          event_id:
-            event.id,
-          decision: "skip",
-        });
       }
 
       /*

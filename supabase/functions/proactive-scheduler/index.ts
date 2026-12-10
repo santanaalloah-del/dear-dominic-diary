@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // Schedule natural contact; the dispatcher sends directly without a paid send/skip decision.
+const PROACTIVE_ENABLED = true; // Schedule genuine opportunities for Brain2 to write in Dominic's voice.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -215,18 +215,15 @@ function createOpportunityTime(
 }
 
 /*
- * Pick a varied daily target once per universe/day. The seeded draw makes
- * repeated scheduler runs idempotent: a quiet day stays quiet instead of
- * rerolling zero into opportunities on the next cron tick.
+ * Pick a varied daily target once per universe/day. The seeded draw keeps
+ * scheduler retries idempotent while guaranteeing at least one opportunity.
  *
- * Weighted distribution: 0 (12%), 1 (23%), 2 (35%), 3 (30%).
- * The brain has a matching hard ceiling of three paid generic initiatives/day.
+ * Weighted distribution: 1 (26%), 2 (40%), 3 (34%).
  */
 function chooseOpportunityCount(seed: string) {
   const draw = createSeededRandom(`${seed}:daily-count`)();
-  if (draw < 0.12) return 0;
-  if (draw < 0.35) return 1;
-  if (draw < 0.70) return 2;
+  if (draw < 0.26) return 1;
+  if (draw < 0.66) return 2;
   return 3;
 }
 

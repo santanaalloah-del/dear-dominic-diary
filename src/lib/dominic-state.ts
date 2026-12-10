@@ -878,7 +878,7 @@ export function decideDominicInteraction({
 }
 
 export type DominicProactiveDecision = {
-  decision: "send" | "skip" | "reschedule";
+  decision: "send" | "reschedule";
   reason: string;
   rescheduleFor: string | null;
 };
@@ -941,11 +941,19 @@ export function decideDominicStateCheckIn(input: {
   const sinceDominicMinutes = lastDominicAt > 0 ? (now.getTime() - lastDominicAt) / 60000 : Number.POSITIVE_INFINITY;
 
   if (sinceUserMinutes < 20) {
-    return { decision: "skip", reason: "The conversation is already active; a separate proactive check-in would be redundant.", rescheduleFor: null };
+    return {
+      decision: "reschedule",
+      reason: "The conversation is active; reconsider this initiative after the current exchange has had room to breathe.",
+      rescheduleFor: new Date(lastUserAt + 20 * 60_000).toISOString(),
+    };
   }
 
   if (sinceDominicMinutes < 75 && sinceUserMinutes > 20) {
-    return { decision: "skip", reason: "Dominic already initiated recently; silence is more natural than stacking another check-in.", rescheduleFor: null };
+    return {
+      decision: "reschedule",
+      reason: "Dominic initiated recently; give that interaction room before another initiative.",
+      rescheduleFor: new Date(lastDominicAt + 75 * 60_000).toISOString(),
+    };
   }
 
   const sociallyOpen = ["relaxing","walking","at_a_cafe","listening_to_music","playing_guitar","scrolling","with_friends","at_the_studio","traveling"].includes(input.state.activity);
@@ -987,7 +995,11 @@ export function decideDominicStateCheckIn(input: {
     };
   }
 
-  return { decision: "skip", reason: "Nothing in the current state strongly justifies initiating right now; silence is a valid human choice.", rescheduleFor: null };
+  return {
+    decision: "send",
+    reason: "Dominic is available; let Brain2 compose a natural initiative from the broader relationship context.",
+    rescheduleFor: null,
+  };
 }
 
 export async function processDominicStateCheckIns(userId: string) {
@@ -1048,7 +1060,7 @@ export async function processDominicStateCheckIns(userId: string) {
     }
 
     await supabase.from("proactive_events").update({
-      status: decision.decision === "send" ? "ready" : "skipped",
+      status: "ready",
       processed_at: now.toISOString(),
       decision_reason: decision.reason,
       context: {
