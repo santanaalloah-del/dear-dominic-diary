@@ -2672,6 +2672,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
               </div>
             </header>
 
+            {selectionTools()}
             <div className="gallery-photo-grid">
               {visiblePhotos.map(
                 (photo) => (
