@@ -27,7 +27,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 | 5. Letters, notes and gifts | **Concluído e testado (automação)** | Existing Chat letter/gift actions and pending-gift save flow preserved. Letters support stationery formats, delivery context, Gallery photo inserts, a calm drawer without sender filters, and an unfolding paper view. Build and full regression suite pass; live notification delivery remains Phase 9. |
 | 6. Dates | **Concluído e testado (automação)** | Mutual invitations, Date Mode, persisted live notes/scenes, post-Date memory, connected items, venue catalog actions, purchase artwork and Keepsakes materialization are implemented. Existing purchase records are restored rather than duplicated; invitation acceptance updates the same Date row only after mutual details. Full build and regression suite pass. |
 | 7. Module integration | **Concluído e testado** | Shared connected-diary relations cover Gallery, Letters, Music, Dates, Places, Keepsakes, Wardrobe, Diary, Memories, Chat, Home and Calendar. Dates link photos/songs/places/keepsakes/looks/letters; shared music links the Chat card to its song record; purchase IDs restore Keepsakes instead of duplicating. Full regression suite and cross-module integration tests pass. |
-| 8. Design and animation | **Planejado — partial visual work exists** | Finish the cozy illustrated romantic-vintage visual system, responsive layouts, symmetry, transitions and interaction polish. |
+| 8. Design and animation | **Em desenvolvimento** | Shared romantic-vintage visual system and responsive Home/City/Dates/Letters styles already exist. Completing Gallery camera-roll interactions: larger photo-first grid, swipe viewer, multi-select, album actions, safe confirmed archive and reduced-motion-aware interactions. Final visual/device review remains for Phase 10. |
 | 9. Notifications | **Planejado — infrastructure exists** | Validate OneSignal registration and delivery end-to-end; dedupe, deep links, quiet hours/preferences, retries, and special letter/gift cards. |
 | 10. Final tests and optimization | **Planejado** | Full regression, performance, accessibility, security, cost/free-limit validation, data integrity and one coordinated production release. |
 
@@ -118,3 +118,12 @@ Do not merge or deploy production until Phase 10 is complete, the hosted Edge Fu
 
 
 - Phase 7 CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48672071641 — 288 tests across 46 files, 0 failures; build, lint, Edge Function type checks and full suite passed.
+
+
+### Phase 8 — implementation candidate
+
+- Gallery selection works from the grid, album view and photo viewer. Selected IDs persist while the viewer swipes between neighboring photos.
+- Viewer supports horizontal pointer swipes at 1× zoom and keeps the existing pinch/drag zoom behavior; keyboard arrow navigation and previous/next controls are also available.
+- Selected photos can be added to an existing album or used to create a new album without leaving the viewer. Partial album creation can be retried without creating another album.
+- Photo removal is confirmed and archives the Gallery record without deleting its Storage object or cross-module links. Album deletion is confirmed and removes only album organization links; original photos remain in Gallery.
+- Added `tests/gallery-camera-roll.test.ts`; CI and full suite validation are pending.
