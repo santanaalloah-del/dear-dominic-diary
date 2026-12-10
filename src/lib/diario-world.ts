@@ -1324,26 +1324,47 @@ type CreateKeepsakeInput = {
 };
 
 export async function getKeepsakes(
-  userId: string
+  userId: string,
+  includeArchived = false
 ): Promise<DiarioItem[]> {
-  const {
-    data,
-    error,
-  } = await diarioSupabase
+  let query = diarioSupabase
     .from("diario_items")
     .select("*")
     .eq("user_id", userId)
-    .eq("kind", "keepsake")
-    .eq("status", "active")
-    .order("created_at", {
-      ascending: false,
-    });
+    .eq("kind", "keepsake");
 
-  if (error) {
-    throw error;
-  }
+  query = includeArchived
+    ? query.in("status", ["active", "archived"])
+    : query.eq("status", "active");
 
+  const { data, error } = await query.order("created_at", {
+    ascending: false,
+  });
+
+  if (error) throw error;
   return (data ?? []) as DiarioItem[];
+}
+
+export async function setKeepsakeArchived({
+  userId,
+  keepsake,
+  archived,
+}: {
+  userId: string;
+  keepsake: DiarioItem;
+  archived: boolean;
+}): Promise<DiarioItem> {
+  const { data, error } = await diarioSupabase
+    .from("diario_items")
+    .update({ status: archived ? "archived" : "active" })
+    .eq("user_id", userId)
+    .eq("id", keepsake.id)
+    .eq("kind", "keepsake")
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as DiarioItem;
 }
 
 export async function createKeepsake({
