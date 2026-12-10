@@ -754,7 +754,7 @@ Deno.serve(async (req) => {
 
       // Find an earlier committed message before any new paid model call.
       const { data: priorMessages, error: priorError } = await supabase
-        .from("messages").select("id,attachment_context").eq("user_id", userId)
+        .from("messages").select("id,attachment_context,content").eq("user_id", userId)
         .contains("attachment_context", {
           source: "proactive-brain",
           proactive_event_id: event.id,
@@ -766,7 +766,7 @@ Deno.serve(async (req) => {
         const recoveredAction = priorMessages[0].attachment_context?.world_action as ProactiveWorldAction | null;
         if (recoveredAction) {
           try {
-            await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction);
+            await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction, priorMessages[0].content);
           } catch (artifactError) {
             console.error("Proactive artifact recovery failed; retrying without another model call:", artifactError);
             const retryAt = new Date(Date.now() + 5 * 60_000);
