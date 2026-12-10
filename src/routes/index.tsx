@@ -1996,15 +1996,23 @@ const [selectedPhotoId, setSelectedPhotoId] =
     try {
       const album = await createGalleryAlbum({ userId: session.user.id, title: bulkAlbumTitle });
       setAlbums((current) => [album, ...current]);
-      await Promise.all(selectedPhotoIds.map((photoId) =>
-        addPhotoToGalleryAlbum({ userId: session.user.id, albumId: album.id, photoId })
-      ));
+      setBulkAlbumId(album.id);
+      try {
+        await Promise.all(selectedPhotoIds.map((photoId) =>
+          addPhotoToGalleryAlbum({ userId: session.user.id, albumId: album.id, photoId })
+        ));
+      } catch (attachmentError) {
+        console.error("Album created, but some photos were not attached:", attachmentError);
+        setError("The album was created. Select it under existing albums and retry adding the selected photos.");
+        setGalleryView("albums");
+        return;
+      }
       clearPhotoSelection();
       setGalleryView("albums");
       await openAlbum(album);
     } catch (albumError) {
       console.error("Could not create album from selected photos:", albumError);
-      setError("The album was created or updated only partially. Check your albums and try again.");
+      setError("The album could not be created. Your selected photos remain in Gallery.");
     } finally {
       setBulkBusy(false);
     }
