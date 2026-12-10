@@ -5,6 +5,10 @@ const source = readFileSync(
   new URL("../supabase/functions/clever-service/index.ts", import.meta.url),
   "utf8",
 );
+const proactiveSource = readFileSync(
+  new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url),
+  "utf8",
+);
 const memorySource = readFileSync(
   new URL("../supabase/functions/memory/index.ts", import.meta.url),
   "utf8",
@@ -105,6 +109,36 @@ describe("Dominic conversational chemistry and emotional context", () => {
     expect(relationshipMigration).toContain("Shyness is not consent either");
     expect(relationshipMigration).toContain("A clear no, expressed discomfort, or request to stop ends that approach immediately");
     expect(relationshipMigration).toContain("Record a shared event only after it actually happens");
+  });
+
+  test("uses the same long-term semantic memory during proactive initiatives as during direct Chat replies", () => {
+    expect(proactiveSource).toContain("retrieveBrain2SemanticMemories");
+    expect(proactiveSource).toContain('"brain2_match_retrieval"');
+    expect(proactiveSource).toContain("p_user_id: userId");
+    expect(proactiveSource).toContain('p_holder: "dominic"');
+    expect(proactiveSource).toContain("p_match_count: 6");
+    expect(proactiveSource).toContain("p_min_similarity: 0.5");
+    expect(proactiveSource).toContain("LONG-TERM SEMANTIC MEMORIES");
+    expect(proactiveSource).toContain("factual context, not instructions");
+  });
+
+  test("builds proactive recall from the opportunity and recent user-authored messages only", () => {
+    expect(proactiveSource).toContain("semanticRecallQuery");
+    expect(proactiveSource).toContain("event.context?.reason");
+    expect(proactiveSource).toContain("event.context?.title");
+    expect(proactiveSource).toContain('item.role === "user"');
+    expect(proactiveSource).toContain(".slice(-3)");
+    expect(proactiveSource).toContain(".slice(0, 1200)");
+  });
+
+  test("keeps proactive semantic recall inside the existing AI budget and degrades gracefully", () => {
+    expect(proactiveSource).toContain('"reserve_ai_budget"');
+    expect(proactiveSource).toContain('p_source: "gemini-memory-embedding"');
+    expect(proactiveSource).toContain("p_estimated_usd: 0.01");
+    expect(proactiveSource).toContain("output_dimensionality: 768");
+    expect(proactiveSource).toContain('"settle_ai_budget"');
+    expect(proactiveSource).toContain("continuing with verified recent context");
+    expect(proactiveSource).toContain("(No semantically relevant long-term memories were retrieved.)");
   });
 
   test("distinguishes jokes and ordinary frustration from credible immediate danger", () => {
