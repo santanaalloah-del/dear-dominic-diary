@@ -5818,6 +5818,70 @@ function PlacesScreen() {
   );
 }
 
+function KeepsakeIllustration({ kind }: { kind: string }) {
+  const type = kind.toLowerCase();
+  return (
+    <svg className="keepsake-illustration" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+      <ellipse cx="48" cy="82" rx="25" ry="5" fill="currentColor" opacity=".12" />
+      {type === "flower" ? (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M48 49 C46 60 51 69 47 79" fill="none" />
+          <path d="M48 66 C35 55 29 65 43 72 M48 57 C61 47 69 57 53 65" fill="#9baf82" />
+          <g fill="#c87986">
+            <ellipse cx="48" cy="32" rx="8" ry="15" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(72 48 32)" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(144 48 32)" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(216 48 32)" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(288 48 32)" />
+          </g>
+          <circle cx="48" cy="32" r="5" fill="#e9c77c" />
+        </g>
+      ) : type === "ticket" || type === "receipt" ? (
+        <g stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M22 27 Q28 27 28 21 H68 Q68 27 74 27 V68 Q68 68 68 74 H28 Q28 68 22 68 Z" fill="#f7e8bd" />
+          <path d="M36 38 H61 M36 47 H56 M36 56 H51" fill="none" strokeDasharray="2 3" />
+          <path d="M31 21 V74" fill="none" strokeDasharray="2 4" opacity=".45" />
+        </g>
+      ) : type === "drink" ? (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M33 31 H65 L61 72 Q60 77 55 77 H43 Q38 77 37 72 Z" fill="#f1d6c1" />
+          <path d="M54 30 L64 14 M37 45 H63 M41 83 H59" fill="none" strokeLinecap="round" />
+          <path d="M37 45 H63" fill="none" stroke="#b66e75" strokeWidth="5" opacity=".7" />
+        </g>
+      ) : type === "dessert" || type === "food" || type === "snack" ? (
+        <g stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M21 67 Q48 82 75 67 L70 75 Q48 87 26 75 Z" fill="#ead5c1" />
+          <path d="M31 60 L36 37 Q48 28 60 37 L65 60 Z" fill="#e8b6ad" />
+          <path d="M34 48 Q48 55 62 48" fill="none" />
+          <path d="M47 34 C42 26 51 22 55 29" fill="none" stroke="#9baf82" />
+          <circle cx="48" cy="36" r="3" fill="#b74f5c" />
+        </g>
+      ) : type === "gift" || type === "souvenir" || type === "purchase" ? (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M25 42 H71 V75 H25 Z" fill="#d8a2a0" />
+          <path d="M21 34 H75 V45 H21 Z" fill="#f0d7c4" />
+          <path d="M48 34 V75" fill="none" stroke="#8d4550" strokeWidth="4" />
+          <path d="M48 34 C28 31 30 17 41 21 C47 23 48 34 48 34 Z M48 34 C68 31 66 17 55 21 C49 23 48 34 48 34 Z" fill="#b96c79" />
+        </g>
+      ) : type === "photo" ? (
+        <g stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M26 17 H70 V78 H26 Z" fill="#fff9ef" />
+          <path d="M32 24 H64 V58 H32 Z" fill="#d7b7a7" />
+          <circle cx="55" cy="35" r="6" fill="#e8c77c" stroke="none" />
+          <path d="M32 57 L43 44 L51 52 L57 47 L64 56" fill="#91a27e" stroke="none" />
+          <path d="M39 68 H57" fill="none" strokeDasharray="2 3" />
+        </g>
+      ) : (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M29 35 L48 24 L67 35 V70 L48 81 L29 70 Z" fill="#e7d0bc" />
+          <path d="M29 35 L48 46 L67 35 M48 46 V81" fill="none" />
+          <path d="M39 29 Q48 15 57 29 M39 55 Q48 47 57 55" fill="none" stroke="#b96c79" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 function KeepsakesScreen() {
   const { session } = usePrivateDiario();
 
@@ -6104,145 +6168,8 @@ function KeepsakesScreen() {
     };
   }, [keepsakes]);
 
-  useEffect(() => {
-    const next = keepsakes.find(
-      (item) =>
-        item.title?.trim() &&
-        !(
-          typeof item.data
-            ?.storage_path ===
-          "string"
-        ) &&
-        !keepsakeVisualInFlight.current.has(
-          item.id
-        ) &&
-        !keepsakeVisualFailed.current.has(
-          item.id
-        )
-    );
-
-    if (!next) {
-      return;
-    }
-
-    keepsakeVisualInFlight.current.add(
-      next.id
-    );
-
-    setKeepsakeVisualBusy(
-      (current) => ({
-        ...current,
-        [next.id]:
-          true,
-      })
-    );
-
-    const type =
-      typeof next.data
-        ?.keepsakeType ===
-      "string"
-        ? next.data
-            .keepsakeType
-        : "object";
-
-    const origin =
-      typeof next.data
-        ?.origin ===
-      "string"
-        ? next.data
-            .origin
-        : null;
-
-    void import(
-      "@/lib/object-visual"
-    )
-      .then(
-        ({
-          generateObjectVisual,
-        }) =>
-          generateObjectVisual({
-            userId:
-              session.user.id,
-            name:
-              next.title ??
-              "Keepsake",
-            kind:
-              type,
-            description:
-              next.body,
-            placeName:
-              origin,
-          })
-      )
-      .then(
-        async (
-          generated
-        ) => {
-          const {
-            setKeepsakeGeneratedVisual,
-          } = await import(
-            "@/lib/keepsake-flow"
-          );
-
-          const updated =
-            await setKeepsakeGeneratedVisual({
-              userId:
-                session.user.id,
-              keepsake:
-                next,
-              storageBucket:
-                generated.storageBucket,
-              storagePath:
-                generated.storagePath,
-              provider:
-                generated.provider,
-              model:
-                generated.model,
-            });
-
-          setKeepsakeMediaById(
-            (current) => ({
-              ...current,
-              [next.id]:
-                generated.url,
-            })
-          );
-
-          replaceKeepsake(
-            updated
-          );
-        }
-      )
-      .catch(
-        (visualError) => {
-          console.error(
-            "Could not make automatic Keepsake visual:",
-            visualError
-          );
-
-          keepsakeVisualFailed.current.add(
-            next.id
-          );
-        }
-      )
-      .finally(() => {
-        keepsakeVisualInFlight.current.delete(
-          next.id
-        );
-
-        setKeepsakeVisualBusy(
-          (current) => ({
-            ...current,
-            [next.id]:
-              false,
-          })
-        );
-      });
-  }, [
-    keepsakes,
-    session.user.id,
-  ]);
-
+  // Keepsakes use local illustrations by default; no automatic paid image generation.
+  // Existing stored object visuals remain available and are never removed.
 
   useEffect(() => {
     if (!editKeepsakeImageFile) {
@@ -7455,7 +7382,7 @@ const openConnectionManager =
                   </strong>
 
                   <small>
-                    optional · otherwise Diário makes the object visual automatically
+                    optional · each object gets its own illustrated keepsake art
                   </small>
                 </>
               )}
@@ -7684,103 +7611,6 @@ const openConnectionManager =
         </section>
       ) : (
         <>
-          <section className="keepsake-box">
-            <header>
-              <div>
-                <small>
-                  our little box
-                </small>
-
-                <strong>
-                  Things that stayed
-                </strong>
-              </div>
-
-              <span>
-                {visibleKeepsakes.length}
-              </span>
-            </header>
-
-            <div className="keepsake-box-lid" aria-hidden="true" />
-
-            <div className="keepsake-box-inside">
-              {visibleKeepsakes
-                .slice(0, 6)
-                .map(
-                  (
-                    item,
-                    index
-                  ) => {
-                    const type =
-                      typeof item
-                        .data
-                        ?.keepsakeType ===
-                      "string"
-                        ? item
-                            .data
-                            .keepsakeType
-                        : "object";
-
-                    return (
-                      <button
-                        type="button"
-                        key={
-                          item.id
-                        }
-                        className="keepsake-box-object"
-                        data-keepsake-type={
-                          type
-                        }
-                        data-slot={
-                          index
-                        }
-                        onClick={() =>
-                          setSelectedKeepsakeId(
-                            item.id
-                          )
-                        }
-                      >
-                        <span className="keepsake-box-object-visual">
-                          {keepsakeMediaById[
-                            item.id
-                          ] ? (
-                            <img
-                              src={
-                                keepsakeMediaById[
-                                  item.id
-                                ]
-                              }
-                              alt=""
-                            />
-                          ) : (
-                            <BoxIcon
-                              size={18}
-                              strokeWidth={1.2}
-                            />
-                          )}
-                        </span>
-
-                        <strong>
-                          {item.title ??
-                            "Untitled"}
-                        </strong>
-                      </button>
-                    );
-                  }
-                )}
-            </div>
-
-            {visibleKeepsakes.length >
-              6 && (
-              <p>
-                +{" "}
-                {visibleKeepsakes.length -
-                  6}{" "}
-                more in the drawer
-              </p>
-            )}
-          </section>
-
           <section className="keepsakes-memory-box">
             <header className="keepsakes-box-lid">
               <div>
@@ -7839,11 +7669,7 @@ const openConnectionManager =
                           item.id
                         ]
                           ? "keepsake-index-visual has-image"
-                          : keepsakeVisualBusy[
-                                item.id
-                              ]
-                            ? "keepsake-index-visual generating"
-                            : "keepsake-index-visual"
+                          : "keepsake-index-visual illustrated"
                       }
                       aria-hidden="true"
                     >
