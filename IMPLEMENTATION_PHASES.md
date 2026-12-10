@@ -23,7 +23,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 | 1. Audit and stabilization | **Concluído e testado** | Audit frontend/backend, auth, persistence, messages, push, RLS, migrations and deployed functions; fix known build/test issues; validate app build, lint, type checks and regression suite. Completed on the candidate branch. |
 | 2. Dominic Brain 2.0 | **Concluído e testado** | Canonical personality and prompt pack; episodic/semantic memory; provenance/confidence; relationship state; emotional context, humor, opinions, vulnerability and intimacy/consent; coherent chat and proactive behavior; same-completion follow-ups; cost accounting; meaningful initiative policy. Candidate-branch completion is validated; hosted parity and the canonical DB prompt migration remain in the final-release gate. |
 | 3. Meaningful Life Loop / autonomy | **Concluído e testado** | Reframed as meaningful, event-driven initiatives only. No continuous routine simulation or artificial status/history. Brain2 can share a verified song in the same proactive message, persist it to Music and show a shared-song Chat card; real memories remain grounded in recorded lived events; Date ideas use the existing world-action path. The retired Life Loop is not reactivated. Scheduler/runner activation is a final-release task. |
-| 4. Photo Engine 2.0 | **Planejado** | Create/curate photos with identity references and wardrobe/context; user approval before import to Gallery; preserve provenance and real/private photos. Do not reactivate retired photo workers without explicit approval. |
+| 4. Photo Engine 2.0 | **Implementado, falta testar** | Current Look and Wardrobe references can be downloaded for manual ChatGPT attachment; Gallery has an explicit ChatGPT import path and records user-declared source/approval provenance. CI and end-to-end browser/mobile validation remain. Retired photo workers remain disabled. |
 | 5. Letters, notes and gifts | **Planejado — partial code exists** | Complete the stationery/letter experience, notes and varied gifts; preserve the explicit “Guardar na minha caixinha” action and origin/story; only saved gifts enter Keepsakes. |
 | 6. Dates | **Planejado — existing module needs completion** | Polish the date catalog, choices, purchase persistence, venue artwork and resulting keepsakes without duplicate purchases or fake items. |
 | 7. Module integration | **Planejado** | Integrate Chat, Home, City, Diary, Memories, Gallery, Music, Places, Dates, Keepsakes, Letters, Photo Engine and Wardrobe without contradictory state or duplicated records. |
@@ -68,3 +68,13 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 ## Release gate
 
 Do not merge or deploy production until Phase 10 is complete, the hosted Edge Functions and database migrations match the candidate, all tests pass, and Alloah explicitly approves the single coordinated release.
+
+
+### Phase 4 — implementation candidate
+
+- Added local downloads for Current Look references and individual Wardrobe garments for manual ChatGPT attachment. These controls do not transmit private files to an external provider.
+- Extended photo-context instructions with reference attachment guidance and identity preservation.
+- Added an explicit "Import from ChatGPT" path in Gallery; the user selects the resulting file and approves the import.
+- Gallery records user-declared source, approval, import timestamp and context version; the original filename is no longer used as the visible photo title.
+- Added regression coverage in `tests/photo-context-handoff.test.ts`; CI and end-to-end validation are still pending.
+- No retired photo worker or image-generation service was enabled.
