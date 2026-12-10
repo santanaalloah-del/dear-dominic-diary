@@ -193,15 +193,35 @@ Deno.serve(async (req: Request) => {
     }, 503);
   }
 
-  // A previous interrupted invocation may have left a claimed row behind.
-  // OneSignal idempotency keys make a retry safe if the provider accepted it.
-  const { error: recoveryError } = await admin.from("push_outbox")
-    .update({ status: "pending" })
+  // Recover only claims old enough to be abandoned. Never reset a row that
+  // another dispatcher invocation may still be sending.
+  const { data: processingRows, error: recoveryReadError } = await admin.from("push_outbox")
+    .select("id,failure_reason,created_at")
     .eq("status", "processing")
     .eq("notification_type", "message");
-  if (recoveryError) {
-    console.error("Could not recover interrupted push claims:", recoveryError.message);
-    return json({ ok: false, error: "claim_recovery_failed" }, 500);
+  if (recoveryReadError) {
+    console.error("Could not inspect interrupted push claims:", recoveryReadError.message);
+    return json({ ok: false, error: "claim_recovery_read_failed" }, 500);
+  }
+  const recoveryNow = Date.now();
+  for (const processingRow of processingRows ?? []) {
+    const marker = typeof processingRow.failure_reason === "string"
+      ? processingRow.failure_reason.match(/^processing_started_at:(.+)$/)
+      : null;
+    const claimedAt = Date.parse(marker?.[1] ?? processingRow.created_at);
+    const staleAfterMs = marker ? 20 * 60_000 : 30 * 60_000;
+    if (!Number.isFinite(claimedAt) || recoveryNow - claimedAt < staleAfterMs) continue;
+
+    let recoveryQuery = admin.from("push_outbox")
+      .update({ status: "pending", failure_reason: "recovered_stale_processing_claim" })
+      .eq("id", processingRow.id)
+      .eq("status", "processing");
+    if (marker) recoveryQuery = recoveryQuery.eq("failure_reason", processingRow.failure_reason);
+    const { error: recoveryError } = await recoveryQuery;
+    if (recoveryError) {
+      console.error("Could not recover stale push claim:", processingRow.id, recoveryError.message);
+      return json({ ok: false, error: "claim_recovery_failed" }, 500);
+    }
   }
 
   const { data: rows, error: rowsError } = await admin.from("push_outbox")
@@ -223,7 +243,7 @@ Deno.serve(async (req: Request) => {
 
   for (const row of rows ?? []) {
     const { data: claimed, error: claimError } = await admin.from("push_outbox")
-      .update({ status: "processing", failure_reason: null })
+      .update({ status: "processing", failure_reason: `processing_started_at:${new Date().toISOString()}` })
       .eq("id", row.id)
       .eq("status", "pending")
       .select("id")

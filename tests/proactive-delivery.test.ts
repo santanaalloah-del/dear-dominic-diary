@@ -115,6 +115,13 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).toContain("daily_target_count:");
   });
 
+  test("recovers only stale push claims and leaves active sends untouched", () => {
+    expect(dispatcher).toContain("processing_started_at:");
+    expect(dispatcher).toContain("staleAfterMs = marker ? 20 * 60_000 : 30 * 60_000");
+    expect(dispatcher).toContain('recovered_stale_processing_claim');
+    expect(dispatcher).not.toContain('.update({ status: "pending" })\n    .eq("status", "processing")');
+  });
+
   test("routes generic and verified music opportunities through Brain2 authorship", () => {
     expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
     expect(brain).not.toContain("genericInitiativeFallback");
