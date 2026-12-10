@@ -31,6 +31,33 @@ async function stableIdempotencyKey(id: number) {
   return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
 }
 
+function parseClockMinutes(value: string | null | undefined) {
+  const match = /^(\\d{2}):(\\d{2})/.exec(String(value ?? ""));
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function isWithinQuietHours(now: Date, startTime: string, endTime: string, timeZone: string) {
+  const start = parseClockMinutes(startTime);
+  const end = parseClockMinutes(endTime);
+  if (start === null || end === null || start === end) return false;
+  let current: number;
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+    const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+    const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+    current = hour * 60 + minute;
+  } catch {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
+    current = Number(parts.find((part) => part.type === "hour")?.value ?? "0") * 60 +
+      Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+  }
+  return start < end ? current >= start && current < end : current >= start || current < end;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
@@ -240,6 +267,7 @@ Deno.serve(async (req: Request) => {
   let sent = 0;
   let failed = 0;
   let deferred = 0;
+  let cancelled = 0;
 
   for (const row of rows ?? []) {
     const { data: claimed, error: claimError } = await admin.from("push_outbox")
@@ -255,6 +283,44 @@ Deno.serve(async (req: Request) => {
       continue;
     }
     if (!claimed) continue;
+
+    const { data: preferences, error: preferencesError } = await admin
+      .from("notification_preferences")
+      .select("push_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,time_zone")
+      .eq("user_id", row.user_id)
+      .maybeSingle();
+
+    if (preferencesError) {
+      await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `notification_preferences_retry:${preferencesError.message.slice(0, 240)}`,
+      }).eq("id", row.id).eq("status", "processing");
+      deferred++;
+      continue;
+    }
+
+    if (!preferences?.push_enabled) {
+      await admin.from("push_outbox").update({
+        status: "cancelled",
+        failure_reason: "user_disabled_push_notifications",
+      }).eq("id", row.id).eq("status", "processing");
+      cancelled++;
+      continue;
+    }
+
+    if (preferences.quiet_hours_enabled && isWithinQuietHours(
+      new Date(),
+      preferences.quiet_hours_start,
+      preferences.quiet_hours_end,
+      preferences.time_zone || "America/Sao_Paulo",
+    )) {
+      await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `quiet_hours_deferred:${preferences.quiet_hours_start}-${preferences.quiet_hours_end}`,
+      }).eq("id", row.id).eq("status", "processing");
+      deferred++;
+      continue;
+    }
 
     const { data: device, error: deviceError } = await admin.from("push_devices")
       .select("push_token")
@@ -399,5 +465,5 @@ Deno.serve(async (req: Request) => {
     sent++;
   }
 
-  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred, proactive_schedule: proactiveSchedule, prepared_followups: preparedFollowups });
+  return json({ ok: true, processed: sent + failed + deferred + cancelled, sent, failed, deferred, cancelled, proactive_schedule: proactiveSchedule, prepared_followups: preparedFollowups });
 });
