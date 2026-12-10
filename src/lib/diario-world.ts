@@ -1028,12 +1028,25 @@ export async function archiveGalleryPhoto({
   userId: string;
   photo: DiarioItem;
 }): Promise<DiarioItem> {
+  const { data: existing, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", photo.id)
+    .eq("kind", "photo")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!existing) throw new Error("This photo could not be found.");
+  if (existing.status === "archived") return existing as DiarioItem;
+  if (existing.status !== "active") throw new Error("This photo cannot be archived from its current state.");
+
   const { data, error } = await diarioSupabase
     .from("diario_items")
     .update({
       status: "archived",
       data: {
-        ...(photo.data ?? {}),
+        ...(existing.data ?? photo.data ?? {}),
         gallery_archived: true,
         gallery_archived_at: new Date().toISOString(),
       },
