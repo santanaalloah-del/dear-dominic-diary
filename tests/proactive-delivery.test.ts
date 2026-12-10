@@ -8,6 +8,7 @@ const heartbeat = readFileSync(new URL("../src/routes/api.dominic-heartbeat.ts",
 const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 const service = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
+const music = readFileSync(new URL("../supabase/functions/_shared/music-autonomy.ts", import.meta.url), "utf8");
 
 describe("proactive Chat delivery is safe from duplicated paid sends", () => {
   test("finds a previously delivered event before reserving AI budget", () => {
@@ -261,6 +262,38 @@ describe("Dominic initiative decisions allow meaningful silence", () => {
     expect(service).toContain("Autonomy does not mean continuous off-screen simulation.");
     expect(service).toContain("silence is correct.");
     expect(brain).toContain("Never invent an activity, mood, discovery, or event to justify a message.");
+  });
+});
+
+describe("meaningful song sharing is event-driven and verifiable", () => {
+  test("Brain2 verifies a song before sending and recovers without another model call", () => {
+    expect(brain).toContain("prepareMusicShare");
+    expect(brain).toContain("persistMusicShare");
+    expect(brain).toContain("music_share_unverified_or_archived");
+    expect(brain).toContain("music_share_persistence_retry");
+    expect(brain).toContain("music_share: preparedMusicShare");
+    expect(brain).toContain("music_share_created: musicShareCreated");
+    const priorRecovery = brain.indexOf("const recoveredMusicShare = priorMessages[0].attachment_context?.music_share;");
+    const modelDecision = brain.indexOf("const decision = await callGemini");
+    expect(priorRecovery).toBeGreaterThan(-1);
+    expect(priorRecovery).toBeLessThan(modelDecision);
+    expect(music).not.toContain('from("character_actions")');
+    expect(music).toContain('url.searchParams.set("country", "BR")');
+  });
+
+  test("a verified song becomes a Music item and a shared-song Chat card", () => {
+    expect(music).toContain('kind: "song"');
+    expect(music).toContain('shared_kind: "song"');
+    expect(music).toContain('media_type: "shared_item"');
+    expect(music).toContain('relation: "shared"');
+    expect(music).toContain('source_type: "dominic_proactive_brain"');
+    expect(music).toContain('source_context_type: "proactive_event"');
+    expect(music).toContain('last_proactive_event_id: sourceContextId');
+  });
+
+  test("music share cannot be combined with a second persistent world action", () => {
+    expect(brain).toContain("if (parsed.music_intent) parsed.world_action = null;");
+    expect(brain).toContain("Never combine music_intent with world_action.");
   });
 });
 describe("proactive AI spend and feature boundaries", () => {
