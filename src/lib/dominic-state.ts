@@ -760,7 +760,7 @@ export async function scheduleDominicStateCheckIn(
     )
   ).toISOString();
 
-  const { data: pending } = await supabase
+  const { data: pending, error: pendingError } = await supabase
     .from("proactive_events")
     .select("id")
     .eq("user_id", userId)
@@ -772,11 +772,12 @@ export async function scheduleDominicStateCheckIn(
     )
     .limit(1);
 
+  if (pendingError) throw pendingError;
   if ((pending?.length ?? 0) > 0) {
     return;
   }
 
-  await supabase
+  const { error: insertError } = await supabase
     .from("proactive_events")
     .insert({
       user_id: userId,
@@ -801,6 +802,7 @@ export async function scheduleDominicStateCheckIn(
         },
       },
     });
+  if (insertError) throw insertError;
 }
 
 export type DominicInteractionDecision = {

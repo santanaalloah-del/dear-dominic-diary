@@ -177,6 +177,12 @@ describe("Dominic initiative decisions have no skip outcome", () => {
     expect(heartbeat).not.toContain('status: "skipped"');
   });
 
+  test("state-check-in scheduling surfaces database read and insert failures", () => {
+    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
+    expect(schedulerBody).toContain("if (pendingError) throw pendingError;");
+    expect(schedulerBody).toContain("if (insertError) throw insertError;");
+  });
+
   test("the legacy state helper and chat delivery helper never discard an initiative", () => {
     expect(state).toContain('decision: "send" | "reschedule"');
     expect(state).not.toContain('decision: "skip"');
