@@ -37,6 +37,8 @@ import {
   notifyDateVenueActionChanged,
 } from "@/lib/date-live-events";
 
+import { signedObjectVisualUrl } from "@/lib/object-visual";
+
 import {
   discoveredPlaceFromPersisted,
 } from "@/lib/nyc-place-discovery";
@@ -459,6 +461,36 @@ function DateVenueItemCard({
         item.id
       );
 
+  const visualPurchase = myPurchase ?? dominicPurchase;
+  const [visualUrl, setVisualUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!visualPurchase?.visualStoragePath) {
+      setVisualUrl(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    void signedObjectVisualUrl({
+      storageBucket: visualPurchase.visualStorageBucket ?? "diario-media",
+      storagePath: visualPurchase.visualStoragePath,
+    }).then((url) => {
+      if (active) setVisualUrl(url);
+    }).catch((visualError) => {
+      console.warn("Could not reopen Date item artwork:", visualError);
+      if (active) setVisualUrl(null);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    visualPurchase?.visualStorageBucket,
+    visualPurchase?.visualStoragePath,
+  ]);
+
   const dominicPick =
     catalog
       .dominicPicks
@@ -597,7 +629,11 @@ function DateVenueItemCard({
         data-kind={item.kind}
         aria-hidden="true"
       >
-        {venueItemVisual(item)}
+        {visualUrl ? (
+          <img src={visualUrl} alt={item.name} loading="lazy" />
+        ) : (
+          venueItemVisual(item)
+        )}
 
         <small>
           {item.kind}
