@@ -106,6 +106,10 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).not.toContain("return 4;");
   });
 
+  test("historically skipped opportunities do not consume future schedule slots", () => {
+    expect(scheduler.match(/\.not\("status", "in", '\("cancelled","skipped"\)'\)/g)?.length).toBe(2);
+  });
+
   test("merges legacy date-range opportunities even when new-format slots exist", () => {
     expect(scheduler).toContain("const existingById = new Map(");
     expect(scheduler).toContain(".gte(\"scheduled_for\", dayStart.toISOString())");
