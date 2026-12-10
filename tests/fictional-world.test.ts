@@ -52,6 +52,16 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(mapStyles).toContain(".world-map-district.is-active");
     expect(mapStyles).toContain(".world-map-district:focus-visible");
   });
+  test("gives all eight fictional venues their own illustrated scene artwork", () => {
+    const sceneSource = read("../src/components/world-place-scene.tsx");
+    const worldSource = read("../src/components/world-experience-screen.tsx");
+    for (const scene of ["cafe", "market", "bookshop", "cinema", "studio", "music-hall", "garden", "waterfront"]) {
+      expect(sceneSource).toContain(scene + ":");
+    }
+    expect(sceneSource).toContain('role="img"');
+    expect(sceneSource).toContain('aria-label={place.name + " illustrated scene"}');
+    expect(worldSource).toContain("<WorldPlaceScene place={selectedPlace} />");
+  });
   test("keeps saved places and date ideas in the existing diary item model", () => {
     const placesSource = read("../src/lib/diario-world.ts");
     const datesSource = read("../src/lib/date-flow.ts");
