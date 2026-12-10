@@ -1031,3 +1031,94 @@
   .screen-chat .date-invitation-chevron,
   .screen-chat .date-invitation-actions button { transition: none; }
 }
+
+
+/* A present from Dominic: a small piece of illustrated stationery inside Chat. */
+.screen-chat .chat-gift-reveal {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 310px);
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid rgb(126 67 67 / 22%);
+  border-radius: 5px 18px 5px 18px;
+  color: #542e2d;
+  background:
+    radial-gradient(circle at 92% 8%, rgb(176 112 118 / 15%), transparent 34%),
+    linear-gradient(145deg, #fffaf1, #f1e1d5);
+  box-shadow: 0 8px 22px rgb(70 38 34 / 10%);
+}
+.screen-chat .chat-gift-art {
+  display: grid;
+  min-height: 178px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgb(120 69 64 / 13%);
+  border-radius: 4px 13px 4px 13px;
+  background:
+    radial-gradient(circle at 50% 42%, #fffdf8 0, #f5e9dc 67%, #ead8ca 100%);
+}
+.screen-chat .chat-gift-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 230px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.screen-chat .chat-gift-art-placeholder {
+  display: grid;
+  width: 100%;
+  min-height: 178px;
+  place-items: center;
+  color: #9a5960;
+  background:
+    radial-gradient(ellipse at 50% 80%, rgb(179 123 111 / 17%), transparent 52%),
+    repeating-linear-gradient(45deg, transparent 0 12px, rgb(133 83 73 / 3%) 12px 13px);
+}
+.screen-chat .chat-gift-copy {
+  display: grid;
+  gap: 4px;
+  padding: 2px 3px;
+}
+.screen-chat .chat-gift-copy small {
+  color: #a05e64;
+  font: 8px/1.3 var(--font-body);
+  letter-spacing: .16em;
+}
+.screen-chat .chat-gift-copy strong {
+  color: #642d35;
+  font: 500 23px/1.08 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.screen-chat .chat-gift-copy span {
+  color: #805f56;
+  font: 11px/1.45 var(--font-body);
+}
+.screen-chat .chat-gift-save,
+.screen-chat .chat-gift-saved {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #773744;
+  border-radius: 999px;
+  color: #fff8f0;
+  background: linear-gradient(135deg, #8c4855, #642b37);
+  box-shadow: 0 3px 9px rgb(100 43 55 / 18%);
+  font: 600 10px/1.25 var(--font-body);
+  cursor: pointer;
+}
+.screen-chat .chat-gift-saved {
+  border-color: rgb(119 55 68 / 20%);
+  color: #713b43;
+  background: #f4e8dc;
+  box-shadow: none;
+}
+.screen-chat .chat-gift-save:active { transform: scale(.98); }
+.screen-chat .chat-gift-save:disabled { opacity: .6; cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .screen-chat .chat-gift-save { transition: none; }
+}
