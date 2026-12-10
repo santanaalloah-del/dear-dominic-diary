@@ -94,10 +94,13 @@ import {
 import { notifyDateVenueActionChanged } from "@/lib/date-live-events";
 import { readVenueWorldCatalog } from "@/lib/venue-world";
 import { useTimeMood } from "@/lib/time-mood";
+import { generateObjectVisual, signedObjectVisualUrl } from "@/lib/object-visual";
 import {
   createDate,
   createLetter,
   createKeepsake,
+  saveGiftToKeepsakes,
+  updateKeepsakeGeneratedVisual,
   createMemory,
   createPlace,
   createSong,
@@ -323,6 +326,10 @@ type ChatMedia = {
   actionType?:
     DominicActionType;
 
+  giftImageUrl?: string;
+
+  giftSaved?: boolean;
+
   physicalAction?:
     string;
 
@@ -372,6 +379,10 @@ type ChatMessage = {
 
   actionType?:
     DominicActionType;
+
+  giftImageUrl?: string;
+
+  giftSaved?: boolean;
 
   physicalAction?:
     string;
@@ -493,7 +504,7 @@ function dominicActionLabel(
   }
 
   if (type === "give_gift") {
-    return "Dominic gave a Gift";
+    return "A little gift from Dominic";
   }
 
   if (
@@ -2503,7 +2514,38 @@ async function applyDominicAction(
       origin: action.origin,
       note: action.note,
       givenBy: "dominic",
+      initialStatus: "pending_gift",
     });
+
+    try {
+      const visual = await generateObjectVisual({
+        userId: session.user.id,
+        name: action.title,
+        kind: action.keepsakeType,
+        description: action.note ?? `A thoughtful gift from Dominic: ${action.title}. Create a beautiful keepsake illustration.`,
+        placeName: action.origin,
+      });
+      await updateKeepsakeGeneratedVisual({
+        userId: session.user.id,
+        keepsakeId: created.id,
+        storageBucket: visual.storageBucket,
+        storagePath: visual.storagePath,
+        provider: visual.provider,
+        model: visual.model,
+      });
+      created = {
+        ...created,
+        data: {
+          ...(created.data ?? {}),
+          storage_bucket: visual.storageBucket,
+          storage_path: visual.storagePath,
+          generated_object_visual: true,
+          saved_to_box: false,
+        },
+      };
+    } catch (visualError) {
+      console.error("Gift artwork could not be generated; keeping the gift available in Chat:", visualError);
+    }
   } else if (
     action.type ===
     "create_memory"
@@ -2816,6 +2858,24 @@ if (
                   ? itemData
                       .target_title
                   : "Open",
+              ...(actionType === "give_gift" ? await (async () => {
+                const { data: gift } = await supabase
+                  .from("diario_items")
+                  .select("id,status,data")
+                  .eq("user_id", session.user.id)
+                  .eq("id", targetItemId)
+                  .eq("kind", "keepsake")
+                  .maybeSingle();
+                const giftData = (gift?.data ?? {}) as Record<string, unknown>;
+                const giftUrl = await signedObjectVisualUrl({
+                  storageBucket: typeof giftData.storage_bucket === "string" ? giftData.storage_bucket : null,
+                  storagePath: typeof giftData.storage_path === "string" ? giftData.storage_path : null,
+                });
+                return {
+                  giftImageUrl: giftUrl ?? undefined,
+                  giftSaved: gift?.status === "active" && giftData.saved_to_box === true,
+                };
+              })() : {}),
             };
           }
 
@@ -2963,6 +3023,12 @@ if (
 
         actionType:
           media.actionType,
+
+        giftImageUrl:
+          media.giftImageUrl,
+
+        giftSaved:
+          media.giftSaved,
       })
     );
 
@@ -5568,30 +5634,53 @@ const inviteToListenTogether = () => {
     </em>
   </div>
 ) : message.kind ===
+"agent_action" && message.actionType === "give_gift" ? (
+  <div className="chat-gift-reveal">
+    <div className="chat-gift-art">
+      {message.giftImageUrl ? (
+        <img src={message.giftImageUrl} alt={message.actionTitle ? `${message.actionTitle}, a gift from Dominic` : "Gift from Dominic"} loading="lazy" />
+      ) : (
+        <div className="chat-gift-art-placeholder" aria-label="A little gift"><Gift size={42} strokeWidth={1.1} /></div>
+      )}
+    </div>
+    <div className="chat-gift-copy">
+      <small>A LITTLE SOMETHING FOR YOU</small>
+      <strong>{message.actionTitle ?? "A gift from Dominic"}</strong>
+      <span>{message.giftSaved ? "Safely tucked into your Keepsakes box" : "He wanted you to have this."}</span>
+    </div>
+    {message.giftSaved ? (
+      <button type="button" className="chat-gift-saved" onClick={() => message.diaryItemId && setSelectedChatObjectId(message.diaryItemId)}>
+        <Heart size={15} fill="currentColor" /> In your Keepsakes
+      </button>
+    ) : (
+      <button
+        type="button"
+        className="chat-gift-save"
+        onClick={async () => {
+          if (!message.diaryItemId) return;
+          try {
+            await saveGiftToKeepsakes({ userId: session.user.id, keepsakeId: message.diaryItemId });
+            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaved: true } : entry));
+          } catch (saveError) {
+            console.error("Could not save gift to Keepsakes:", saveError);
+          }
+        }}
+      >
+        <Gift size={15} /> Guardar na minha caixinha
+      </button>
+    )}
+  </div>
+) : message.kind ===
 "agent_action" ? (
   <button
     type="button"
     className="letter-connected-button"
     onClick={() => {
-      if (
-        !message.diaryItemId
-      ) {
-        return;
-      }
-
-      setSelectedChatObjectId(
-        message.diaryItemId
-      );
+      if (!message.diaryItemId) return;
+      setSelectedChatObjectId(message.diaryItemId);
     }}
   >
-    {dominicActionLabel(
-      message.actionType
-    )}
-
-    {" · "}
-
-    {message.actionTitle ??
-      "Open"}
+    {dominicActionLabel(message.actionType)} · {message.actionTitle ?? "Open"}
   </button>
 ) : message.kind ===
 "shared_item" ? (
