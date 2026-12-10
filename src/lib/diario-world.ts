@@ -440,6 +440,52 @@ export async function getLetters(
   return (data ?? []) as DiarioItem[];
 }
 
+export async function addPhotosToLetter({
+  userId,
+  letterId,
+  photoIds,
+}: {
+  userId: string;
+  letterId: string;
+  photoIds: string[];
+}): Promise<void> {
+  const uniquePhotoIds = Array.from(new Set(photoIds.filter(Boolean)));
+  if (uniquePhotoIds.length === 0) return;
+
+  const { error } = await diarioSupabase
+    .from("diario_links")
+    .upsert(
+      uniquePhotoIds.map((photoId) => ({
+        user_id: userId,
+        source_item_id: letterId,
+        target_item_id: photoId,
+        relation: "contains_photo",
+        data: { source: "letter_attachment" },
+      })),
+      { onConflict: "user_id,source_item_id,target_item_id,relation" },
+    );
+
+  if (error) throw error;
+}
+
+export async function getLetterPhotoIds({
+  userId,
+  letterId,
+}: {
+  userId: string;
+  letterId: string;
+}): Promise<string[]> {
+  const { data, error } = await diarioSupabase
+    .from("diario_links")
+    .select("target_item_id")
+    .eq("user_id", userId)
+    .eq("source_item_id", letterId)
+    .eq("relation", "contains_photo");
+
+  if (error) throw error;
+  return (data ?? []).map((link: { target_item_id: string }) => link.target_item_id);
+}
+
 export async function createLetter({
   userId,
   owner,
