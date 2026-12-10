@@ -859,7 +859,7 @@ export async function createGalleryAlbum({
       user_id: userId,
       kind: "album",
       owner: "alloah",
-      status: "active",
+      status: initialStatus,
       title: cleanTitle,
       body: null,
       event_at: null,
@@ -1321,6 +1321,7 @@ type CreateKeepsakeInput = {
   sourceDateId?: string | null | undefined;
   sourcePurchaseId?: string | null | undefined;
   givenBy?: "alloah" | "dominic" | null | undefined;
+  initialStatus?: "active" | "pending_gift";
 };
 
 export async function getKeepsakes(
@@ -1379,6 +1380,7 @@ export async function createKeepsake({
   sourceDateId,
   sourcePurchaseId,
   givenBy,
+  initialStatus = "active",
 }: CreateKeepsakeInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -1414,6 +1416,7 @@ export async function createKeepsake({
           origin?.trim() || null,
         given_by:
           givenBy ?? null,
+        saved_to_box: initialStatus === "active",
         storage_bucket:
           storagePath ? "diario-media" : null,
         storage_path:
@@ -1435,6 +1438,87 @@ export async function createKeepsake({
 
   return data as DiarioItem;
 }
+export async function saveGiftToKeepsakes({
+  userId,
+  keepsakeId,
+}: {
+  userId: string;
+  keepsakeId: string;
+}): Promise<DiarioItem> {
+  const { data: current, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .eq("status", "pending_gift")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!current) throw new Error("This gift is no longer waiting to be saved.");
+
+  const { data, error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      status: "active",
+      data: { ...(current.data ?? {}), saved_to_box: true },
+    })
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .eq("status", "pending_gift")
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as DiarioItem;
+}
+
+export async function updateKeepsakeGeneratedVisual({
+  userId,
+  keepsakeId,
+  storageBucket,
+  storagePath,
+  provider,
+  model,
+}: {
+  userId: string;
+  keepsakeId: string;
+  storageBucket: string;
+  storagePath: string;
+  provider?: string | null;
+  model?: string | null;
+}): Promise<void> {
+  const { data: current, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("data")
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!current) throw new Error("Gift record was not found.");
+
+  const { error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      data: {
+        ...(current.data ?? {}),
+        storage_bucket: storageBucket,
+        storage_path: storagePath,
+        generated_object_visual: true,
+        object_visual_provider: provider ?? null,
+        object_visual_model: model ?? null,
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake");
+
+  if (error) throw error;
+}
+
 export async function updateKeepsakeLocation({
   userId,
   keepsake,
