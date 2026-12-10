@@ -358,7 +358,8 @@ export function ConnectedTimelineScreen() {
                 if (
                   item.kind ===
                     "date" &&
-                  !planned &&
+                  disposition !==
+                    "planned" &&
                   dateIdsWithMoments.has(
                     item.id
                   )
