@@ -7,10 +7,11 @@ type Transform = { scale: number; x: number; y: number };
 const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
-export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
+export function GalleryPinchImage({ src, alt, onSwipe }: { src: string; alt: string; onSwipe?: (direction: "next" | "previous") => void }) {
   const [transform, setTransform] = useState<Transform>({ scale: 1, x: 0, y: 0 });
   const viewportRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, Point>());
+  const swipeStart = useRef<{ x: number; y: number; scale: number } | null>(null);
   const gesture = useRef<{
     distance: number;
     scale: number;
@@ -42,6 +43,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
 
     const points = [...pointers.current.values()];
     if (points.length >= 2) {
+      swipeStart.current = null;
       gesture.current = {
         distance: distance(points[0], points[1]),
         scale: transform.scale,
@@ -50,6 +52,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
         pointer: null,
       };
     } else {
+      swipeStart.current = { x: point.x, y: point.y, scale: transform.scale };
       gesture.current = {
         distance: 0,
         scale: transform.scale,
@@ -66,6 +69,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
     const points = [...pointers.current.values()];
 
     if (points.length >= 2 && gesture.current.distance > 0) {
+      swipeStart.current = null;
       const nextScale = Math.max(
         1,
         Math.min(4, gesture.current.scale * distance(points[0], points[1]) / gesture.current.distance),
@@ -100,6 +104,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
     if (pointers.current.size === 1) {
+      swipeStart.current = null;
       const remaining = [...pointers.current.values()][0];
       gesture.current = {
         distance: 0,
@@ -109,7 +114,16 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
         pointer: remaining,
       };
     } else if (pointers.current.size === 0) {
+      const start = swipeStart.current;
+      swipeStart.current = null;
       gesture.current.pointer = null;
+      if (event.type !== "pointercancel" && start && start.scale <= 1.02) {
+        const deltaX = event.clientX - start.x;
+        const deltaY = event.clientY - start.y;
+        if (Math.abs(deltaX) >= 68 && Math.abs(deltaY) <= 58) {
+          onSwipe?.(deltaX < 0 ? "next" : "previous");
+        }
+      }
       if (transform.scale <= 1.02) {
         setTransform({ scale: 1, x: 0, y: 0 });
       }
