@@ -1016,6 +1016,72 @@ export async function removePhotoFromGalleryAlbum({
     throw error;
   }
 }
+
+/**
+ * Archive a Gallery photo without deleting its Storage object or any
+ * cross-module links. Other records may still reference the original photo.
+ */
+export async function archiveGalleryPhoto({
+  userId,
+  photo,
+}: {
+  userId: string;
+  photo: DiarioItem;
+}): Promise<DiarioItem> {
+  const { data, error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      status: "archived",
+      data: {
+        ...(photo.data ?? {}),
+        gallery_archived: true,
+        gallery_archived_at: new Date().toISOString(),
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", photo.id)
+    .eq("kind", "photo")
+    .eq("status", "active")
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as DiarioItem;
+}
+
+/**
+ * Remove album organization only. The original photo records and Storage
+ * objects remain untouched; only this album's contains links are removed.
+ */
+export async function archiveGalleryAlbum({
+  userId,
+  albumId,
+}: {
+  userId: string;
+  albumId: string;
+}): Promise<void> {
+  const { error: linksError } = await diarioSupabase
+    .from("diario_links")
+    .delete()
+    .eq("user_id", userId)
+    .eq("source_item_id", albumId)
+    .eq("relation", "contains");
+
+  if (linksError) throw linksError;
+
+  const { error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      status: "archived",
+      data: { gallery_album_archived: true, gallery_album_archived_at: new Date().toISOString() },
+    })
+    .eq("user_id", userId)
+    .eq("id", albumId)
+    .eq("kind", "album")
+    .eq("status", "active");
+
+  if (error) throw error;
+}
 type CreateMemoryInput = {
   userId: string;
   title: string;
