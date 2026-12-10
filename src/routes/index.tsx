@@ -12665,6 +12665,15 @@ const [
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
+  const [notificationPreferences, setNotificationPreferences] = useState<DiarioNotificationPreferences>({
+    push_enabled: false,
+    quiet_hours_enabled: true,
+    quiet_hours_start: "22:00",
+    quiet_hours_end: "07:00",
+    time_zone: "America/Sao_Paulo",
+  });
+  const [notificationPreferencesBusy, setNotificationPreferencesBusy] = useState(false);
+  const [notificationPreferencesSaved, setNotificationPreferencesSaved] = useState(false);
 
   const [
     loadingSettings,
@@ -12689,9 +12698,14 @@ const [
   ] = useState(false);
 
   useEffect(() => {
+    let active = true;
     void getDiarioPushStatus(session.user.id)
-      .then(setPushEnabled)
+      .then((enabled) => { if (active) setPushEnabled(enabled); })
       .catch((error) => console.error("Could not read notification status:", error));
+    void getDiarioNotificationPreferences(session.user.id)
+      .then((preferences) => { if (active) setNotificationPreferences(preferences); })
+      .catch((error) => console.error("Could not read notification preferences:", error));
+    return () => { active = false; };
   }, [session.user.id]);
 
   const handlePushEnable = async () => {
@@ -12700,12 +12714,43 @@ const [
     const result = await enableDiarioPush(session.user.id);
     setPushBusy(false);
     setPushEnabled(result.enabled);
+    setNotificationPreferences((current) => ({ ...current, push_enabled: result.enabled }));
     if (!result.enabled) {
       setPushError(result.reason === "permission_denied"
         ? "Notifications were not allowed on this device."
         : result.diagnostic
           ? `OneSignal debug · ${result.diagnostic}`
           : "Notifications could not be enabled yet.");
+    }
+  };
+
+  const handlePushDisable = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    try {
+      await disableDiarioPush(session.user.id);
+      setPushEnabled(false);
+      setNotificationPreferences((current) => ({ ...current, push_enabled: false }));
+    } catch (error) {
+      console.error("Could not disable notifications:", error);
+      setPushError("Notifications could not be disabled. Please try again.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleNotificationPreferencesSave = async () => {
+    setNotificationPreferencesBusy(true);
+    setNotificationPreferencesSaved(false);
+    try {
+      const saved = await saveDiarioNotificationPreferences(session.user.id, notificationPreferences);
+      setNotificationPreferences(saved);
+      setNotificationPreferencesSaved(true);
+    } catch (error) {
+      console.error("Could not save notification preferences:", error);
+      setPushError("Notification preferences could not be saved. Please try again.");
+    } finally {
+      setNotificationPreferencesBusy(false);
     }
   };
 
