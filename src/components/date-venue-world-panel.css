@@ -445,3 +445,145 @@
     width:72px;
   }
 }
+
+
+/* PHASE 1 · Date menu polish — collectible item cards, clear choice states, calmer filters. */
+.date-venue-world-panel {
+  gap: 16px !important;
+  padding: 15px !important;
+  border: 1px solid rgba(117,54,67,.13) !important;
+  border-radius: 7px 16px 7px 16px !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.58), transparent 54%),
+    repeating-linear-gradient(180deg, transparent 0 32px, rgba(103,45,52,.025) 32px 33px),
+    #f8eee4 !important;
+  box-shadow: 0 8px 22px rgba(67,37,29,.07), inset 0 1px 0 rgba(255,255,255,.78);
+}
+.date-venue-world-head strong {
+  font: 500 21px/1.08 var(--font-display, Georgia, serif) !important;
+  color: #5c2d39 !important;
+}
+.date-venue-world-count {
+  min-width: 30px;
+  min-height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(117,54,67,.14);
+  border-radius: 50% !important;
+  background: #f4e1d6 !important;
+  color: #754555 !important;
+}
+.date-venue-filters {
+  gap: 6px !important;
+  padding: 2px 1px 6px !important;
+}
+.date-venue-filters button {
+  min-height: 34px !important;
+  padding-inline: 13px !important;
+  border: 1px solid rgba(117,54,67,.16) !important;
+  border-radius: 4px !important;
+  background: rgba(255,250,244,.82) !important;
+  color: #754555 !important;
+  font-size: 9px !important;
+  letter-spacing: .025em;
+}
+.date-venue-filters button.active {
+  border-color: #754555 !important;
+  background: linear-gradient(145deg, #824553, #5c2c39) !important;
+  color: #fff7ed !important;
+  box-shadow: 0 3px 8px rgba(71,23,30,.14);
+}
+.date-venue-sections { gap: 20px !important; }
+.date-venue-section > header {
+  padding: 0 2px 8px !important;
+  border-bottom: 1px solid rgba(117,54,67,.13);
+}
+.date-venue-section > header strong {
+  color: #673b47 !important;
+  font: 500 18px/1.1 var(--font-display, Georgia, serif) !important;
+}
+.date-venue-section > header small {
+  font-size: 9px !important;
+  letter-spacing: .05em;
+}
+.date-venue-items {
+  gap: 9px !important;
+}
+.date-venue-item {
+  grid-template-columns: 76px minmax(0,1fr) !important;
+  grid-template-areas: "visual main" "visual actions" !important;
+  gap: 10px !important;
+  padding: 9px !important;
+  border: 1px solid rgba(117,54,67,.13) !important;
+  border-radius: 5px 12px 5px 12px !important;
+  background: linear-gradient(145deg, #fffaf2, #f0e0d2) !important;
+  box-shadow: 0 4px 11px rgba(67,37,29,.07), inset 0 1px 0 rgba(255,255,255,.75) !important;
+}
+.date-venue-item.dominic-pick {
+  border-color: rgba(117,54,67,.22) !important;
+  background: linear-gradient(145deg, #fbf0e9, #ead5ce) !important;
+}
+.date-venue-item.recorded {
+  border-color: rgba(86,115,80,.34) !important;
+  box-shadow: inset 0 0 0 1px rgba(86,115,80,.08), 0 4px 11px rgba(67,37,29,.06) !important;
+}
+.date-venue-item-visual {
+  width: 76px !important;
+  min-height: 96px !important;
+  border-radius: 4px !important;
+  border-color: rgba(117,54,67,.12) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.62);
+}
+.date-venue-item-visual svg {
+  width: 31px !important;
+  height: 31px !important;
+  filter: drop-shadow(0 3px 3px rgba(67,37,29,.12));
+}
+.date-venue-item-visual small {
+  font-size: 6px !important;
+  letter-spacing: .1em !important;
+}
+.date-venue-item-top strong {
+  font: 500 17px/1.08 var(--font-display, Georgia, serif) !important;
+  color: #5c2d39 !important;
+}
+.date-venue-item-top small {
+  font-size: 8px !important;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.date-venue-item-price {
+  color: #784653 !important;
+  font-size: 9px !important;
+}
+.date-venue-item-main > p,
+.date-venue-item-main blockquote {
+  font-size: 10px !important;
+  line-height: 1.4 !important;
+}
+.date-venue-item-picks span {
+  border-radius: 3px !important;
+  font-size: 8px !important;
+}
+.date-venue-record-button {
+  min-height: 32px !important;
+  border: 1px solid rgba(92,44,57,.18) !important;
+  border-radius: 3px !important;
+  background: linear-gradient(145deg, #824553, #5c2c39) !important;
+  color: #fff7ed !important;
+  font-size: 9px !important;
+  letter-spacing: .04em;
+}
+.date-venue-recorded-action {
+  min-height: 30px !important;
+  border-radius: 3px !important;
+  padding: 5px 7px !important;
+}
+.date-venue-recorded-action > span { font-size: 9px !important; }
+.date-venue-recorded-action button { font-size: 8px !important; }
+@media (max-width: 390px) {
+  .date-venue-world-panel { padding: 11px !important; }
+  .date-venue-item { grid-template-columns: 66px minmax(0,1fr) !important; gap: 8px !important; }
+  .date-venue-item-visual { width: 66px !important; min-height: 88px !important; }
+  .date-venue-item-top strong { font-size: 15px !important; }
+}
