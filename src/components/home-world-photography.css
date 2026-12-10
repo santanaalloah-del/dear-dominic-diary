@@ -1,0 +1,95 @@
+/* Real photography layer for the shared home and fictional city.
+   Photos are served from Pexels under the Pexels free-photo license. */
+.home-experience-screen .home-apartment-scene {
+  background-image:
+    linear-gradient(180deg, rgba(35,25,22,.04) 8%, rgba(35,25,22,.08) 42%, rgba(35,25,22,.62) 100%),
+    url("https://images.pexels.com/photos/6681824/pexels-photo-6681824.jpeg?auto=compress&cs=tinysrgb&w=1600");
+  background-size:cover;
+  background-position:center 54%;
+  background-repeat:no-repeat;
+  border:1px solid rgba(255,245,230,.62);
+  box-shadow:0 20px 48px rgba(62,43,36,.18);
+}
+.home-experience-screen .home-apartment-scene::before {
+  z-index:1;
+  opacity:1;
+  mix-blend-mode:normal;
+  background:linear-gradient(180deg,rgba(38,29,25,.02) 12%,rgba(38,29,25,.02) 48%,rgba(38,29,25,.58) 100%);
+}
+.home-experience-screen .home-scene-sky,
+.home-experience-screen .home-scene-window,
+.home-experience-screen .home-scene-sofa,
+.home-experience-screen .home-scene-shelf,
+.home-experience-screen .home-scene-lamp { display:none!important; }
+.home-experience-screen .home-scene-sunbeam {
+  z-index:1;
+  inset:0;
+  width:auto;
+  top:0;
+  bottom:0;
+  transform:none;
+  background:linear-gradient(112deg,rgba(255,228,177,.22),transparent 52%);
+  mix-blend-mode:screen;
+}
+.home-experience-screen .home-scene-night { z-index:2; }
+.home-experience-screen .home-scene-caption {
+  z-index:3;
+  left:15px;
+  right:15px;
+  bottom:14px;
+  color:#fffaf2;
+  text-shadow:0 2px 18px rgba(25,20,18,.48);
+}
+.home-experience-screen .home-scene-caption .type-overline { color:rgba(255,248,237,.82); }
+.home-experience-screen .home-scene-hotspots { z-index:4; }
+.world-experience-screen .world-district-art {
+  height:116px!important;
+  background-size:cover!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+}
+.world-experience-screen .world-district-art i { display:none!important; }
+.world-experience-screen .district-art-residential {
+  background-image:linear-gradient(180deg,rgba(25,26,20,.02),rgba(25,26,20,.28)),url("https://images.pexels.com/photos/32547901/pexels-photo-32547901.jpeg?auto=compress&cs=tinysrgb&w=1000")!important;
+}
+.world-experience-screen .district-art-historic {
+  background-image:linear-gradient(180deg,rgba(25,26,20,.02),rgba(25,26,20,.30)),url("https://images.pexels.com/photos/33760314/pexels-photo-33760314.jpeg?auto=compress&cs=tinysrgb&w=1000")!important;
+}
+.world-experience-screen .district-art-creative {
+  background-image:linear-gradient(180deg,rgba(25,26,20,.02),rgba(25,26,20,.28)),url("https://images.pexels.com/photos/19787584/pexels-photo-19787584.jpeg?auto=compress&cs=tinysrgb&w=1000")!important;
+}
+.world-experience-screen .district-art-coastal {
+  background-image:linear-gradient(180deg,rgba(25,26,20,.02),rgba(25,26,20,.28)),url("https://images.pexels.com/photos/37180162/pexels-photo-37180162.jpeg?auto=compress&cs=tinysrgb&w=1000")!important;
+}
+.world-experience-screen .world-district-choice { border-radius:12px; }
+.world-experience-screen .world-district-copy { background:var(--surface-raised); }
+.world-experience-screen .world-place-thumb {
+  background-size:cover!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+}
+.world-experience-screen .world-scene-cafe {
+  background-image:url("https://images.pexels.com/photos/35241370/pexels-photo-35241370.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+.world-experience-screen .world-scene-bookshop {
+  background-image:url("https://images.pexels.com/photos/18649806/pexels-photo-18649806.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+.world-experience-screen .world-scene-studio,
+.world-experience-screen .world-scene-music-hall {
+  background-image:url("https://images.pexels.com/photos/19787584/pexels-photo-19787584.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+.world-experience-screen .world-scene-garden {
+  background-image:url("https://images.pexels.com/photos/32547901/pexels-photo-32547901.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+.world-experience-screen .world-scene-waterfront {
+  background-image:url("https://images.pexels.com/photos/15377094/pexels-photo-15377094.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+.world-experience-screen .world-scene-cinema {
+  background-image:url("https://images.pexels.com/photos/33760314/pexels-photo-33760314.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+.world-experience-screen .world-scene-market {
+  background-image:url("https://images.pexels.com/photos/35241370/pexels-photo-35241370.jpeg?auto=compress&cs=tinysrgb&w=500")!important;
+}
+@media(max-width:380px) {
+  .world-experience-screen .world-district-art { height:102px!important; }
+}
