@@ -312,9 +312,9 @@ export async function getRecentRealMoments(
     .eq("user_id", userId)
     .eq("status", "active")
     .in("kind", ["photo", "video", "letter", "date", "diary", "song", "keepsake", "home_change"])
-    .not("event_at", "is", null)
-    .order("event_at", { ascending: false })
-    .limit(80);
+    .order("event_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(120);
 
   if (error) throw error;
 
