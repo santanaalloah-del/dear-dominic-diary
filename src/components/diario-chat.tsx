@@ -3379,6 +3379,18 @@ const standaloneMedia =
 
         actionType:
           media.actionType,
+
+        giftImageUrl:
+          media.giftImageUrl,
+
+        giftSaved:
+          media.giftSaved,
+
+        giftNote:
+          media.giftNote,
+
+        giftOrigin:
+          media.giftOrigin,
       })
     );
 
