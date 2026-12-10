@@ -1,0 +1,317 @@
+/* Cozy-game interface pass: preserve the canonical apartment photography and make its controls feel tactile, calm and intentional. */
+.home-screen.home-live {
+  padding: 10px 0 34px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(190,145,112,.12), transparent 42%),
+    var(--background);
+}
+.apartment-home-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 570px;
+  height: min(72dvh, 660px);
+  margin: 4px 12px 18px;
+  border: 1px solid rgba(255,246,230,.62);
+  border-radius: 25px;
+  background: #78645a;
+  box-shadow: 0 18px 44px rgba(55,35,31,.2), 0 3px 10px rgba(55,35,31,.09);
+}
+.apartment-scene-base,
+.apartment-home-scene-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.apartment-home-scene-image {
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  filter: saturate(.86) contrast(.96) brightness(var(--room-brightness,1));
+  transition: filter 900ms ease, transform 1.2s ease;
+}
+.apartment-home-scene-base::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(31,23,22,.5) 0%, rgba(31,23,22,.08) 22%, transparent 42%, rgba(31,23,22,.12) 66%, rgba(25,19,22,.62) 100%),
+    linear-gradient(90deg, rgba(27,20,20,.17), transparent 65%);
+}
+.apartment-scene-daylight,
+.apartment-home-atmosphere,
+.apartment-scene-objects {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.apartment-scene-daylight {
+  z-index: 1;
+  opacity: var(--sun-opacity, .16);
+  background: linear-gradient(118deg, rgba(255,224,169,.32), transparent 58%);
+  mix-blend-mode: screen;
+}
+.apartment-home-atmosphere {
+  z-index: 2;
+  opacity: var(--night-opacity, 0);
+  background: linear-gradient(145deg, rgba(22,24,43,.18), rgba(28,18,35,.48));
+  mix-blend-mode: multiply;
+}
+.apartment-scene-objects { z-index: 3; }
+.apartment-home-heading {
+  position: absolute;
+  z-index: 5;
+  top: 20px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  color: #fff8ed;
+  text-shadow: 0 2px 14px rgba(22,15,15,.46);
+}
+.apartment-home-heading > div:first-child { display: grid; gap: 5px; }
+.apartment-home-heading span,
+.apartment-home-heading > div:first-child > span {
+  font: 600 8px/1.2 var(--font-body);
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: rgba(255,248,237,.84);
+}
+.apartment-home-heading strong {
+  font: 400 clamp(30px, 8vw, 39px)/.95 var(--font-display);
+  letter-spacing: -.025em;
+}
+.apartment-home-clock {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,248,237,.25);
+  border-radius: 12px;
+  background: rgba(47,34,32,.24);
+  backdrop-filter: blur(12px);
+}
+.apartment-home-clock strong { font: 500 12px/1 var(--font-body); letter-spacing: .08em; }
+.apartment-home-clock small { font: 8px/1 var(--font-body); color: rgba(255,248,237,.78); }
+.apartment-home-dominic {
+  position: absolute;
+  z-index: 5;
+  left: 18px;
+  bottom: 84px;
+  display: grid;
+  gap: 4px;
+  max-width: 62%;
+  padding: 10px 13px;
+  border: 1px solid rgba(255,248,237,.36);
+  border-radius: 14px;
+  background: rgba(49,35,36,.48);
+  color: #fff8ed;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 7px 20px rgba(24,17,18,.16);
+}
+.apartment-home-dominic span { font: 600 7px/1 var(--font-body); letter-spacing: .16em; opacity: .78; }
+.apartment-home-dominic strong { font: 500 14px/1.15 var(--font-display); text-transform: capitalize; }
+.apartment-home-dominic small { font: 9px/1 var(--font-body); opacity: .8; }
+.apartment-floor-plan-trigger {
+  position: absolute;
+  z-index: 7;
+  top: 86px;
+  right: 17px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 13px;
+  border: 1px solid rgba(255,248,237,.68);
+  border-radius: 999px;
+  background: rgba(255,248,237,.9);
+  color: #704b4b;
+  box-shadow: 0 5px 16px rgba(35,24,24,.16);
+  backdrop-filter: blur(12px);
+  font: 600 9px/1 var(--font-body);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.apartment-floor-plan-trigger:hover { transform: translateY(-2px); background: #fffaf1; box-shadow: 0 8px 20px rgba(35,24,24,.2); }
+.apartment-home-room-nav {
+  position: absolute;
+  z-index: 8;
+  left: 10px;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  padding: 7px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border: 1px solid rgba(255,248,237,.26);
+  border-radius: 17px;
+  background: rgba(42,31,32,.48);
+  backdrop-filter: blur(16px) saturate(1.12);
+}
+.apartment-home-room-nav::-webkit-scrollbar { display: none; }
+.apartment-home-room-nav button {
+  flex: 1 0 auto;
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: rgba(255,248,237,.82);
+  font: 500 10px/1 var(--font-body);
+  letter-spacing: .035em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease;
+}
+.apartment-home-room-nav button:hover { background: rgba(255,248,237,.12); color: #fffaf2; }
+.apartment-home-room-nav button.is-active {
+  border-color: rgba(255,248,237,.78);
+  background: #fff8ed;
+  color: #754c4c;
+  box-shadow: 0 3px 12px rgba(20,13,15,.16);
+}
+.apartment-home-room-nav button:active { transform: scale(.97); }
+.apartment-plan-overlay {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  padding: 18px;
+}
+.apartment-plan-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(23,17,22,.62);
+  backdrop-filter: blur(5px);
+}
+.apartment-plan-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 560px);
+  max-height: min(86dvh, 760px);
+  margin: 0 auto;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid rgba(255,255,255,.5);
+  border-radius: 23px;
+  background: var(--paper, #f6eee2);
+  color: var(--foreground, #4c3435);
+  box-shadow: 0 24px 70px rgba(0,0,0,.3);
+}
+.apartment-plan-sheet > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.apartment-plan-sheet > header > div { display: grid; gap: 4px; }
+.apartment-plan-sheet > header small { font: 600 8px/1 var(--font-body); letter-spacing: .16em; color: var(--muted-foreground); }
+.apartment-plan-sheet > header strong { font: 400 29px/1 var(--font-display); }
+.apartment-plan-sheet > header button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-raised, #fffaf2);
+  color: var(--foreground);
+  font: 22px/1 var(--font-body);
+  cursor: pointer;
+}
+.floor-plan-modal-map { position: relative; overflow: hidden; border-radius: 13px; background: #eee2d1; }
+.floor-plan-modal-map > img { display: block; width: 100%; height: auto; object-fit: contain; }
+.floor-plan-modal-map .plan-hotspot {
+  position: absolute;
+  min-width: 28px;
+  min-height: 28px;
+  border: 2px solid rgba(255,250,240,.96);
+  border-radius: 50%;
+  background: rgba(133,77,83,.7);
+  box-shadow: 0 0 0 5px rgba(133,77,83,.16), 0 3px 9px rgba(35,20,20,.2);
+  cursor: pointer;
+  transition: transform .18s ease, background .18s ease;
+}
+.floor-plan-modal-map .plan-hotspot:hover { transform: scale(1.12); background: #754b52; }
+.plan-hotspot-living { left: 47%; top: 52%; }
+.plan-hotspot-bedroom { left: 71%; top: 23%; }
+.plan-hotspot-kitchen { left: 23%; top: 23%; }
+.plan-hotspot-bathroom { left: 21%; top: 63%; }
+.plan-hotspot-hall { left: 47%; top: 75%; }
+
+/* Shared control behavior: consistent hit targets and clear keyboard/touch feedback without flattening each feature's visual language. */
+.phone-shell button,
+.phone-shell a,
+.phone-shell input,
+.phone-shell select,
+.phone-shell textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-shell button:focus-visible,
+.phone-shell a:focus-visible,
+.phone-shell input:focus-visible,
+.phone-shell select:focus-visible,
+.phone-shell textarea:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--cherry, #9a5962) 78%, white);
+  outline-offset: 3px;
+}
+.phone-shell button:disabled { cursor: not-allowed; opacity: .58; }
+.phone-shell button:not(:disabled) { touch-action: manipulation; }
+.phone-shell .room-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 18px;
+}
+.phone-shell .room-toolbar button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--foreground);
+  font: 500 10px/1 var(--font-body);
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.phone-shell .room-toolbar button.active {
+  border-color: color-mix(in srgb, var(--cherry) 55%, transparent);
+  background: color-mix(in srgb, var(--blush) 55%, var(--paper));
+  color: var(--wine);
+}
+.phone-shell .room-toolbar button:active { transform: scale(.97); }
+@media (max-width: 390px) {
+  .apartment-home-scene { min-height: 530px; height: min(70dvh, 610px); margin-inline: 9px; border-radius: 21px; }
+  .apartment-home-heading { left: 16px; right: 16px; top: 17px; }
+  .apartment-home-heading strong { font-size: 30px; }
+  .apartment-home-clock { padding: 7px 8px; }
+  .apartment-home-room-nav { left: 8px; right: 8px; gap: 4px; padding: 6px; }
+  .apartment-home-room-nav button { min-height: 36px; padding-inline: 11px; font-size: 9px; }
+  .apartment-floor-plan-trigger { top: 83px; right: 13px; min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apartment-home-scene-image,
+  .apartment-floor-plan-trigger,
+  .apartment-home-room-nav button,
+  .floor-plan-modal-map .plan-hotspot,
+  .phone-shell .room-toolbar button { transition: none !important; }
+}
