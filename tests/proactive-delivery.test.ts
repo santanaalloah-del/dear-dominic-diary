@@ -130,6 +130,13 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).toContain("daily_target_count:");
   });
 
+  test("dispatches all pending outbox rows regardless of age", () => {
+    const pendingQuery = dispatcher.slice(dispatcher.indexOf('const { data: rows, error: rowsError }'), dispatcher.indexOf('if (rowsError)'));
+    expect(pendingQuery).toContain('.eq("status", "pending")');
+    expect(pendingQuery).not.toContain('.gte("created_at", cutoff)');
+    expect(dispatcher).toContain('failure_reason: `device_lookup_retry:');
+  });
+
   test("recovers only stale push claims and leaves active sends untouched", () => {
     expect(dispatcher).toContain("processing_started_at:");
     expect(dispatcher).toContain("staleAfterMs = marker ? 20 * 60_000 : 30 * 60_000");

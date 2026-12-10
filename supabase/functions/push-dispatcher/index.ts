@@ -228,7 +228,7 @@ Deno.serve(async (req: Request) => {
     .select("id,user_id,message_id,title,body,target_route,metadata,created_at")
     .eq("status", "pending")
     .eq("notification_type", "message")
-    .gte("created_at", cutoff)
+    // Deliver older pending rows too; the 24-hour cutoff is diagnostic only.
     .order("created_at", { ascending: true })
     .limit(5);
 
@@ -265,12 +265,28 @@ Deno.serve(async (req: Request) => {
       .limit(1)
       .maybeSingle();
 
-    if (deviceError || !device?.push_token) {
-      await admin.from("push_outbox").update({
+    if (deviceError) {
+      const { error: retryError } = await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `device_lookup_retry:${deviceError.message.slice(0, 300)}`,
+      }).eq("id", row.id).eq("status", "processing");
+      if (retryError) {
+        console.error("Could not requeue push after device lookup error:", row.id, retryError.message);
+      }
+      deferred++;
+      break;
+    }
+    if (!device?.push_token) {
+      const { error: noDeviceError } = await admin.from("push_outbox").update({
         status: "failed",
         failed_at: new Date().toISOString(),
-        failure_reason: deviceError ? "device_lookup_failed" : "no_active_onesignal_subscription",
+        failure_reason: "no_active_onesignal_subscription",
       }).eq("id", row.id).eq("status", "processing");
+      if (noDeviceError) {
+        console.error("Could not finalize push without active subscription:", row.id, noDeviceError.message);
+        deferred++;
+        break;
+      }
       failed++;
       continue;
     }
