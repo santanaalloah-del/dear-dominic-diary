@@ -1292,8 +1292,7 @@ Do not invent studio sessions, rehearsals, friends, work shifts, or completed ac
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // Enforce the three-message cadence against real delivered messages,
-      // never against paid attempts. A full day defers the event to tomorrow.
+      // Keep AI usage reservations solely for accurate provider-cost accounting.
       const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
           p_source: "proactive-brain",

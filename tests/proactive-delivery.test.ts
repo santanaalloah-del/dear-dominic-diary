@@ -6,6 +6,7 @@ const scheduler = readFileSync(new URL("../supabase/functions/proactive-schedule
 const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
 const heartbeat = readFileSync(new URL("../src/routes/api.dominic-heartbeat.ts", import.meta.url), "utf8");
 const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
+const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 
 describe("proactive Chat delivery is safe from duplicated paid sends", () => {
   test("finds a previously delivered event before reserving AI budget", () => {
@@ -114,10 +115,13 @@ describe("Dominic initiative decisions have no skip outcome", () => {
     expect(heartbeat).not.toContain('status: "skipped"');
   });
 
-  test("the legacy state helper can only send or reschedule", () => {
+  test("the legacy state helper and chat delivery helper never discard an initiative", () => {
     expect(state).toContain('decision: "send" | "reschedule"');
     expect(state).not.toContain('decision: "skip"');
     expect(state).not.toContain('status: "skipped"');
+    expect(chat).not.toContain('status: "skipped"');
+    expect(chat).toContain("The proactive generator returned no message; retry with refreshed context.");
+    expect(chat).toContain("Dominic state unavailable; retry after context refresh.");
   });
 });
 

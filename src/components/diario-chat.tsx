@@ -3483,7 +3483,15 @@ async function generateReadyDominicInitiative() {
     await loadDominicState(
       session.user.id
     );
-  if (!state) return false;
+  if (!state) {
+    await supabase.from("proactive_events").update({
+      status: "pending",
+      processed_at: null,
+      scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
+      decision_reason: "Dominic state unavailable; retry after context refresh.",
+    }).eq("id", event.id);
+    return false;
+  }
   const presence =
     await resolveDominicPresence(
       session.user.id
@@ -3543,11 +3551,11 @@ async function generateReadyDominicInitiative() {
     await supabase
       .from("proactive_events")
       .update({
-        status: "skipped",
-        processed_at:
-          new Date().toISOString(),
+        status: "pending",
+        processed_at: null,
+        scheduled_for: new Date(Date.now() + 20 * 60_000).toISOString(),
         decision_reason:
-          "The proactive generator found no natural initiative worth sending.",
+          "The proactive generator returned no message; retry with refreshed context.",
       })
       .eq("id", event.id);
 
