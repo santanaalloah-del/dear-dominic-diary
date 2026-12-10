@@ -1089,3 +1089,49 @@ body { background: #24171d; color: var(--art-ink); }
 }
 .gallery-viewer-album-picker input { grid-column:1; }
 .gallery-viewer-album-picker button:last-child { grid-column:2; grid-row:2; }
+
+/* Phase 9 — user-owned notification boundaries. */
+.notification-preferences-group .notification-quiet-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  cursor:pointer;
+}
+.notification-quiet-toggle > span { display:grid; gap:4px; }
+.notification-quiet-toggle strong { color:#65444a; font:600 12px var(--font-body); }
+.notification-quiet-toggle small { color:#907a70; font:11px/1.45 var(--font-body); }
+.notification-quiet-toggle input {
+  flex:0 0 auto;
+  width:18px;
+  height:18px;
+  accent-color:#75424e;
+}
+.notification-quiet-hours-fields {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  padding:0 2px;
+}
+.notification-quiet-hours-fields label { display:grid; gap:6px; color:#795e57; font:600 10px var(--font-body); }
+.notification-quiet-hours-fields input {
+  min-width:0;
+  min-height:40px;
+  border:1px solid rgb(112 77 66 / 22%);
+  border-radius:10px;
+  padding:8px 10px;
+  background:#fffaf2;
+  color:#563840;
+  font:13px var(--font-body);
+}
+.notification-quiet-hours-fields input:disabled { opacity:.45; }
+.notification-preferences-save {
+  min-height:40px;
+  padding:0 14px;
+  border:1px solid rgb(116 67 76 / 22%);
+  border-radius:999px;
+  background:#75424e;
+  color:#fff8ed;
+  font:600 10px var(--font-body);
+}
+.notification-preferences-save:disabled { opacity:.55; }
