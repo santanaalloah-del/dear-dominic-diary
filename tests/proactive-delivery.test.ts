@@ -288,6 +288,7 @@ describe("meaningful song sharing is event-driven and verifiable", () => {
     expect(music).toContain('relation: "shared"');
     expect(music).toContain('source_type: "dominic_proactive_brain"');
     expect(music).toContain('source_context_type: "proactive_event"');
+    expect(music).toContain('event_type: "shared_discovery"');
     expect(music).toContain('last_proactive_event_id: sourceContextId');
   });
 
