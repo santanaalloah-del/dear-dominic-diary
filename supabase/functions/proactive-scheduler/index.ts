@@ -387,9 +387,9 @@ Deno.serve(async (req) => {
           );
 
         /*
-         * Each daily window has its own stable slot. This allows several
-         * opportunities per day while keeping scheduler invocations idempotent.
-         * Legacy rows are respected and mapped by their stored window.
+         * The selected daily window occupies the day's single optional slot.
+         * Scheduler retries remain idempotent; legacy rows are mapped by their
+         * stored window, and a skipped generic opportunity still consumes the slot.
          */
         let {
           data: existing,
