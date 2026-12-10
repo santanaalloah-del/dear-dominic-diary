@@ -50,6 +50,8 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain).toContain('requires_user_action: true');
     expect(brain).toContain('media_type: "shared_item", shared_item_id: item.id, shared_kind: "date"');
     expect(brain).toContain('body: message, event_at: now');
+    expect(brain).toContain('.select("id,attachment_context,content")');
+    expect(brain).toContain('persistProactiveWorldAction(supabase, userId, event.id, recoveredAction, priorMessages[0].content)');
     expect(chat).toContain('details.source !== "dominic_chat_invitation" || details.invitation_pending !== true');
     expect(chat).toContain('message.sharedKind === "date"');
     expect(brain).toContain("A Date idea is only an invitation, never a booking or an agreed plan.");
