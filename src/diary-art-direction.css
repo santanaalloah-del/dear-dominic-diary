@@ -1013,7 +1013,7 @@ body { background: #24171d; color: var(--art-ink); }
 .gallery-viewer-controls button:disabled { opacity: .35; }
 .gallery-confirm-overlay {
   position: fixed;
-  z-index: 120;
+  z-index: 1100;
   inset: 0;
   display: grid;
   place-items: center;
