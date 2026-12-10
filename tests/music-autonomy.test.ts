@@ -29,6 +29,16 @@ describe("meaningful music initiative validation", () => {
     expect(musicIntent({ artist: "Beyoncé", track: "Halo", reason: "A song." })).toBeNull();
   });
 
+  test("accepts the camelCase form persisted in message recovery metadata", () => {
+    expect(musicIntent({
+      artist: "Beyoncé",
+      track: "Halo",
+      reason: "A warm song.",
+      shareReason: "It reminded him of her.",
+      affinity: 72,
+    })).toMatchObject({ shareReason: "It reminded him of her.", affinity: 72 });
+  });
+
   test("matches exact artist and track, not a similar title", () => {
     const intent = { artist: "Beyoncé", track: "Halo" };
     const exact = findVerifiedTrack(intent, [{
