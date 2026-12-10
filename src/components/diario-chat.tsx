@@ -852,7 +852,7 @@ onOpen: (
   };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [expandedInvitationIds, setExpandedInvitationIds] = useState<string[]>([]);
-  const [invitationResponses, setInvitationResponses] = useState<Record<string, "accepted" | "declined" | "closed">>({});
+  const [invitationResponses, setInvitationResponses] = useState<Record<string, "accepted" | "declined" | "closed" | "confirmed">>({});
   const [invitationBusyId, setInvitationBusyId] = useState<string | null>(null);
   const [invitationError, setInvitationError] = useState<string | null>(null);
 
@@ -924,7 +924,9 @@ onOpen: (
           const next = { ...current };
           for (const item of data ?? []) {
             const details = (item.data ?? {}) as Record<string, unknown>;
-            if (details.accepted_by === "alloah") {
+            if (details.accepted_at) {
+              next[item.id] = "confirmed";
+            } else if (details.accepted_by === "alloah") {
               next[item.id] = "accepted";
             } else if (details.declined_by === "alloah") {
               next[item.id] = "declined";
@@ -5607,9 +5609,11 @@ const inviteToListenTogether = () => {
         <span className="date-invitation-heading">
           <small>A LITTLE DATE IDEA</small>
           <strong>{(message.sharedTitle ?? "A date idea").replace(/^Date idea\s*[·—-]\s*/i, "")}</strong>
-          <em>{invitationResponses[message.diaryItemId ?? ""] === "accepted"
-            ? "You liked his idea"
-            : invitationResponses[message.diaryItemId ?? ""] === "declined"
+          <em>{invitationResponses[message.diaryItemId ?? ""] === "confirmed"
+            ? "Your Date is confirmed"
+            : invitationResponses[message.diaryItemId ?? ""] === "accepted"
+              ? "You liked his idea"
+              : invitationResponses[message.diaryItemId ?? ""] === "declined"
               ? "You passed on this idea"
               : invitationResponses[message.diaryItemId ?? ""] === "closed"
                 ? "This invitation is no longer open"
@@ -5623,9 +5627,11 @@ const inviteToListenTogether = () => {
           {invitationResponses[message.diaryItemId ?? ""] ? (
             <div className="date-invitation-response">
               <Heart size={14} />
-              {invitationResponses[message.diaryItemId ?? ""] === "accepted"
-                ? "You said you'd love the idea. You can figure out the details together."
-                : invitationResponses[message.diaryItemId ?? ""] === "declined"
+              {invitationResponses[message.diaryItemId ?? ""] === "confirmed"
+                ? "You both agreed on the details. Your Date is now in the plan."
+                : invitationResponses[message.diaryItemId ?? ""] === "accepted"
+                  ? "You said you'd love the idea. You can figure out the details together."
+                  : invitationResponses[message.diaryItemId ?? ""] === "declined"
                   ? "You passed on this one. The idea stays safely in your chat history."
                   : "This invitation is no longer available to answer."}
             </div>
