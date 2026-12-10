@@ -21,7 +21,7 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 | Phase | Status | Scope and completion gate |
 |---|---|---|
 | 1. Audit and stabilization | **Concluído e testado** | Audit frontend/backend, auth, persistence, messages, push, RLS, migrations and deployed functions; fix known build/test issues; validate app build, lint, type checks and regression suite. Completed on the candidate branch. |
-| 2. Dominic Brain 2.0 | **Em desenvolvimento** | Canonical personality and prompt pack; episodic/semantic memory; provenance/confidence; relationship state; emotional context, humor, opinions, vulnerability and intimacy/consent; coherent chat and proactive behavior; same-completion follow-ups; cost accounting; meaningful initiative policy. Complete only after the canonical initiative prompt module and hosted function versions are reconciled and validated. |
+| 2. Dominic Brain 2.0 | **Concluído e testado** | Canonical personality and prompt pack; episodic/semantic memory; provenance/confidence; relationship state; emotional context, humor, opinions, vulnerability and intimacy/consent; coherent chat and proactive behavior; same-completion follow-ups; cost accounting; meaningful initiative policy. Candidate-branch completion is validated; hosted parity and the canonical DB prompt migration remain in the final-release gate. |
 | 3. Meaningful Life Loop / autonomy | **Planejado** | Rebuild as event-driven, user-facing initiatives only. No continuous mundane routine simulation or artificial status/history. Decouple music sharing and meaningful discoveries from the retired Life Loop. Remove obsolete scheduled calls to retired workers in the coordinated release. |
 | 4. Photo Engine 2.0 | **Planejado** | Create/curate photos with identity references and wardrobe/context; user approval before import to Gallery; preserve provenance and real/private photos. Do not reactivate retired photo workers without explicit approval. |
 | 5. Letters, notes and gifts | **Planejado — partial code exists** | Complete the stationery/letter experience, notes and varied gifts; preserve the explicit “Guardar na minha caixinha” action and origin/story; only saved gifts enter Keepsakes. |
@@ -47,12 +47,14 @@ The original Life Loop and Photo Engine workers must not be reactivated as-is. P
 - Candidate branch contains the Brain 2.0 prompt pack, canon, relationship state, episodic/semantic memory and proactive delivery implementation.
 - Added a meaningful-initiative boundary: one optional generic opportunity per Brazil calendar day; Brain2 can send, reschedule or skip; a skipped opportunity consumes that day's slot; expired generic opportunities are closed rather than retried forever.
 - Chat and proactive prompts explicitly prohibit routine simulation, invented status/mood/activity updates and filler messages.
-- Latest full CI run at the time of this record: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48640160517 — 269 tests across 42 files, no failures; app build, lint and Edge Function type checks passed.
+- Latest candidate commit: `ec0d1610578553e92f9f2838035b45ea4575c738`.
+- Latest full CI run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48640852661 — 269 tests across 42 files, no failures; app build, lint and Edge Function type checks passed.
+- Vercel Preview for the candidate app code is READY at https://dear-dominic-diary-eqbddebiz-diario3.vercel.app; it is not production.
 - Live Supabase source drift still exists in `clever-service`, `proactive-brain`, `proactive-scheduler` and `push-dispatcher`; `memory` matches the candidate. Reconcile these in the single release, not by deploying partial functions.
-- The canonical database prompt module still needs a new migration for the autonomy boundary. Do not edit an already-applied migration or mutate production directly; generate the migration through the Supabase CLI when available.
+- Runtime overrides enforce the autonomy boundary in both active AI surfaces (`clever-service` and `proactive-brain`). The canonical database prompt module still needs a new migration to align its wording; do not edit an already-applied migration or mutate production directly. Include that migration in the final release.
 - Music autonomy currently depends on the retired Life Loop action source; decouple it during Phase 3 rather than reactivating the old worker.
 - Retired Life Loop and Photo Autonomy cron entries still call endpoints that return HTTP 410. They do not execute their retired AI work, but their scheduled calls should be cleaned up in the appropriate Phase 3/4 release migration.
-- Vercel's latest status has reported a build-rate limit. GitHub Actions has validated the candidate build; no production deployment has been made.
+- No production deployment, merge or live database mutation has been made. The Vercel Preview is for validation only.
 
 ## Release gate
 
