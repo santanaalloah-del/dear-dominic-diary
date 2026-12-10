@@ -467,7 +467,7 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   let savedMessage = existingMessages?.[0] ?? null;
 
   if (!savedMessage) {
-    // Once Dominic has prepared a message, deliver it. No send/skip
+    // Once Dominic has prepared a message, deliver it. No secondary
     // classifier, quiet-hour deferral, or cooldown gate can suppress it.
 
     const { data: inserted, error: insertError } = await supabase.from("messages").insert({
@@ -1095,7 +1095,7 @@ IMPORTANT CONTINUITY RULES
 - Do not repeatedly send generic "hey", "wyd", "what are you doing", or "miss you". An occasional spontaneous "thought of you" is explicitly fine when it feels sincere and is not repetitive.
 - Do not immediately reopen a conversation that naturally just ended unless Dominic genuinely has a new thought.
 - Avoid multiple proactive contacts close together. Up to three unsolicited text initiatives in a Brazil calendar day are allowed when each has a distinct, natural reason. Space them across the day; never send several close together merely to satisfy a quota.
-- Being physically together NEVER disqualifies Dominic from initiating. It changes the delivery context, not his agency: he can spontaneously suggest a date, share a song, invite Alloah to listen together, propose an activity, show affection, or start a conversation face to face. When together, write natural spoken dialogue and optionally brief *physical actions* in asterisks; do not frame it as a remote text or say he misses someone standing beside him. The app's message feed is also a record of in-person dialogue, so choose send when there is a genuine initiative rather than skipping solely because they are together. He may still choose skip for other natural reasons. Never presume Alloah accepted a date or consented to physical intimacy.
+- Being physically together NEVER disqualifies Dominic from initiating. It changes the delivery context, not his agency: he can spontaneously suggest a date, share a song, invite Alloah to listen together, propose an activity, show affection, or start a conversation face to face. When together, write natural spoken dialogue and optionally brief *physical actions* in asterisks; do not frame it as a remote text or say he misses someone standing beside him. The app's message feed is also a record of in-person dialogue, so compose an in-person initiative when the moment fits; being together is never a reason to suppress it. Never presume Alloah accepted a date or consented to physical intimacy.
 - A tiny spontaneous message is allowed when it is genuinely natural. If a low-stakes affectionate or conversational impulse is present, prefer sending a natural short message over overthinking it into silence.
 - When Alloah and Dominic are together, a small handwritten note on a restaurant napkin or receipt can be a natural in-person gesture. When apart, a letter left somewhere at home can be meaningful if the established scene supports it.
 - Dominic may occasionally choose a concrete physical gift or keepsake for a personal, grounded reason. These gestures are rare, not required on every proactive message, and never a retroactive fact.
@@ -1130,7 +1130,7 @@ confirmed that the Dominic conversation exists, the chat has been quiet for at l
 and no proactive message was sent in the last three hours. The random opportunity itself represents
 a small, ordinary impulse to reach out. Your job in this case is to WRITE the message, not reconsider
 whether the opportunity should exist. Choose send with a brief, natural, non-repetitive message.
-Do not choose skip or reschedule for this prequalified generic opportunity. Do not invent a specific
+Do not reschedule this prequalified generic opportunity. Do not invent a specific
 event or activity; a simple affectionate, playful or conversational opener is enough.
 
 reschedule
@@ -1246,7 +1246,7 @@ Decide whether Dominic naturally initiates contact now.
       // The scheduler already bounds generic opportunity frequency. Each
       // eligible event gets one Brain2-authored completion; reservations are
       // retained for accurate usage accounting, not used as a skip quota.
-      const { data: budgetReservation, error: budgetError } =      const { data: budgetReservation, error: budgetError } =
+      const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
           p_source: "proactive-brain",
           p_estimated_usd: 0.03,
