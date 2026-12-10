@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { getTimeMood } from "../src/lib/time-mood";
 
 const atLocalTime = (hour: number, minute: number) =>
@@ -51,5 +52,20 @@ describe("continuous Dear Dominic time mood", () => {
       expect(state.visualTheme.surfaceRaised).toMatch(/^rgb\(/);
       expect(state.visualTheme.accent).toMatch(/^rgb\(/);
     }
+  });
+});
+
+describe("Home atmosphere consumes continuous light", () => {
+  test("binds natural light, warmth, and night depth to the interpolated scene", () => {
+    const home = readFileSync(new URL("../src/components/home-experience-screen.tsx", import.meta.url), "utf8");
+    const atmosphere = readFileSync(new URL("../src/components/home-experience-atmosphere.css", import.meta.url), "utf8");
+
+    expect(home).toContain('"--home-natural-light": String(light.naturalLight * 100) + "%"');
+    expect(home).toContain('"--home-warmth": String(light.warmth * 100) + "%"');
+    expect(home).toContain('"--home-night-depth": String(light.nightDepth * 100) + "%"');
+    expect(atmosphere).toContain("var(--home-natural-light");
+    expect(atmosphere).toContain("var(--home-warmth");
+    expect(atmosphere).toContain("var(--home-night-depth");
+    expect(atmosphere).toContain("transition: background 900ms ease");
   });
 });
