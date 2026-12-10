@@ -56,8 +56,7 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 
 - Live Edge Functions differ from candidate: `clever-service` v128, `proactive-brain` v63, `proactive-scheduler` v45 and `push-dispatcher` v31.
 - Live `memory` matches the candidate.
-- The new migration `20261210193000_notification_preferences_and_quiet_hours.sql` is not applied (confirmed by `to_regclass` returning null).
-- The canonical Brain2 database prompt needs a new migration to align its autonomy wording. Do not edit an already-applied migration or mutate production directly.
+- New migrations `20261210193000_notification_preferences_and_quiet_hours.sql` and `20261210194500_brain2_meaningful_autonomy_contract.sql` are included in the candidate but not applied. The notification-preferences table is absent in production (read-only `to_regclass` check returned null). Do not edit an already-applied migration or mutate production directly.
 - Read-only cron audit: `push-dispatcher-runner` is active every 10 minutes and invokes the deterministic scheduler; the scheduler hands due opportunities to Brain2. Separate scheduler/brain runners and retired Life Loop/Photo cron triggers are disabled. The retired Life Loop and Photo Edge Function endpoints are still deployed (Supabase reports ACTIVE) but are not scheduled; do not invoke or reactivate them.
 - Read-only OneSignal audit: one active `onesignal_web` device; 2 message notifications were accepted by OneSignal and 9 outbox rows are cancelled. Provider acceptance is not proof of OS-level receipt. No test push was sent.
 
