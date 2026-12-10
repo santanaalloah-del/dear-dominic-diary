@@ -887,3 +887,70 @@
   .date-planner-bridge { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .date-planner-bridge > button { min-width: 170px; }
 }
+
+
+/* PHASE 1 · Date navigation — a compact, readable paper-tab selector. */
+.date-flow-tabs {
+  position: relative;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin: 17px 0 15px !important;
+  padding: 5px !important;
+  border: 1px solid rgba(104, 21, 31, .16) !important;
+  border-radius: 5px !important;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.55), transparent 58%),
+    #ead9ca !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 3px 9px rgba(62,18,25,.045);
+}
+.date-flow-tabs button {
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 5px !important;
+  border: 1px solid transparent !important;
+  border-radius: 3px !important;
+  color: #80545a !important;
+  font: 600 9px/1.1 var(--font-body) !important;
+  letter-spacing: .075em !important;
+  text-transform: uppercase;
+  transition: color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.date-flow-tabs button.active {
+  border-color: rgba(104,21,31,.12) !important;
+  background: linear-gradient(145deg, #824553, #5c2c39) !important;
+  color: #fff7ed !important;
+  box-shadow: 0 2px 6px rgba(71,23,30,.16), inset 0 1px 0 rgba(255,255,255,.13);
+}
+.date-flow-tabs button:focus-visible {
+  outline: 2px solid #9a5a67;
+  outline-offset: 2px;
+}
+.date-flow-add {
+  min-height: 43px;
+  border-radius: 4px !important;
+  letter-spacing: .035em;
+  box-shadow: 0 4px 10px rgba(71,23,30,.12);
+}
+.date-flow-primary,
+.date-flow-secondary,
+.date-flow-danger,
+.date-flow-link {
+  transition: filter .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.date-flow-primary:active,
+.date-flow-secondary:active,
+.date-flow-danger:active,
+.date-flow-link:active {
+  transform: translateY(1px);
+}
+@media (max-width: 360px) {
+  .date-flow-tabs { gap: 3px !important; padding: 4px !important; }
+  .date-flow-tabs button { min-height: 36px; padding-inline: 3px !important; font-size: 8px !important; letter-spacing: .045em !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .date-flow-tabs button,
+  .date-flow-primary,
+  .date-flow-secondary,
+  .date-flow-danger,
+  .date-flow-link { transition: none; }
+}
