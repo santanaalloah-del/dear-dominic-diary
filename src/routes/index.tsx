@@ -2224,16 +2224,21 @@ const [selectedPhotoId, setSelectedPhotoId] =
                 </strong>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAlbum(null);
-                  setAlbumPhotoIds([]);
-                  setEditingAlbumPhotos(false);
-                }}
-              >
-                Back to albums
-              </button>
+              <div className="gallery-album-header-actions">
+                <button type="button" onClick={() => setConfirmDeleteAlbum(true)}>
+                  Delete album
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAlbum(null);
+                    setAlbumPhotoIds([]);
+                    setEditingAlbumPhotos(false);
+                  }}
+                >
+                  Back to albums
+                </button>
+              </div>
             </header>
 
             {loadingAlbum ? (
@@ -2253,22 +2258,20 @@ const [selectedPhotoId, setSelectedPhotoId] =
                     )
                     .map((photo) => (
                      <figure
-  key={
-    photo.item.id
-  }
-  className="gallery-photo-item"
-onClick={() =>
-  setSelectedPhotoId(photo.item.id)
-}
+  key={photo.item.id}
+  className={selectedPhotoIds.includes(photo.item.id) ? "gallery-photo-item is-selected" : "gallery-photo-item"}
+  onClick={() => selectionMode ? togglePhotoSelection(photo.item.id) : setSelectedPhotoId(photo.item.id)}
 >
-                        <img
-                          src={photo.url}
-                          alt={
-                            photo.item.title ??
-                            "Album photo"
-                          }
-                          loading="lazy"
-                        />
+                        <img src={photo.url} alt="Album photograph" loading="lazy" />
+                        <button
+                          type="button"
+                          className="gallery-photo-select-toggle"
+                          aria-label={selectedPhotoIds.includes(photo.item.id) ? "Deselect photo" : "Select photo"}
+                          aria-pressed={selectedPhotoIds.includes(photo.item.id)}
+                          onClick={(event) => { event.stopPropagation(); togglePhotoSelection(photo.item.id); }}
+                        >
+                          {selectedPhotoIds.includes(photo.item.id) ? "✓" : ""}
+                        </button>
                       </figure>
                     ))}
                 </div>
