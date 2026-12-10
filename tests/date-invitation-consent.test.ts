@@ -17,10 +17,13 @@ describe("Dominic invitations cannot silently become planned Dates", () => {
     expect(pendingInvitationHasAgreedDetails({ ...chat,data:{...chat.data, place:""} })).toBe(false);
     expect(pendingInvitationHasAgreedDetails({ ...chat,data:{...chat.data, proposed_for:"invalid"} })).toBe(false);
   });
-  test("after acceptance the same Date is no longer awaiting agreement", () => {
-    const accepted={owner:"shared", data:{...chat.data,accepted_at:"2026-10-09T18:00:00Z",invitation_pending:false}};
-    expect(isPendingDominicInvitation(accepted)).toBe(false);
-    expect(pendingInvitationHasAgreedDetails(accepted)).toBe(false);
+  test("liking an idea does not confirm a plan; mutual details are still required", () => {
+    const liked={owner:"dominic", data:{...chat.data,accepted_by:"alloah",idea_accepted_at:"2026-10-09T18:00:00Z"}};
+    expect(isPendingDominicInvitation(liked)).toBe(true);
+    expect(pendingInvitationHasAgreedDetails(liked)).toBe(true);
+    const confirmed={owner:"shared", data:{...chat.data,accepted_at:"2026-10-09T18:30:00Z",invitation_pending:false}};
+    expect(isPendingDominicInvitation(confirmed)).toBe(false);
+    expect(pendingInvitationHasAgreedDetails(confirmed)).toBe(false);
   });
   test("unrelated Dates do not require an invitation acceptance", () => {
     expect(isPendingDominicInvitation({owner:"shared",data:{flow_state:"idea"}})).toBe(false);

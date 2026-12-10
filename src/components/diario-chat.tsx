@@ -871,16 +871,16 @@ onOpen: (
         .single();
       if (readError) throw readError;
       const details = (current?.data ?? {}) as Record<string, unknown>;
-      if (details.source !== "dominic_chat_invitation" || details.invitation_pending !== true) {
+      if (details.source !== "dominic_chat_invitation" || details.invitation_pending !== true ||
+          details.accepted_by === "alloah" || details.declined_by === "alloah") {
         throw new Error("This invitation has already been answered or is no longer available.");
       }
       const now = new Date().toISOString();
       const nextData = {
         ...details,
-        invitation_pending: false,
         ...(response === "accepted"
-          ? { accepted_at: now, accepted_by: "alloah", user_accepted_idea: true, flow_state: "idea" }
-          : { declined_at: now, declined_by: "alloah", flow_state: "idea" }),
+          ? { accepted_by: "alloah", idea_accepted_at: now, user_accepted_idea: true, flow_state: "idea" }
+          : { invitation_pending: false, declined_at: now, declined_by: "alloah", flow_state: "idea" }),
       };
       const { data: updated, error: updateError } = await supabase
         .from("diario_items")
@@ -924,9 +924,7 @@ onOpen: (
           const next = { ...current };
           for (const item of data ?? []) {
             const details = (item.data ?? {}) as Record<string, unknown>;
-            if (details.invitation_pending === true) {
-              delete next[item.id];
-            } else if (details.accepted_by === "alloah") {
+            if (details.accepted_by === "alloah") {
               next[item.id] = "accepted";
             } else if (details.declined_by === "alloah") {
               next[item.id] = "declined";
