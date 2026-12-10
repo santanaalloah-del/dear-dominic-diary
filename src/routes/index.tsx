@@ -12740,6 +12740,14 @@ const [
   };
 
   const handleNotificationPreferencesSave = async () => {
+    if (
+      notificationPreferences.quiet_hours_enabled &&
+      notificationPreferences.quiet_hours_start.slice(0, 5) === notificationPreferences.quiet_hours_end.slice(0, 5)
+    ) {
+      setPushError("Choose two different times for the quiet-hours window.");
+      return;
+    }
+    setPushError(null);
     setNotificationPreferencesBusy(true);
     setNotificationPreferencesSaved(false);
     try {
