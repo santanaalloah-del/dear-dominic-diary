@@ -3447,6 +3447,8 @@ const selectedDate =
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={view === "upcoming"}
           className={
             view ===
             "upcoming"
@@ -3464,6 +3466,8 @@ const selectedDate =
 
         <button
           type="button"
+          role="tab"
+          aria-selected={view === "ideas"}
           className={view === "ideas" ? "active" : ""}
           onClick={() => setView("ideas")}
         >
@@ -3472,6 +3476,8 @@ const selectedDate =
 
         <button
           type="button"
+          role="tab"
+          aria-selected={view === "past"}
           className={view === "past" ? "active" : ""}
           onClick={() => setView("past")}
         >
