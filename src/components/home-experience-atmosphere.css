@@ -98,3 +98,89 @@
   .home-experience-screen .home-dominic-now,
   .home-experience-screen .home-song-note{transition:none}
 }
+
+
+/* Continuous daylight: these values come from the minute-by-minute Home light model. */
+.home-experience-screen .home-apartment-scene {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, #f3dfc9 var(--home-natural-light, 100%), #292638),
+      color-mix(in srgb, #d9b4a2 var(--home-natural-light, 100%), #3a2b3b) 54%,
+      color-mix(in srgb, #9c7d7d var(--home-natural-light, 100%), #201f30)
+    );
+  transition: background 900ms ease, box-shadow 900ms ease;
+}
+
+.home-experience-screen .home-apartment-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(249, 184, 116, .42), rgba(188, 91, 92, .12) 58%, transparent);
+  opacity: var(--home-warmth, 8%);
+  mix-blend-mode: soft-light;
+  transition: opacity 900ms ease;
+}
+
+.home-experience-screen .home-scene-sky {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, #f6d8b3 var(--home-natural-light, 100%), #1d2941),
+      color-mix(in srgb, #e9bfa3 var(--home-natural-light, 100%), #333047) 65%,
+      transparent
+    ) !important;
+  transition: background 900ms ease;
+}
+
+.home-experience-screen .home-scene-sunbeam {
+  background: linear-gradient(118deg, rgba(255, 238, 194, .72), rgba(242, 183, 125, .24) 48%, transparent 78%);
+  transition: left 900ms ease, opacity 900ms ease, filter 900ms ease;
+  filter: blur(3px) saturate(.86);
+}
+
+.home-experience-screen .home-scene-night {
+  background: linear-gradient(135deg, rgba(19, 25, 44, .2), rgba(20, 17, 35, .74));
+  mix-blend-mode: multiply;
+  transition: opacity 900ms ease;
+}
+
+.home-experience-screen .home-scene-window,
+.home-experience-screen .home-scene-sofa,
+.home-experience-screen .home-scene-shelf,
+.home-experience-screen .home-scene-lamp {
+  transition: filter 900ms ease;
+}
+
+.home-experience-screen .home-scene-lamp {
+  position: relative;
+}
+
+.home-experience-screen .home-scene-lamp::after {
+  content: "";
+  position: absolute;
+  inset: -38% -75% -12%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 190, 119, .38), rgba(255, 190, 119, 0) 70%);
+  opacity: var(--home-night-depth, 0%);
+  transition: opacity 900ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-experience-screen .home-apartment-scene,
+  .home-experience-screen .home-apartment-scene::after,
+  .home-experience-screen .home-scene-sky,
+  .home-experience-screen .home-scene-sunbeam,
+  .home-experience-screen .home-scene-night,
+  .home-experience-screen .home-scene-window,
+  .home-experience-screen .home-scene-sofa,
+  .home-experience-screen .home-scene-shelf,
+  .home-experience-screen .home-scene-lamp,
+  .home-experience-screen .home-scene-lamp::after {
+    transition: none;
+  }
+}
