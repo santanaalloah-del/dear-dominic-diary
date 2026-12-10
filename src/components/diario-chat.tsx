@@ -330,6 +330,8 @@ type ChatMedia = {
 
   giftSaved?: boolean;
 
+  giftArchived?: boolean;
+
   giftNote?: string;
 
   giftOrigin?: string;
@@ -387,6 +389,8 @@ type ChatMessage = {
   giftImageUrl?: string;
 
   giftSaved?: boolean;
+
+  giftArchived?: boolean;
 
   giftNote?: string;
 
@@ -2885,7 +2889,8 @@ if (
                 });
                 return {
                   giftImageUrl: giftUrl ?? undefined,
-                  giftSaved: gift?.status === "active" && giftData.saved_to_box === true,
+                  giftSaved: giftData.saved_to_box === true && (gift?.status === "active" || gift?.status === "archived"),
+                  giftArchived: gift?.status === "archived" && giftData.saved_to_box === true,
                   giftNote: typeof gift?.body === "string" ? gift.body : undefined,
                   giftOrigin: typeof giftData.origin === "string" ? giftData.origin : undefined,
                 };
@@ -3043,6 +3048,9 @@ if (
 
         giftSaved:
           media.giftSaved,
+
+        giftArchived:
+          media.giftArchived,
 
         giftNote:
           media.giftNote,
@@ -3385,6 +3393,9 @@ const standaloneMedia =
 
         giftSaved:
           media.giftSaved,
+
+        giftArchived:
+          media.giftArchived,
 
         giftNote:
           media.giftNote,
@@ -5678,13 +5689,13 @@ const inviteToListenTogether = () => {
     <div className="chat-gift-copy">
       <small>A LITTLE SOMETHING FOR YOU</small>
       <strong>{message.actionTitle ?? "A gift from Dominic"}</strong>
-      <span>{message.giftSaved ? "Safely tucked into your Keepsakes box" : "He wanted you to have this."}</span>
+      <span>{message.giftArchived ? "Safely kept in your Keepsakes archive" : message.giftSaved ? "Safely tucked into your Keepsakes box" : "He wanted you to have this."}</span>
       {message.giftNote && <p>{message.giftNote}</p>}
       {message.giftOrigin && <small>From {message.giftOrigin}</small>}
     </div>
     {message.giftSaved ? (
       <button type="button" className="chat-gift-saved" onClick={() => message.diaryItemId && setSelectedChatObjectId(message.diaryItemId)}>
-        <Heart size={15} fill="currentColor" /> In your Keepsakes
+        <Heart size={15} fill="currentColor" /> {message.giftArchived ? "In your archive" : "In your Keepsakes"}
       </button>
     ) : (
       <button
