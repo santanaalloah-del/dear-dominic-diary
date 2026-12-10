@@ -113,3 +113,43 @@
 .home-dominic-now-copy strong{overflow:hidden;font:500 18px/1.05 var(--type-display);text-overflow:ellipsis;text-transform:capitalize;white-space:nowrap}
 .home-dominic-now-copy span{color:var(--text-soft);font-size:10px}
 .home-dominic-now>svg{color:var(--interactive)}
+
+
+/* Visual World Pass · illustrated city atlas */
+.world-map-card{position:relative;margin:8px 14px 28px;padding:15px 12px 12px;overflow:hidden;border:1px solid color-mix(in srgb,var(--border) 75%,#a88c72);border-radius:8px;background:linear-gradient(145deg,#f2e8d7,#e7d9c4);box-shadow:0 16px 34px rgb(70 47 43 / 10%),inset 0 0 0 4px rgb(255 250 239 / 35%);color:#5b4542}
+.world-map-card:before{content:"";position:absolute;inset:7px;pointer-events:none;border:1px solid rgb(148 113 89 / 20%);border-radius:5px}
+.world-map-card-head{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 5px 10px}
+.world-map-card-head .type-overline{color:#927365;font-size:8px;letter-spacing:.16em}
+.world-map-card-head h2{margin:4px 0 0;color:#614a45;font:400 clamp(22px,6vw,29px)/1 var(--type-display)}
+.world-map-compass{display:grid;place-items:center;gap:0;width:34px;height:34px;border:1px solid #b99e84;border-radius:50%;color:#8b6b5b;font:600 8px var(--type-body)}
+.world-map-compass b{margin-top:-4px;color:#a66f67;font-size:14px}
+.world-map-canvas{position:relative;overflow:hidden;border:1px solid rgb(141 111 88 / 34%);border-radius:6px;background:#eadcc5;box-shadow:inset 0 0 28px rgb(102 77 59 / 10%)}
+.world-map-svg{display:block;width:100%;height:auto;min-height:215px}
+.world-map-district{cursor:pointer;outline:none}
+.world-map-district-wash{fill:#c28b78;fill-opacity:.11;stroke:#a87968;stroke-width:2;stroke-dasharray:5 6;transition:fill-opacity .2s ease,stroke-width .2s ease}
+.world-map-district:nth-of-type(2) .world-map-district-wash{fill:#a8a77f}
+.world-map-district:nth-of-type(3) .world-map-district-wash{fill:#b77c80}
+.world-map-district:nth-of-type(4) .world-map-district-wash{fill:#8daaa5}
+.world-map-district.is-active .world-map-district-wash{fill-opacity:.36;stroke:#81564f;stroke-width:3;stroke-dasharray:none}
+.world-map-district:focus-visible .world-map-district-wash{stroke:#6f4244;stroke-width:4}
+.world-map-district-label rect{fill:#f7eddd;fill-opacity:.92;stroke:#b69a7e;stroke-width:1.2;filter:drop-shadow(0 3px 3px rgb(76 52 45 / 12%));transition:fill .2s ease}
+.world-map-district.is-active .world-map-district-label rect{fill:#fff5e6;stroke:#98665f;stroke-width:2}
+.world-map-district-label text{fill:#72564d;text-anchor:middle;font:700 10px var(--type-body);letter-spacing:1.1px}
+.world-map-district-label .world-map-district-sub{fill:#98796a;font:italic 11px var(--type-display);letter-spacing:0}
+.world-map-active-pin circle{fill:#a86d68;stroke:#fff2df;stroke-width:2}
+.world-map-active-pin path{fill:#fff3df}
+.world-map-district:not(.is-active) .world-map-active-pin{opacity:.62}
+.world-map-water-label text{fill:#557d7b;font:italic 12px var(--type-display);letter-spacing:2px;text-anchor:middle}
+.world-map-map-note text{fill:#98796b;font:700 8px var(--type-body);letter-spacing:1.5px}
+.world-map-map-compass circle{fill:#f5ead8;stroke:#a98d75;stroke-width:1.3}
+.world-map-map-compass path{fill:#a66f67}
+.world-map-map-compass text{fill:#8e6f60;text-anchor:middle;font:700 8px var(--type-body)}
+.world-map-legend{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:13px;padding:10px 4px 0;color:#8d7467;font-size:8px;letter-spacing:.02em}
+.world-map-legend span{display:inline-flex;align-items:center;gap:5px}
+.world-map-legend i{display:inline-block;width:13px;height:7px;border-radius:4px}
+.map-legend-street{background:#f8efdf;border:1px solid #cbb79c}
+.map-legend-park{background:#b6c49c}
+.map-legend-water{background:#a9c7c4}
+.world-map-hint{position:relative;margin:8px 0 0;color:#92786b;text-align:center;font:italic 12px var(--type-display)}
+@media(min-width:600px){.world-map-card{padding:20px 22px 15px}.world-map-svg{max-height:390px}.world-map-legend{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.world-map-district-wash,.world-map-district-label rect{transition:none}}
