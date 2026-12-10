@@ -2126,6 +2126,37 @@ const [selectedPhotoId, setSelectedPhotoId] =
       }
     };
 
+  const selectionTools = () => selectionMode ? (
+    <>
+      <div className="gallery-selection-toolbar" aria-label="Selected photo actions">
+        <strong>{selectedPhotoIds.length} selected</strong>
+        <button type="button" onClick={() => setShowAlbumPicker((current) => !current)} disabled={selectedPhotoIds.length === 0}>Add to album</button>
+        <button type="button" onClick={() => setConfirmDeletePhotos(true)} disabled={selectedPhotoIds.length === 0}>Delete selected</button>
+        <button type="button" onClick={clearPhotoSelection}>Done</button>
+      </div>
+      {showAlbumPicker && (
+        <div className="gallery-bulk-album-panel">
+          <label>
+            <span>Choose an existing album</span>
+            <select value={bulkAlbumId} onChange={(event) => setBulkAlbumId(event.target.value)}>
+              <option value="">Choose album</option>
+              {albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => void addSelectedPhotosToAlbum()} disabled={!bulkAlbumId || bulkBusy}>
+            {bulkBusy ? "Adding…" : "Add selected photos"}
+          </button>
+          <div className="gallery-bulk-new-album">
+            <input value={bulkAlbumTitle} onChange={(event) => setBulkAlbumTitle(event.target.value)} placeholder="Or create a new album" />
+            <button type="button" onClick={() => void createAlbumFromSelectedPhotos()} disabled={!bulkAlbumTitle.trim() || bulkBusy}>
+              Create album with selected
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  ) : null;
+
   return (
     <section className="gallery-screen gallery-live visual-polished">
       <ScreenIntro
