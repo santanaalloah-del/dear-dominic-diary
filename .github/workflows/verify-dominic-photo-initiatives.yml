@@ -127,3 +127,23 @@ jobs:
 
       - name: Run the complete repository test suite
         run: bun test
+
+  phase2-brain2:
+    name: Validate Dominic Brain 2.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install
+      - name: Run Brain 2.0 memory, continuity and emotional-context regressions
+        run: bun test tests/dominic-conversation-chemistry.test.ts
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Brain 2.0 Chat, proactive and memory functions
+        run: |
+          deno check --no-lock --node-modules-dir=auto supabase/functions/clever-service/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/proactive-brain/index.ts
+          deno check --no-lock --node-modules-dir=auto supabase/functions/memory/index.ts
