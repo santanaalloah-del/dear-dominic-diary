@@ -10,6 +10,7 @@ import type { TimeMoodState } from "@/lib/time-mood";
 import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
+import "./home-world-photography.css";
 
 type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
