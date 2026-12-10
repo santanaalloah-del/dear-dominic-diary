@@ -274,7 +274,7 @@ describe("meaningful song sharing is event-driven and verifiable", () => {
     expect(brain).toContain("music_share: preparedMusicShare");
     expect(brain).toContain("music_share_created: musicShareCreated");
     const priorRecovery = brain.indexOf("const recoveredMusicShare = priorMessages[0].attachment_context?.music_share;");
-    const modelDecision = brain.indexOf("const decision = await callGemini");
+    const modelDecision = brain.indexOf("decision = await callGemini");
     expect(priorRecovery).toBeGreaterThan(-1);
     expect(priorRecovery).toBeLessThan(modelDecision);
     expect(music).not.toContain('from("character_actions")');
