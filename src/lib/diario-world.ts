@@ -1399,7 +1399,7 @@ export async function createKeepsake({
       user_id: userId,
       kind: "keepsake",
       owner: "shared",
-      status: "active",
+      status: initialStatus,
       title: cleanTitle,
       body:
         note?.trim() || null,
