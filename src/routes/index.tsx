@@ -2678,23 +2678,24 @@ const [selectedPhotoId, setSelectedPhotoId] =
                 (photo) => (
                 <figure
   key={photo.item.id}
-  className="gallery-photo-item"
-  onClick={() =>
-  setSelectedPhotoId(photo.item.id)
-}
+  className={selectedPhotoIds.includes(photo.item.id) ? "gallery-photo-item is-selected" : "gallery-photo-item"}
+  onClick={() => selectionMode ? togglePhotoSelection(photo.item.id) : setSelectedPhotoId(photo.item.id)}
 >
   <div className="gallery-photo-media">
                       <img
-                        src={
-                          photo.url
-                        }
-                        alt={
-                          photo.item
-                            .title ??
-                          "Gallery photo"
-                        }
+                        src={photo.url}
+                        alt="Gallery photograph"
                         loading="lazy"
                       />
+                      <button
+                        type="button"
+                        className="gallery-photo-select-toggle"
+                        aria-label={selectedPhotoIds.includes(photo.item.id) ? "Deselect photo" : "Select photo"}
+                        aria-pressed={selectedPhotoIds.includes(photo.item.id)}
+                        onClick={(event) => { event.stopPropagation(); togglePhotoSelection(photo.item.id); }}
+                      >
+                        {selectedPhotoIds.includes(photo.item.id) ? "✓" : ""}
+                      </button>
 
                       <button
                         type="button"
