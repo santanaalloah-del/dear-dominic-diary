@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Calendar as CalendarIcon,
   Check,
+  Download,
   Image as ImageIcon,
   Layers,
   RotateCcw,
@@ -1010,6 +1011,9 @@ export function WardrobeExperienceScreen() {
   const [mediaByItemId, setMediaByItemId] =
     useState<Record<string, string>>({});
 
+  const [downloadingClothingId, setDownloadingClothingId] =
+    useState<string | null>(null);
+
   const [builderLayout, setBuilderLayout] =
     useState<LookLayoutItem[]>([]);
 
@@ -1355,6 +1359,34 @@ export function WardrobeExperienceScreen() {
     setAddingClothing(true);
     setWardrobeView("closet");
     revealClothingEditor();
+  };
+
+  const downloadClothingForChatGPT = async (item: DiarioItem) => {
+    const sourceUrl = mediaByItemId[item.id];
+    if (!sourceUrl || downloadingClothingId) return;
+    setDownloadingClothingId(item.id);
+    setWardrobeError(null);
+    try {
+      const response = await fetch(sourceUrl);
+      if (!response.ok) throw new Error("The clothing reference could not be downloaded.");
+      const blob = await response.blob();
+      const extension = blob.type.includes("png") ? "png" : blob.type.includes("webp") ? "webp" : "jpg";
+      const owner = item.owner === "dominic" ? "dominic" : "alloah";
+      const safeName = (item.title ?? "clothing").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9_-]/gi, "-").replace(/-+/g, "-").toLowerCase().slice(0, 50) || "clothing";
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = owner + "-" + safeName + "-wardrobe-reference." + extension;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+    } catch (downloadError) {
+      console.error("Could not download Wardrobe reference:", downloadError);
+      setWardrobeError("The clothing reference could not be downloaded. Try again.");
+    } finally {
+      setDownloadingClothingId(null);
+    }
   };
 
   const removeClothingItem = async (item: DiarioItem) => {
@@ -1754,6 +1786,10 @@ export function WardrobeExperienceScreen() {
         )}
         {selectedClothing && (
           <div className="wardrobe-detail-actions">
+            <button type="button" className="wardrobe-download-clothing" disabled={!mediaByItemId[selectedClothing.id] || Boolean(downloadingClothingId)} onClick={() => void downloadClothingForChatGPT(selectedClothing)}>
+              <Download size={14} />
+              {downloadingClothingId === selectedClothing.id ? "Preparing…" : "Download for ChatGPT"}
+            </button>
             <button type="button" onClick={() => beginEditClothing(selectedClothing)}>
               Edit clothing
             </button>
