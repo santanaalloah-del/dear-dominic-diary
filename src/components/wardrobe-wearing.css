@@ -1302,3 +1302,7 @@
     right: 9px;
   }
 }
+
+
+.wardrobe-detail-actions .wardrobe-download-clothing { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border:1px solid rgba(116,67,76,.28); border-radius:12px; background:rgba(255,250,243,.92); color:#70434b; font:inherit; cursor:pointer; }
+.wardrobe-detail-actions .wardrobe-download-clothing:disabled { opacity:.55; cursor:wait; }
