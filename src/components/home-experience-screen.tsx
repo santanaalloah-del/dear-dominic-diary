@@ -81,9 +81,9 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
-    "--home-natural-light": light.naturalLight,
-    "--home-warmth": light.warmth,
-    "--home-night-depth": light.nightDepth,
+    "--home-natural-light": String(light.naturalLight * 100) + "%",
+    "--home-warmth": String(light.warmth * 100) + "%",
+    "--home-night-depth": String(light.nightDepth * 100) + "%",
   } as CSSProperties;
 
   return (
