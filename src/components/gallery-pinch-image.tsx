@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { PointerEvent } from "react";
 
 type Point = { x: number; y: number };
 type Transform = { scale: number; x: number; y: number };
@@ -22,7 +23,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
     pointers.current.clear();
   }, [src]);
 
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = { x: event.clientX, y: event.clientY };
     pointers.current.set(event.pointerId, point);
@@ -47,7 +48,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
     }
   };
 
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!pointers.current.has(event.pointerId)) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const points = [...pointers.current.values()];
@@ -76,7 +77,7 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
     }
   };
 
-  const onPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerEnd = (event: PointerEvent<HTMLDivElement>) => {
     pointers.current.delete(event.pointerId);
     if (pointers.current.size === 1) {
       const remaining = [...pointers.current.values()][0];
@@ -123,7 +124,10 @@ export function GalleryPinchImage({ src, alt }: { src: string; alt: string }) {
         <button
           type="button"
           className="gallery-pinch-reset"
-          onClick={() => setTransform({ scale: 1, x: 0, y: 0 })}
+          onClick={(event) => {
+            event.stopPropagation();
+            setTransform({ scale: 1, x: 0, y: 0 });
+          }}
           aria-label="Reset zoom"
         >
           Reset
