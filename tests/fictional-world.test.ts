@@ -56,7 +56,7 @@ describe("Dear Dominic fictional world catalog", () => {
     const sceneSource = read("../src/components/world-place-scene.tsx");
     const worldSource = read("../src/components/world-experience-screen.tsx");
     for (const scene of ["cafe", "market", "bookshop", "cinema", "studio", "music-hall", "garden", "waterfront"]) {
-      expect(sceneSource).toContain(scene + ":");
+      expect(sceneSource).toContain(scene === "music-hall" ? '"music-hall":' : scene + ":");
     }
     expect(sceneSource).toContain('role="img"');
     expect(sceneSource).toContain('aria-label={place.name + " illustrated scene"}');
