@@ -225,6 +225,7 @@ export async function persistMusicShare(
       .maybeSingle();
     if (error) throw error;
     existingSong = data;
+    if (!existingSong) songItemId = null;
   } else {
     const { data: songs, error } = await db.from("diario_items")
       .select("id,title,status,data")
