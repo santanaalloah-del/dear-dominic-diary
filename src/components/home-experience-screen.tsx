@@ -105,7 +105,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
         <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
         <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
-        <div className="home-scene-caption"><span className="type-overline">SCENE PREVIEW · {time.timeLabel}</span><p>The light changes. This place stays ours.</p><small className="home-layout-note">Atmosphere study only · the official apartment layout remains untouched.</small></div>
+        <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p><small className="home-layout-note">Atmosphere study only · the official apartment layout remains untouched.</small></div>
         <div className="home-scene-hotspots" aria-label="Objects in the home">
           {objects.map(({ id, title, icon: Icon, className }) => (
             <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /></button>
