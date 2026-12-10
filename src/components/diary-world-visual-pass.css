@@ -562,3 +562,48 @@
 .date-connected-moment-copy { display: grid; gap: 4px; }
 .date-connected-moment-copy strong { font: 18px var(--font-display); color: var(--wine); }
 .date-connected-moment-copy em { color: var(--brown-soft); font: italic 11px var(--font-display); }
+
+
+/* Native-feeling gallery zoom: pinch to enlarge, drag while enlarged, double-tap to toggle. */
+.gallery-lightbox-frame {
+  width: min(100%, 760px);
+  min-height: 0;
+}
+.gallery-pinch-viewport {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: min(82dvh, 900px);
+  min-height: 260px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: zoom-in;
+  overscroll-behavior: contain;
+}
+.gallery-pinch-viewport img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  transform-origin: center center;
+  transition: transform 80ms linear;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.gallery-pinch-reset {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  padding: 8px 13px;
+  border: 1px solid rgb(255 245 232 / 35%);
+  border-radius: 999px;
+  background: rgb(36 20 23 / 72%);
+  color: #fff6e9;
+  font: 11px var(--font-body);
+  backdrop-filter: blur(10px);
+}
