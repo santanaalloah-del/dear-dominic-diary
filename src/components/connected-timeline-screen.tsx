@@ -182,137 +182,59 @@ export function ConnectedTimelineScreen() {
     >(null);
 
   useEffect(() => {
-    let active =
-      true;
+    let active = true;
+    const loadTimeout = window.setTimeout(() => {
+      if (!active) return;
+      setError("The timeline is taking longer than expected. You can retry without losing anything.");
+      setLoading(false);
+    }, 12000);
 
-    setLoading(
-      true
-    );
+    setLoading(true);
+    setError(null);
 
-    setError(
-      null
-    );
+    void getTimelineItems(session.user.id)
+      .then(async (loaded) => {
+        const hydrated = await hydrateDiaryItems(loaded);
+        const containerIds = hydrated
+          .filter(({ item }) =>
+            item.kind === "date" || item.kind === "story_memory"
+          )
+          .map(({ item }) => item.id);
 
-    void getTimelineItems(
-      session.user.id
-    )
-      .then(
-        async (
-          loaded
-        ) => {
-          const hydrated =
-            await hydrateDiaryItems(
-              loaded
-            );
+        const connections = await getMemoryConnectionMap({
+          userId: session.user.id,
+          memoryIds: containerIds,
+        });
 
-          const containerIds =
-            hydrated
-              .filter(
-                (
-                  entry
-                ) =>
-                  entry.item.kind ===
-                    "date" ||
-                  entry.item.kind ===
-                    "story_memory"
-              )
-              .map(
-                (
-                  entry
-                ) =>
-                  entry.item.id
-              );
+        const moments = collectDateConnectedMoments(
+          loaded.filter((item) => item.kind === "date")
+        );
 
-          const connections =
-            await getMemoryConnectionMap({
-              userId:
-                session.user.id,
-
-              memoryIds:
-                containerIds,
-            });
-
-          const moments =
-            collectDateConnectedMoments(
-              loaded.filter(
-                (
-                  item
-                ) =>
-                  item.kind ===
-                  "date"
-              )
-            );
-
-          return {
-            hydrated,
-            connections,
-            moments,
-          };
+        return { hydrated, connections, moments };
+      })
+      .then(({ hydrated, connections, moments }) => {
+        if (!active) return;
+        setItems(hydrated);
+        setConnectionMap(connections);
+        setDateMoments(moments);
+        setError(null);
+      })
+      .catch((nextError) => {
+        console.error("Could not open connected Timeline:", nextError);
+        if (active) {
+          setError("The timeline could not be opened. Try again in a moment.");
         }
-      )
-      .then(
-        ({
-          hydrated,
-          connections,
-          moments,
-        }) => {
-          if (
-            !active
-          ) {
-            return;
-          }
-
-          setItems(
-            hydrated
-          );
-
-          setConnectionMap(
-            connections
-          );
-
-          setDateMoments(
-            moments
-          );
-        }
-      )
-      .catch(
-        (
-          nextError
-        ) => {
-          console.error(
-            "Could not open connected Timeline:",
-            nextError
-          );
-
-          if (
-            active
-          ) {
-            setError(
-              "The timeline could not be opened."
-            );
-          }
-        }
-      )
-      .finally(
-        () => {
-          if (
-            active
-          ) {
-            setLoading(
-              false
-            );
-          }
-        }
-      );
+      })
+      .finally(() => {
+        window.clearTimeout(loadTimeout);
+        if (active) setLoading(false);
+      });
 
     return () => {
-      active =
-        false;
+      active = false;
+      window.clearTimeout(loadTimeout);
     };
-  }, [
-    session.user.id,
-    refreshKey,
-  ]);
+  }, [session.user.id, refreshKey]);
 
   const visible =
     useMemo(
@@ -520,25 +442,24 @@ export function ConnectedTimelineScreen() {
         )}
       </div>
 
-      {loading ? (
+      {error ? (
+        <div className="connected-empty connected-timeline-error" role="alert">
+          <Clock size={25} strokeWidth={1.3} />
+          <strong>The timeline needs another moment.</strong>
+          <p>{error}</p>
+          <button type="button" onClick={() => setRefreshKey((current) => current + 1)}>
+            Try again
+          </button>
+        </div>
+      ) : loading ? (
         <div className="connected-empty">
           Opening Timeline…
         </div>
-      ) : visible.length ===
-        0 ? (
+      ) : visible.length === 0 ? (
         <div className="connected-empty">
-          <Clock
-            size={
-              25
-            }
-            strokeWidth={
-              1.3
-            }
-          />
-
-          <strong>
-            The timeline begins here.
-          </strong>
+          <Clock size={25} strokeWidth={1.3} />
+          <strong>The timeline begins here.</strong>
+          <p>Real moments will gather here as they happen.</p>
         </div>
       ) : (
         <div className="connected-timeline-stream">

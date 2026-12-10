@@ -35,6 +35,8 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import bedroomEmpty from "@/assets/bedroom-empty.jpeg";
+import livingRoomEmpty from "@/assets/living-room-empty.jpeg";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { DiarioChat } from "@/components/diario-chat";
@@ -544,6 +546,11 @@ function DiarioApp() {
           {screen ===
             "gallery" && (
             <GalleryScreen />
+          )}
+
+          {screen ===
+            "music" && (
+            <MusicScreen />
           )}
 
           {screen ===
@@ -7810,7 +7817,7 @@ const openConnectionManager =
                             item.id
                           ] && (
                             <small>
-                              developing…
+                              Preparing preview…
                             </small>
                           )}
                         </>
@@ -12184,7 +12191,7 @@ function MorningNightScreen({
               dayView ===
               "morning"
                 ? bedroomEmpty
-                : room
+                : livingRoomEmpty
             }
             alt={
               dayView ===

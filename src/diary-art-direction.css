@@ -694,3 +694,74 @@ body { background: #24171d; color: var(--art-ink); }
   .home-scene-hotspots button { padding-inline: 7px; font-size: 9px; }
   .home-object-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Routes repaired after authenticated full-app QA. */
+.music-screen { padding: 26px 17px 34px; }
+.music-screen .screen-intro { padding: 5px 6px 18px; }
+.music-screen .music-empty,
+.music-screen .music-library,
+.music-screen .music-rule,
+.music-screen .spotify-library-paper,
+.music-screen .music-playlist-board,
+.music-screen .music-section-panel {
+  margin: 0 0 15px;
+  padding: 16px;
+  border: 1px solid rgb(111 77 66 / 16%);
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff9ef, #eee0d1);
+  box-shadow: var(--art-shadow-soft);
+}
+.music-screen .music-empty h2 { color: #593842; font: 500 27px/1.05 var(--type-display); }
+.music-screen .music-empty p, .music-screen .music-rule p { color: #806b62; line-height: 1.5; }
+.music-screen .music-track { display: grid; grid-template-columns: 52px minmax(0,1fr); gap: 12px; padding: 12px 0; }
+.music-screen .music-track-copy strong { color: #563640; font: 500 20px/1.1 var(--type-display); }
+.music-screen .music-track-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 7px; }
+.music-screen .music-record { width: 48px; height: 48px; }
+.music-screen .music-tabs, .music-screen .music-section-tabs { margin: 0 0 13px; }
+.music-screen .music-error, .music-screen [role="alert"] { color: #8b3e49; }
+.connected-timeline-screen { padding: 24px 17px 30px; }
+.connected-timeline-screen .connected-screen-intro { padding: 7px 5px 18px; }
+.connected-timeline-tabs {
+  display: flex; gap: 7px; margin: 0 0 16px; padding: 5px;
+  border: 1px solid var(--art-line); border-radius: 999px; background: #eee2d5;
+}
+.connected-timeline-tabs button {
+  flex: 1; min-height: 34px; border: 0; border-radius: 999px;
+  background: transparent; color: #856e65; font-size: 10px;
+}
+.connected-timeline-tabs button.active { background: #75424e; color: #fff5e8; }
+.connected-empty {
+  margin: 0 0 16px; padding: 25px 18px; border: 1px dashed #c6aa98;
+  border-radius: 16px; background: linear-gradient(145deg, #f8efe3, #eee0d1);
+  color: #806c63; text-align: center;
+}
+.connected-empty strong { display: block; margin: 8px 0; color: #593842; font: 500 24px var(--type-display); }
+.connected-empty p { margin: 6px 0 12px; }
+.connected-empty button {
+  min-height: 38px; padding: 0 15px; border: 1px solid #75424e;
+  border-radius: 999px; background: #75424e; color: #fff5e8;
+}
+.connected-timeline-stream { display: grid; gap: 12px; padding: 0 0 18px 12px; }
+.connected-timeline-entry {
+  position: relative; padding: 14px; border: 1px solid var(--art-line);
+  border-radius: 14px; background: #fff9ef; box-shadow: var(--art-shadow-soft);
+}
+.connected-timeline-entry time { color: #96776b; font-size: 9px; }
+.connected-timeline-entry strong { color: #563640; font: 500 21px var(--type-display); }
+.connected-timeline-entry p { color: #806b62; }
+.day-cycle-screen .screen-intro { padding: 6px 5px 18px; }
+.day-cycle-current, .day-cycle-context, .day-cycle-moment {
+  overflow: hidden; border: 1px solid var(--art-line); border-radius: 16px;
+  background: #fff8ee; box-shadow: var(--art-shadow-soft);
+}
+.day-cycle-current { margin-bottom: 14px; }
+.day-cycle-image img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+.day-cycle-copy { padding: 16px; }
+.day-cycle-copy h2 { color: #593842; font: 500 27px/1.05 var(--type-display); }
+.day-cycle-copy p, .day-cycle-context p { color: #806b62; line-height: 1.5; }
+.day-cycle-context { margin-bottom: 14px; padding: 15px; }
+.reference-subject-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.reference-subject-strip button { min-width: 0; padding: 9px 7px; white-space: normal; overflow-wrap: anywhere; }
+.reference-subject-strip button strong, .reference-subject-strip button small { display: block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.reference-subject-strip button small { font-size: 9px; line-height: 1.2; }

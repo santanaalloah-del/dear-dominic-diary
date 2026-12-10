@@ -62,10 +62,22 @@ async function mediaUrlForItem(item: DiarioItem): Promise<string | null> {
   const storage = storageInfo(item);
 
   if (storage) {
-    const { data, error } = await getCachedSignedUrl(storage.bucket, storage.path, 60 * 60);
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        getCachedSignedUrl(storage.bucket, storage.path, 60 * 60),
+        new Promise<null>((resolve) => {
+          timeoutId = setTimeout(() => resolve(null), 5000);
+        }),
+      ]);
 
-    if (!error && data?.signedUrl) {
-      return data.signedUrl;
+      if (result && !result.error && result.data?.signedUrl) {
+        return result.data.signedUrl;
+      }
+    } catch {
+      // Media is optional: a slow signed URL must not block the timeline itself.
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
     }
   }
 
