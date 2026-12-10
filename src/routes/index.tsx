@@ -54,6 +54,7 @@ import {
   type DiaryComposition,
 } from "@/components/diary-page-composer";
 import "@/components/world-objects-interaction.css";
+import "@/components/diary-world-visual-pass.css";
 import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
 import { HomeExperienceScreen } from "@/components/home-experience-screen";
@@ -1884,6 +1885,20 @@ const [selectedPhotoId, setSelectedPhotoId] =
       ? favoritePhotos
       : photos;
 
+  const selectedPhoto =
+    photos.find((photo) => photo.item.id === selectedPhotoId) ?? null;
+
+  useEffect(() => {
+    if (!selectedPhotoId) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedPhotoId(null);
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selectedPhotoId]);
+
   const handleFiles =
     async (
       event: React.ChangeEvent<HTMLInputElement>
@@ -1938,16 +1953,6 @@ const [selectedPhotoId, setSelectedPhotoId] =
         }
       }
     };
-
-  if (selectedPhotoId) {
-    return (
-      <ConnectedObjectDetailScreen
-        itemId={selectedPhotoId}
-        onOpenRelated={setSelectedPhotoId}
-        onBack={() => setSelectedPhotoId(null)}
-      />
-    );
-  }
 
   return (
     <section className="gallery-screen gallery-live visual-polished">
@@ -2578,6 +2583,53 @@ onClick={() =>
         <p role="alert">
           {error}
         </p>
+      )}
+
+      {selectedPhoto && (
+        <div
+          className="gallery-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photograph viewer"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedPhotoId(null);
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="gallery-lightbox-close"
+            aria-label="Close photograph"
+            onClick={() => setSelectedPhotoId(null)}
+          >
+            ×
+          </button>
+
+          <div
+            className="gallery-lightbox-frame"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <img
+              src={selectedPhoto.url}
+              alt={selectedPhoto.item.title ?? "A photograph from our gallery"}
+              draggable={false}
+            />
+            <div className="gallery-lightbox-caption">
+              {selectedPhoto.item.title ?? "A moment we kept"}
+              <small>
+                {selectedPhoto.item.event_at
+                  ? new Intl.DateTimeFormat("en", {
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                      timeZone: "America/Sao_Paulo",
+                    }).format(new Date(selectedPhoto.item.event_at))
+                  : "From our gallery"}
+              </small>
+            </div>
+          </div>
+        </div>
       )}
   
     </section>
