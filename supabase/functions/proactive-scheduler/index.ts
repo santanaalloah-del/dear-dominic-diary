@@ -410,24 +410,29 @@ Deno.serve(async (req) => {
 
         if (existingError) throw existingError;
 
-        if ((existing?.length ?? 0) === 0) {
-          const {
-            data: legacyExisting,
-            error: legacyExistingError,
-          } = await supabase
-            .from("proactive_events")
-            .select("id, status, scheduled_for, context")
-            .eq("user_id", userId)
-            .contains("context", {
-              generated_by: "proactive-scheduler",
-            })
-            .gte("scheduled_for", dayStart.toISOString())
-            .lt("scheduled_for", dayEnd.toISOString())
-            .neq("status", "cancelled");
+        // Always include legacy date-range rows as well as new schedule_date
+        // rows. A rescheduled legacy opportunity can coexist with a new-format
+        // row for the same day, so querying legacy rows only when the first
+        // query is empty can accidentally create duplicate daily slots.
+        const {
+          data: legacyExisting,
+          error: legacyExistingError,
+        } = await supabase
+          .from("proactive_events")
+          .select("id, status, scheduled_for, context")
+          .eq("user_id", userId)
+          .contains("context", {
+            generated_by: "proactive-scheduler",
+          })
+          .gte("scheduled_for", dayStart.toISOString())
+          .lt("scheduled_for", dayEnd.toISOString())
+          .neq("status", "cancelled");
 
-          if (legacyExistingError) throw legacyExistingError;
-          existing = legacyExisting ?? [];
-        }
+        if (legacyExistingError) throw legacyExistingError;
+        const existingById = new Map(
+          [...(existing ?? []), ...(legacyExisting ?? [])].map((row: any) => [row.id, row]),
+        );
+        existing = [...existingById.values()];
 
         const existingWindows = new Set<string>(
           (existing ?? [])

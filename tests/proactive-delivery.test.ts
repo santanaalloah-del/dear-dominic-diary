@@ -101,6 +101,12 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).not.toContain("return 4;");
   });
 
+  test("merges legacy date-range opportunities even when new-format slots exist", () => {
+    expect(scheduler).toContain("const existingById = new Map(");
+    expect(scheduler).toContain(".gte(\"scheduled_for\", dayStart.toISOString())");
+    expect(scheduler).not.toContain("if ((existing?.length ?? 0) === 0)");
+  });
+
   test("uses a 00-23 local clock so midnight does not suppress today's morning windows", () => {
     expect(scheduler).toContain('hourCycle: "h23"');
     expect(scheduler).not.toContain('hour12: false');
