@@ -303,6 +303,24 @@ const STRUCTURAL_KINDS = new Set<DiarioItemKind>([
   "home_object",
 ]);
 
+export async function getRecentRealMoments(
+  userId: string
+): Promise<ConnectedDiaryView[]> {
+  const { data, error } = await db
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .in("kind", ["photo", "video", "letter", "date", "diary", "song", "keepsake", "home_change"])
+    .not("event_at", "is", null)
+    .order("event_at", { ascending: false })
+    .limit(80);
+
+  if (error) throw error;
+
+  return hydrateDiaryItems((data ?? []) as DiarioItem[]);
+}
+
 export async function getConnectableDiaryItems(
   userId: string
 ): Promise<ConnectedDiaryView[]> {
