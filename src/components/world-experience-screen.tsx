@@ -112,7 +112,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         <h1>A city of our own.</h1>
         <p className="intro-copy">This is the little city that belongs to your story — not a real-world map. Start with a neighborhood, then choose a place to visit or keep for later.</p>
       </header>
-      <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>Little corners to discover, places to return to, and more of the city waiting beyond them.</p></div>
+      <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>These are the places currently on our map. More corners can be added as our little city grows.</p></div>
       <section className="world-district-section">
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
