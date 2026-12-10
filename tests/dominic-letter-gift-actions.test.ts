@@ -22,7 +22,11 @@ describe("Dominic letter and gift world actions", () => {
   test("supports concrete gifts as Keepsakes, not a parallel data model", () => {
     expect(chat).toContain('"give_gift"');
     expect(chat).toContain("await createKeepsake({");
-    expect(chat).toContain("Dominic gave a Gift");
+    expect(chat).toContain('initialStatus: "pending_gift"');
+    expect(chat).toContain("saved_to_box: false");
+    expect(chat).toContain("saveGiftToKeepsakes({ userId: session.user.id, keepsakeId: message.diaryItemId })");
+    expect(chat).toContain("Guardar na minha caixinha");
+    expect(chat).toContain("A little gift from Dominic");
     expect(world).toContain('kind: "keepsake"');
     expect(chat).toContain('givenBy: "dominic"');
     expect(world).toContain("given_by:");
