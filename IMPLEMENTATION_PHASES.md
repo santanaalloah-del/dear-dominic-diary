@@ -1,0 +1,59 @@
+# Dear Dominic Diary — Implementation Phase Tracker
+
+This file is the execution source of truth for the ten project phases. Work in order: finish and validate one phase before beginning the next. Do not duplicate completed work or silently move tasks between phases.
+
+## Working rules
+
+- Status values: **Concluído e testado**, **Implementado, falta testar**, **Em desenvolvimento**, **Planejado**.
+- A phase is complete only when its scope is implemented, tests pass, regressions are checked, and its remaining blockers are explicitly recorded.
+- Production is not changed during phase work. Prepare one coordinated release after Phase 10 and obtain explicit approval before merge/deploy.
+- Keep the current working branch as the candidate release branch; do not merge stale PRs or deploy partial phases.
+- No sample/filler history. Real memories, photos and keepsakes must retain provenance and safe deletion/archive semantics.
+
+## Product rule: Dominic's autonomy
+
+Autonomy means meaningful, affectionate initiatives that reach Alloah: a personal message, song, memory, discovery, place, photo, note, letter, gift, or diary entry. It does **not** mean continuous simulation of mundane routine, artificial moods/status updates, invented locations, fake work/friend schedules, or background activity that only fills history. Silence is valid when there is no meaningful reason to initiate. Background workers must be event-driven or limited to evaluating a possible meaningful gesture, with dedupe, cost accounting and delivery safeguards.
+
+The original Life Loop and Photo Engine workers must not be reactivated as-is. Phase 3 must redesign autonomy around meaningful events; Phase 4 handles photo creation and approval.
+
+## Phase status
+
+| Phase | Status | Scope and completion gate |
+|---|---|---|
+| 1. Audit and stabilization | **Concluído e testado** | Audit frontend/backend, auth, persistence, messages, push, RLS, migrations and deployed functions; fix known build/test issues; validate app build, lint, type checks and regression suite. Completed on the candidate branch. |
+| 2. Dominic Brain 2.0 | **Em desenvolvimento** | Canonical personality and prompt pack; episodic/semantic memory; provenance/confidence; relationship state; emotional context, humor, opinions, vulnerability and intimacy/consent; coherent chat and proactive behavior; same-completion follow-ups; cost accounting; meaningful initiative policy. Complete only after the canonical initiative prompt module and hosted function versions are reconciled and validated. |
+| 3. Meaningful Life Loop / autonomy | **Planejado** | Rebuild as event-driven, user-facing initiatives only. No continuous mundane routine simulation or artificial status/history. Decouple music sharing and meaningful discoveries from the retired Life Loop. Remove obsolete scheduled calls to retired workers in the coordinated release. |
+| 4. Photo Engine 2.0 | **Planejado** | Create/curate photos with identity references and wardrobe/context; user approval before import to Gallery; preserve provenance and real/private photos. Do not reactivate retired photo workers without explicit approval. |
+| 5. Letters, notes and gifts | **Planejado — partial code exists** | Complete the stationery/letter experience, notes and varied gifts; preserve the explicit “Guardar na minha caixinha” action and origin/story; only saved gifts enter Keepsakes. |
+| 6. Dates | **Planejado — existing module needs completion** | Polish the date catalog, choices, purchase persistence, venue artwork and resulting keepsakes without duplicate purchases or fake items. |
+| 7. Module integration | **Planejado** | Integrate Chat, Home, City, Diary, Memories, Gallery, Music, Places, Dates, Keepsakes, Letters, Photo Engine and Wardrobe without contradictory state or duplicated records. |
+| 8. Design and animation | **Planejado — partial visual work exists** | Finish the cozy illustrated romantic-vintage visual system, responsive layouts, symmetry, transitions and interaction polish. |
+| 9. Notifications | **Planejado — infrastructure exists** | Validate OneSignal registration and delivery end-to-end; dedupe, deep links, quiet hours/preferences, retries, and special letter/gift cards. |
+| 10. Final tests and optimization | **Planejado** | Full regression, performance, accessibility, security, cost/free-limit validation, data integrity and one coordinated production release. |
+
+## Current execution record
+
+### Phase 1 — completed
+
+- Candidate branch: `fix/illustrated-correspondence-gallery-nav-20261210`.
+- Phase 1 validation commit: `dbaa1ca903506df689869506f49492b5654be304`.
+- GitHub Actions run: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48638105295
+- Result: 268 tests across 42 files; build, focused lint and Edge Function type checks passed.
+- Production base at audit: `4955cdb282f4d5345c2033c141c8a8c95aa9b322`.
+- No production deployment, merge, SQL mutation or Edge Function deployment was performed.
+
+### Phase 2 — current work
+
+- Candidate branch contains the Brain 2.0 prompt pack, canon, relationship state, episodic/semantic memory and proactive delivery implementation.
+- Added a meaningful-initiative boundary: one optional generic opportunity per Brazil calendar day; Brain2 can send, reschedule or skip; a skipped opportunity consumes that day's slot; expired generic opportunities are closed rather than retried forever.
+- Chat and proactive prompts explicitly prohibit routine simulation, invented status/mood/activity updates and filler messages.
+- Latest full CI run at the time of this record: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48640160517 — 269 tests across 42 files, no failures; app build, lint and Edge Function type checks passed.
+- Live Supabase source drift still exists in `clever-service`, `proactive-brain`, `proactive-scheduler` and `push-dispatcher`; `memory` matches the candidate. Reconcile these in the single release, not by deploying partial functions.
+- The canonical database prompt module still needs a new migration for the autonomy boundary. Do not edit an already-applied migration or mutate production directly; generate the migration through the Supabase CLI when available.
+- Music autonomy currently depends on the retired Life Loop action source; decouple it during Phase 3 rather than reactivating the old worker.
+- Retired Life Loop and Photo Autonomy cron entries still call endpoints that return HTTP 410. They do not execute their retired AI work, but their scheduled calls should be cleaned up in the appropriate Phase 3/4 release migration.
+- Vercel's latest status has reported a build-rate limit. GitHub Actions has validated the candidate build; no production deployment has been made.
+
+## Release gate
+
+Do not merge or deploy production until Phase 10 is complete, the hosted Edge Functions and database migrations match the candidate, all tests pass, and Alloah explicitly approves the single coordinated release.
