@@ -607,3 +607,62 @@
   font: 11px var(--font-body);
   backdrop-filter: blur(10px);
 }
+
+
+/* Keepsakes: make the box feel curated, and let test-like entries be tucked away safely. */
+.keepsakes-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px !important;
+  margin: 16px 14px !important;
+  padding: 5px !important;
+  border: 1px solid color-mix(in oklab, var(--wine) 20%, var(--border));
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f4e8dc, #ead9cc);
+}
+.keepsakes-tabs button {
+  min-width: 0;
+  min-height: 35px;
+  padding: 6px 3px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent;
+  color: var(--wine);
+  font: 8px var(--font-body) !important;
+  letter-spacing: .04em;
+}
+.keepsakes-tabs button.active {
+  background: var(--wine) !important;
+  color: var(--cream) !important;
+  box-shadow: 0 3px 8px rgb(71 23 30 / 17%);
+}
+.keepsake-index-card {
+  position: relative;
+  grid-template-columns: 100px minmax(0, 1fr) !important;
+  padding: 11px !important;
+  border-radius: 5px 14px 5px 14px !important;
+  box-shadow: 0 6px 15px rgb(68 43 33 / 8%);
+}
+.keepsake-index-card > header strong { font-size: 21px !important; }
+.keepsake-archive-action {
+  grid-column: 2;
+  justify-self: start;
+  padding: 6px 11px;
+  border: 1px solid color-mix(in oklab, var(--wine) 25%, var(--border));
+  border-radius: 999px;
+  background: rgb(255 250 242 / 72%);
+  color: var(--wine);
+  font: 9px var(--font-body);
+}
+.keepsake-archive-action:disabled { opacity: .5; }
+.keepsakes-summary {
+  margin: 0 16px 18px !important;
+  padding: 12px 10px !important;
+  border-radius: 5px 14px 5px 14px;
+  background: linear-gradient(135deg, #f7ecdf, #eee0d3);
+}
+@media (max-width: 360px) {
+  .keepsakes-tabs { gap: 2px !important; margin-left: 8px !important; margin-right: 8px !important; }
+  .keepsakes-tabs button { font-size: 7px !important; }
+  .keepsake-index-card { grid-template-columns: 84px minmax(0, 1fr) !important; }
+}
