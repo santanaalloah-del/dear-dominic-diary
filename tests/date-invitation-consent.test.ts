@@ -25,6 +25,11 @@ describe("Dominic invitations cannot silently become planned Dates", () => {
     expect(isPendingDominicInvitation(confirmed)).toBe(false);
     expect(pendingInvitationHasAgreedDetails(confirmed)).toBe(false);
   });
+  test("a declined chat invitation is closed even when Dominic owns the original idea", () => {
+    const declined={owner:"dominic",data:{...chat.data,invitation_pending:false,declined_by:"alloah"}};
+    expect(isPendingDominicInvitation(declined)).toBe(false);
+    expect(pendingInvitationHasAgreedDetails(declined)).toBe(false);
+  });
   test("unrelated Dates do not require an invitation acceptance", () => {
     expect(isPendingDominicInvitation({owner:"shared",data:{flow_state:"idea"}})).toBe(false);
   });
