@@ -37,7 +37,7 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 | 5–6 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48671710430 | 283 tests / 45 files; build, lint, Edge Function type checks and full suite passed. |
 | 7 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48672071641 | 288 tests / 46 files; build, lint, Edge Function type checks and full suite passed. |
 | 8 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48673263145 | 292 tests / 47 files; build, lint, Edge Function type checks and full suite passed. |
-| 9 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48674704772 | 301 tests / 49 files; build, lint, all Edge Function type checks and full suite passed. |
+| 9–10 preflight | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48675327767 | 304 tests / 50 files; build, lint, all Edge Function type checks and full suite passed, including Brain2 autonomy migration and push preference tests. |
 
 ## Phase 10 — release preflight
 
@@ -47,9 +47,9 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 - Production URL: https://dear-dominic-diary-8rsuswdmw-diario3.vercel.app
 - Production commit/base: `4955cdb282f4d5345c2033c141c8a8c95aa9b322`, branch `fix/cozy-game-home-ui-20261210`.
 - Candidate branch: `fix/illustrated-correspondence-gallery-nav-20261210`.
-- Candidate is based directly on production base: 135 commits ahead, 0 behind, 43 changed files at the last comparison.
+- Candidate head at last comparison: `9f8a696cb86548e3014ec37564ff57b1aa280ce2`. It is based directly on production base: 140 commits ahead, 0 behind, 45 changed files.
 - Do **not** target `main`: it has diverged from the current production base (541 ahead / 6 behind in the last comparison).
-- Latest successful Vercel preview for the candidate is `dpl_DyjdbicGGodUVimi6pqShaT39tps`, built from commit `45ca4c45c0db29c977f6a9cb842d9e8b97cc5960` (Phase 8). Phase 9 code has GitHub Actions validation but no later successful Vercel preview because preview builds hit the Hobby build-rate limit.
+- Latest successful Vercel preview for the candidate is `dpl_DyjdbicGGodUVimi6pqShaT39tps`, built from commit `45ca4c45c0db29c977f6a9cb842d9e8b97cc5960` (Phase 8). Phase 9 and final Brain2 migration changes have GitHub Actions validation but no later Vercel preview; earlier preview attempts encountered the Vercel Hobby build-rate limit.
 - No PR, merge, production deployment, Supabase migration, Edge Function deployment, cron mutation or test push has been performed.
 
 ### Production Supabase drift — must reconcile in one release
@@ -73,3 +73,5 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 **Release gate:** Do not merge or deploy until Phase 10 is complete and Alloah explicitly approves the single coordinated release.
 
 - Brain2 prompt audit (read-only): `get_brain2_prompt_pack(uuid)` aggregates active `character_prompt_modules`; the new migration adds an idempotent behavior module at priority 220 to make the meaningful-autonomy contract explicit without overwriting the existing character modules.
+
+- Latest full candidate validation after adding both release migrations: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48675327767 — 304 tests across 50 files, 0 failures.
