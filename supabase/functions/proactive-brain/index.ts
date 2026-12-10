@@ -433,6 +433,33 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   return !existingArtifact || !existingCard;
 }
 
+async function ensureMessagePushOutbox(
+  supabase: any,
+  userId: string,
+  messageId: number,
+  message: string,
+  metadata: Record<string, unknown>,
+) {
+  const { data: existing, error: lookupError } = await supabase.from("push_outbox")
+    .select("id").eq("message_id", messageId).eq("notification_type", "message")
+    .limit(1).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing) return existing.id;
+
+  const { data: inserted, error: insertError } = await supabase.from("push_outbox").insert({
+    user_id: userId,
+    message_id: messageId,
+    notification_type: "message",
+    title: "Dominic",
+    body: message,
+    target_route: "chat",
+    status: "pending",
+    metadata,
+  }).select("id").single();
+  if (insertError) throw insertError;
+  return inserted.id;
+}
+
 async function maybeSendProactiveVoiceNote(
   supabase: any,
   supabaseUrl: string,
@@ -525,6 +552,11 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     savedMessage = inserted;
   }
 
+  await ensureMessagePushOutbox(supabase, userId, savedMessage.id, message, {
+    source: "chat-same-completion",
+    proactive_event_id: event.id,
+  });
+
   const { error: finalizeError } = await supabase.from("proactive_events").update({
     status: "sent", message_id: savedMessage.id, processed_at: new Date().toISOString(),
     decision_reason: "same_completion_contextual_followup_sent_without_ai_call",
@@ -535,19 +567,6 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     .update({ updated_at: savedMessage.created_at ?? new Date().toISOString() })
     .eq("id", conversationId).eq("user_id", userId);
   if (conversationUpdateError) console.error("Follow-up conversation timestamp update failed:", conversationUpdateError);
-
-  const { data: existingPush, error: pushLookupError } = await supabase.from("push_outbox")
-    .select("id").eq("message_id", savedMessage.id).eq("notification_type", "message")
-    .limit(1).maybeSingle();
-  if (pushLookupError) throw pushLookupError;
-  if (!existingPush) {
-    const { error: pushError } = await supabase.from("push_outbox").insert({
-      user_id: userId, message_id: savedMessage.id, notification_type: "message",
-      title: "Dominic", body: message, target_route: "chat", status: "pending",
-      metadata: { source: "chat-same-completion", proactive_event_id: event.id },
-    });
-    if (pushError) console.error("Prepared follow-up push enqueue failed:", pushError);
-  }
 
   return { processed: true, decision: "send", message_id: savedMessage.id, cost_usd: 0 };
 }
@@ -781,6 +800,10 @@ Deno.serve(async (req) => {
               event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
           }
         }
+        await ensureMessagePushOutbox(
+          supabase, userId, existingMessageId, String(priorMessages[0].content ?? ""),
+          { source: "proactive-brain", proactive_event_id: event.id, recovered: true },
+        );
         const { error: finalizeError } = await supabase
           .from("proactive_events")
           .update({status: "sent", message_id: existingMessageId,
@@ -1490,7 +1513,12 @@ Decide whether Dominic naturally initiates contact now.
             event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
         }
       }
-      // Mark real Chat delivery before notifications or lived-event enrichment.
+      await ensureMessagePushOutbox(supabase, userId, insertedMessage.id, message, {
+        source: "proactive-brain",
+        proactive_event_id: event.id,
+        voice_note: false,
+      });
+      // A proactive event is finalized only after its message and push outbox row exist.
       const { data: committed, error: deliveryError } = await supabase
         .from("proactive_events")
         .update({
@@ -1561,42 +1589,6 @@ Decide whether Dominic naturally initiates contact now.
         console.error("Proactive conversation timestamp update failed:", conversationUpdateError);
       }
 
-      /*
-       * Push always points to a real,
-       * persisted conversation message.
-       */
-      const {
-        error:
-          pushOutboxError,
-      } = await supabase
-        .from("push_outbox")
-        .insert({
-          user_id:
-            userId,
-          message_id:
-            insertedMessage.id,
-          notification_type:
-            "message",
-          title: "Dominic",
-          body: message,
-          target_route:
-            "chat",
-          status:
-            "pending",
-          metadata: {
-            source:
-              "proactive-brain",
-            proactive_event_id:
-              event.id,
-            voice_note: proactiveVoiceNoteCreated,
-          },
-        });
-
-      if (pushOutboxError) {
-        // An auxiliary push failure never undoes or resends a real message.
-        console.error("Proactive push enqueue failed; message remains sent:", pushOutboxError);
-      }
-
       return jsonResponse({
         ok: true,
         processed: true,
@@ -1615,7 +1607,30 @@ Decide whether Dominic naturally initiates contact now.
         processingError,
       );
       if (persistedMessageId !== null) {
-        // Never retry a billable send once the original message exists.
+        // Recover auxiliary notification delivery without generating or billing a second message.
+        try {
+          const { data: persistedMessage, error: persistedMessageError } = await supabase
+            .from("messages").select("content").eq("id", persistedMessageId)
+            .eq("user_id", userId).maybeSingle();
+          if (persistedMessageError) throw persistedMessageError;
+          if (!persistedMessage) throw new Error("Persisted proactive message was not found during push recovery.");
+          await ensureMessagePushOutbox(supabase, userId, persistedMessageId, String(persistedMessage.content ?? ""), {
+            source: "proactive-brain",
+            proactive_event_id: event.id,
+            recovered: true,
+          });
+        } catch (pushRecoveryError) {
+          const retryAt = new Date(Date.now() + 5 * 60_000);
+          const { error: retryError } = await supabase.from("proactive_events")
+            .update({ status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+              decision_reason: "push_outbox_recovery_retry" })
+            .eq("id", event.id).eq("status", "processing");
+          if (retryError) console.error("Could not reschedule push outbox recovery:", retryError);
+          console.error("Persisted proactive message is waiting for push outbox recovery:", pushRecoveryError);
+          return jsonResponse({ ok: false, processed: false, decision: "push_retry",
+            event_id: event.id, message_id: persistedMessageId, scheduled_for: retryAt.toISOString() }, 503);
+        }
+
         const { error: recoverError } = await supabase.from("proactive_events")
           .update({status: "sent", message_id: persistedMessageId,
             processed_at: new Date().toISOString(),

@@ -38,6 +38,14 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
       .toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
 
+  test("requires a push outbox row before finalizing proactive message delivery", () => {
+    expect(brain).toContain("async function ensureMessagePushOutbox(");
+    expect(brain).toContain("await ensureMessagePushOutbox(supabase, userId, insertedMessage.id, message");
+    expect(brain).toContain("await ensureMessagePushOutbox(\n          supabase, userId, existingMessageId");
+    expect(brain).toContain("push_outbox_recovery_retry");
+    expect(brain).not.toContain("Proactive push enqueue failed; message remains sent");
+  });
+
   test("checks database errors when rescheduling provider and technical failures", () => {
     expect(brain).toContain("if (budgetRetryError) throw budgetRetryError;");
     expect(brain).toContain("if (providerRetryError) throw providerRetryError;");
