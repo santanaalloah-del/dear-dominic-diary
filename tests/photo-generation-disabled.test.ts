@@ -79,7 +79,7 @@ describe("ChatGPT-based photo workflow", () => {
     expect(objectVisualApi).toContain("IMAGE_MODEL");
     expect(objectVisualClient).toContain("generateObjectVisual");
     expect(dates).toContain("generateObjectVisual");
-    expect(root).toContain("generateObjectVisual");
+    expect(chat).toContain("generateObjectVisual");
   });
 
   test("Gallery, visual references and real chat photo attachments remain available", () => {
