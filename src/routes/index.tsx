@@ -2821,20 +2821,6 @@ const [selectedPhotoId, setSelectedPhotoId] =
               alt={selectedPhoto.item.title ?? "A photograph from our gallery"}
               onSwipe={navigatePhoto}
             />
-            <div className="gallery-lightbox-caption">
-              {selectedPhoto.item.title ?? "A moment we kept"}
-              {typeof selectedPhoto.item.data?.source_label === "string" && <small>{selectedPhoto.item.data.source_label}</small>}
-              <small>
-                {selectedPhoto.item.event_at
-                  ? new Intl.DateTimeFormat("en", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                      timeZone: "America/Sao_Paulo",
-                    }).format(new Date(selectedPhoto.item.event_at))
-                  : "From our gallery"}
-              </small>
-            </div>
             {selectionMode && selectedPhotoIds.length > 0 && (
               <div className="gallery-viewer-bulk-actions">
                 <strong>{selectedPhotoIds.length} selected</strong>
