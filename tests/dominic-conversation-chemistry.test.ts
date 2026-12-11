@@ -99,6 +99,9 @@ describe("Dominic conversational chemistry and emotional context", () => {
     expect(source).toContain("max_output_tokens: 2000");
     expect(source).toContain("const output = Array.isArray(data?.output)");
     expect(source).toContain("extractOpenRouterResponseText(repairData)");
+    expect(source).toContain('annotation?.type === "url_citation"');
+    expect(source).toContain("If Alloah explicitly asks you to Google something");
+    expect(source).toContain("Never claim you searched, checked Google, or verified something");
     expect(source).toContain("input: repairMessages");
     expect(source).not.toContain("temperature: 0.9");
     expect(source).not.toContain("temperature: 0.45");
