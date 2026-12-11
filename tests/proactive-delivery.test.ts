@@ -250,7 +250,7 @@ describe("Dominic initiative decisions allow meaningful silence", () => {
 
   test("ordinary chat boundary cannot disable proactive fictional-life actions", () => {
     expect(service).toContain("AUTONOMY AND BACKGROUND ACTIVITY BOUNDARY:");
-    expect(service).toContain("the separate proactive-brain system");
+    expect(service).toContain("separate proactive-brain system");
     expect(brain).toContain("Every scheduled opportunity MUST produce a new message");
     expect(brain).toContain("Original fictional events in Dominic's own world are explicitly required and welcome.");
   });
