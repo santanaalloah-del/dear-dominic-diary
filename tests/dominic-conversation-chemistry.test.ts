@@ -88,6 +88,8 @@ describe("Dominic conversational chemistry and emotional context", () => {
   test("uses GPT-6.2 Astra through Responses API with bounded on-demand web search", () => {
     expect(source).toContain('Deno.env.get("DOMINIC_CHAT_MODEL")');
     expect(source).toContain('"openai/gpt-6.2-astra"');
+    expect(source).toContain('Deno.env.get("DOMINIC_MEMORY_MODEL")');
+    expect(source).toContain('"google/gemini-3.8-flash"');
     expect(source).toContain("https://openrouter.ai/api/v1/responses");
     expect(source).toContain("input: messages");
     expect(source).toContain('type: "openrouter:web_search"');
