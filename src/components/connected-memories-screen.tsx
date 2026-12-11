@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Image as ImageIcon, Plus, X } from "lucide-react";
 
 import { usePrivateDiario } from "@/components/private-diario";
@@ -24,6 +25,27 @@ import {
 import "./connected-diary.css";
 
 type MemoryFilter = "all" | "photos" | "letters" | "music" | "dates";
+type ChatMomentMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
+
+async function getRecentChatMomentMessages(userId: string): Promise<ChatMomentMessage[]> {
+  const { data, error } = await supabase
+    .from("messages")
+    .select("id,role,content,created_at")
+    .eq("user_id", userId)
+    .in("role", ["user", "assistant"])
+    .order("created_at", { ascending: false })
+    .limit(12);
+  if (error) throw error;
+  return (data ?? []).map((message) => ({
+    id: String(message.id),
+    role: message.role === "assistant" ? "assistant" : "user",
+    content: (message.content ?? "")
+      .replace(/<REPLY_TO\s*:[\s\S]*?>\s*/gi, "")
+      .replace(/\[\s*message_id\s*:[^\]]+\]\s*/gi, "")
+      .trim(),
+    created_at: message.created_at,
+  })).filter((message) => message.content.length > 0);
+}
 
 const filters: Array<{ id: MemoryFilter; label: string }> = [
   { id: "all", label: "All" },
@@ -61,6 +83,8 @@ export function ConnectedMemoriesScreen() {
 
   const [memories, setMemories] = useState<DiarioItem[]>([]);
   const [realMoments, setRealMoments] = useState<ConnectedDiaryView[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMomentMessage[]>([]);
+  const [savingChatMessageId, setSavingChatMessageId] = useState<string | null>(null);
   const [connectionMap, setConnectionMap] =
     useState<MemoryConnectionMap>({});
   const [selectedMemory, setSelectedMemory] =
@@ -80,12 +104,14 @@ export function ConnectedMemoriesScreen() {
   const [error, setError] = useState<string | null>(null);
 
   async function loadMemories() {
-    const [loaded, moments] = await Promise.all([
+    const [loaded, moments, messages] = await Promise.all([
       getMemories(session.user.id),
       getRecentRealMoments(session.user.id),
+      getRecentChatMomentMessages(session.user.id),
     ]);
     setMemories(loaded);
     setRealMoments(moments);
+    setChatMessages(messages);
 
     const map = await getMemoryConnectionMap({
       userId: session.user.id,
@@ -104,8 +130,9 @@ export function ConnectedMemoriesScreen() {
     void Promise.all([
       getMemories(session.user.id),
       getRecentRealMoments(session.user.id),
+      getRecentChatMomentMessages(session.user.id),
     ])
-      .then(async ([loaded, moments]) => {
+      .then(async ([loaded, moments, messages]) => {
         if (!active) return;
 
         const map = await getMemoryConnectionMap({
@@ -117,6 +144,7 @@ export function ConnectedMemoriesScreen() {
 
         setMemories(loaded);
         setRealMoments(moments);
+        setChatMessages(messages);
         setConnectionMap(map);
       })
       .catch((nextError) => {
@@ -151,6 +179,34 @@ export function ConnectedMemoriesScreen() {
     if (!kind) return realMoments;
     return realMoments.filter((view) => view.item.kind === kind);
   }, [realMoments, filter]);
+
+  const savedChatMessageIds = useMemo(() => new Set(
+    memories
+      .map((memory) => memory.data?.source_chat_message_id)
+      .filter((id): id is string | number => typeof id === "string" || typeof id === "number")
+      .map((id) => String(id))
+  ), [memories]);
+
+  async function keepChatMessageAsMoment(message: ChatMomentMessage) {
+    if (savedChatMessageIds.has(message.id) || savingChatMessageId) return;
+    setSavingChatMessageId(message.id);
+    setError(null);
+    try {
+      const created = await createMemory({
+        userId: session.user.id,
+        title: message.role === "assistant" ? "A message from Dominic" : "A message from you",
+        body: message.content,
+        eventAt: message.created_at,
+        sourceChatMessageId: message.id,
+      });
+      setMemories((current) => [created, ...current]);
+    } catch (saveError) {
+      console.error("Could not save chat message to Moments:", saveError);
+      setError("This chat message could not be saved. Please try again.");
+    } finally {
+      setSavingChatMessageId(null);
+    }
+  }
 
   const groupedMemories = useMemo(() => {
     const groups: Array<{
@@ -504,7 +560,7 @@ export function ConnectedMemoriesScreen() {
 
       {loading ? (
         <div className="connected-empty">Opening Memories…</div>
-      ) : groupedMemories.length === 0 && visibleRealMoments.length === 0 ? (
+      ) : groupedMemories.length === 0 && visibleRealMoments.length === 0 && chatMessages.length === 0 ? (
         <div className="connected-empty connected-moments-empty">
           <div className="connected-empty-art" aria-hidden="true">
             <svg viewBox="0 0 150 112" fill="none">
@@ -594,6 +650,26 @@ export function ConnectedMemoriesScreen() {
             </section>
           ))}
         </div>
+      )}
+
+      {chatMessages.length > 0 && (
+        <section className="connected-memory-objects connected-chat-moments">
+          <header><div><small>WORDS WE SHARED</small><strong>From our conversation</strong></div></header>
+          <div className="connected-chat-moment-list">
+            {chatMessages.map((message) => {
+              const saved = savedChatMessageIds.has(message.id);
+              return (
+                <article className="connected-chat-moment" key={message.id}>
+                  <small>{message.role === "assistant" ? "Dominic" : "You"} · {new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(message.created_at))}</small>
+                  <p>{message.content}</p>
+                  <button type="button" disabled={saved || savingChatMessageId !== null} onClick={() => void keepChatMessageAsMoment(message)}>
+                    {saved ? "Kept in Moments" : savingChatMessageId === message.id ? "Saving…" : "Keep this message"}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {visibleRealMoments.length > 0 && (

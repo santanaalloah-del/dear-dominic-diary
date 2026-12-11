@@ -1174,3 +1174,7 @@
   min-height: 0 !important;
   max-height: 100% !important;
 }
+
+
+.messenger-person-name{font:500 25px/.98 var(--font-display)!important;letter-spacing:-.025em}
+.alloah-presence-trigger{font:17px/1 var(--font-hand)!important;letter-spacing:.015em;color:var(--chat-accent)!important;-webkit-text-fill-color:var(--chat-accent)!important}

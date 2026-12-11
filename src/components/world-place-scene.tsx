@@ -12,7 +12,7 @@ const sceneArtwork: Record<WorldPlace["scene"], ReactNode> = {
   waterfront: <g><path d="M0 225H900V360H0Z" fill="#7a9a9b"/><path d="M0 260Q170 230 330 260T660 260T900 250V360H0Z" fill="#557d88"/><path d="M0 295Q170 270 330 295T660 295T900 285M0 325Q170 300 330 325T660 325T900 315" stroke="#b9d0c5" strokeWidth="7" fill="none"/><path d="M650 225V90L680 55L710 90V225Z" fill="#e8d2ae" stroke="#7a635a" strokeWidth="8"/><path d="M668 115H692V160H668Z" fill="#d58d77"/><circle cx="690" cy="62" r="32" fill="#f1d3a3" opacity=".75"/><path d="M0 220Q190 190 380 220T900 215" stroke="#e5d3b3" strokeWidth="10" fill="none"/></g>,
 };
 
-export function WorldPlaceScene({ place }: { place: WorldPlace }) {
+export function WorldPlaceScene({ place, showCaption = true }: { place: WorldPlace; showCaption?: boolean }) {
   return (
     <div className={"world-place-illustration world-scene-" + place.scene}>
       <svg viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label={place.name + " illustrated scene"}>
@@ -21,7 +21,7 @@ export function WorldPlaceScene({ place }: { place: WorldPlace }) {
         {sceneArtwork[place.scene]}
         <path d="M0 0H900V360H0Z" fill="none" stroke="rgba(255,245,225,.34)" strokeWidth="12"/>
       </svg>
-      <div className="world-place-scene-caption"><span>{place.category}</span><strong>{place.name}</strong></div>
+      {showCaption && <div className="world-place-scene-caption"><span>{place.category}</span><strong>{place.name}</strong></div>}
     </div>
   );
 }

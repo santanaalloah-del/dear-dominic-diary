@@ -2501,3 +2501,152 @@ button:active:not(:disabled) {
   margin-bottom: 0 !important;
   padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
 }
+
+
+/* Chat viewport: one explicit area above the floating navigation. */
+.phone-shell.app-shell > .app-shell-content.screen-chat {
+  display:block!important;
+  height:calc(100% - var(--app-nav-height) - var(--app-nav-bottom) - 10px)!important;
+  max-height:calc(100% - var(--app-nav-height) - var(--app-nav-bottom) - 10px)!important;
+  min-height:0!important;
+  padding:env(safe-area-inset-top) 0 0!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+.screen-chat .messenger-chat {
+  display:flex!important; flex-direction:column!important;
+  width:100%!important; height:100%!important; min-height:0!important;
+  max-height:100%!important; overflow:hidden!important;
+}
+.screen-chat .messenger-header,
+.screen-chat .chat-profile-inline-error,
+.screen-chat .chat-now-playing,
+.screen-chat .chat-floating-date { flex:0 0 auto!important; }
+.screen-chat .messenger-conversation,
+.screen-chat .live-conversation {
+  flex:1 1 0%!important; min-height:0!important; height:auto!important; overflow:hidden!important;
+}
+.screen-chat .messenger-messages { min-height:100%!important; overscroll-behavior:contain; }
+.screen-chat .messenger-composer-wrap,
+.screen-chat .live-composer-wrap {
+  position:relative!important; inset:auto!important; z-index:25!important;
+  flex:0 0 auto!important; flex-shrink:0!important; margin:0!important;
+  padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
+}
+.screen-chat .conversation-scroll {
+  position:absolute!important; right:14px!important; bottom:12px!important; left:auto!important;
+  z-index:24!important; width:42px!important; height:42px!important;
+  min-width:42px!important; min-height:42px!important;
+  border:1px solid color-mix(in oklab,var(--chat-accent) 24%,transparent)!important;
+  border-radius:50%!important; background:color-mix(in oklab,var(--chat-panel) 96%,white)!important;
+  color:var(--chat-accent)!important;
+  box-shadow:0 5px 18px color-mix(in oklab,var(--chat-ink) 15%,transparent)!important;
+}
+.screen-chat .messenger-message,.screen-chat .messenger-bubble {
+  touch-action:pan-y; -webkit-tap-highlight-color:transparent;
+}
+.screen-chat .messenger-message { cursor:pointer; }
+
+/* Home clock: an elegant detail, not a pill. */
+.home-experience-screen .home-time-stamp {
+  padding:0!important; border:0!important; border-radius:0!important;
+  background:transparent!important; box-shadow:none!important;
+  color:#8a6660!important; font:italic 15px/1 var(--font-display)!important;
+  letter-spacing:.015em;
+}
+
+/* Gallery selection marks should never compete with the photographs. */
+.gallery-photo-grid > figure.gallery-photo-item {
+  position:relative!important; min-width:0; aspect-ratio:4/5;
+  overflow:hidden; border-radius:18px; background:var(--paper-deep);
+}
+.gallery-photo-grid > figure.gallery-photo-item > img {
+  display:block; width:100%; height:100%; aspect-ratio:4/5; object-fit:cover;
+}
+.gallery-photo-media { border-width:3px!important; }
+.gallery-photo-select-toggle {
+  position:absolute!important; top:8px!important; right:8px!important; z-index:5!important;
+  display:grid!important; place-items:center!important; width:28px!important; height:28px!important;
+  min-width:28px!important; min-height:28px!important; padding:0!important;
+  border:1px solid rgba(255,250,242,.88)!important; border-radius:50%!important;
+  background:rgba(255,249,240,.82)!important; color:#713747!important;
+  box-shadow:0 2px 9px rgba(40,22,24,.16)!important; font:12px/1 var(--font-body)!important;
+  backdrop-filter:blur(8px);
+}
+.gallery-photo-select-toggle[aria-pressed="true"] {
+  background:#713747!important; color:#fff8ed!important; border-color:#fff8ed!important;
+}
+
+/* Wardrobe: clear dressing-room tabs and generous garment portraits. */
+.wardrobe-live .wardrobe-owner-tabs,
+.wardrobe-live .wardrobe-view-tabs,
+.wardrobe-live .wardrobe-category-tabs {
+  background:linear-gradient(145deg,#f7ebdf,#ead8ce)!important;
+  border-color:rgba(113,55,71,.18)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 7px 18px rgba(78,42,48,.06);
+}
+.wardrobe-live .wardrobe-owner-tabs button,
+.wardrobe-live .wardrobe-view-tabs button,
+.wardrobe-live .wardrobe-category-tabs button {
+  min-height:42px!important; font:12px var(--font-display)!important;
+}
+.wardrobe-live .wardrobe-owner-tabs button.active,
+.wardrobe-live .wardrobe-view-tabs button.active,
+.wardrobe-live .wardrobe-category-tabs button.active {
+  background:#fff9f0!important; color:#713747!important;
+  box-shadow:0 4px 12px rgba(74,35,45,.12),inset 0 1px 0 #fff!important;
+}
+.wardrobe-live .wardrobe-item-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:15px!important; padding:12px 15px 24px!important;
+}
+.wardrobe-live .wardrobe-item {
+  display:flex!important; flex-direction:column!important; min-width:0; padding:9px!important;
+  border:1px solid rgba(113,55,71,.16)!important; border-radius:22px!important;
+  background:linear-gradient(155deg,#fffaf3,#f1e3d7)!important;
+  box-shadow:0 10px 24px rgba(68,39,42,.08)!important;
+}
+.wardrobe-live .wardrobe-item-image {
+  width:100%!important; height:176px!important; min-height:176px!important;
+  display:grid; place-items:center; overflow:hidden; border-radius:16px!important;
+  background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.86),transparent 60%),linear-gradient(145deg,#f4e7d8,#e4d0c2 58%,#d6c1b2)!important;
+}
+.wardrobe-live .wardrobe-item-image img {
+  display:block; width:100%!important; height:100%!important; object-fit:contain!important;
+}
+.wardrobe-live .wardrobe-item > span { display:grid; gap:4px; min-width:0; padding:10px 3px 5px; }
+.wardrobe-live .wardrobe-item > span strong { color:#62404a; font:500 16px/1.12 var(--font-display); }
+.wardrobe-live .wardrobe-item > span small { color:#92716d; font:9px/1.35 var(--font-body); }
+.wardrobe-live .wardrobe-item .wardrobe-wear-button {
+  align-self:stretch; min-height:36px!important; margin-top:5px;
+  border:1px solid rgba(113,55,71,.18)!important; border-radius:999px!important;
+  background:#f2e1dc!important; color:#713747!important; font:10px var(--font-body)!important;
+}
+@media(max-width:360px) {
+  .wardrobe-live .wardrobe-item-grid { gap:10px!important; padding-inline:11px!important; }
+  .wardrobe-live .wardrobe-item-image { height:148px!important; min-height:148px!important; }
+}
+
+/* A small envelope flap rotates open; the paper follows it out. */
+.letters-live .letter-envelope-visual {
+  overflow:hidden!important; perspective:520px; transform-style:preserve-3d;
+  background:linear-gradient(145deg,#fbf1e6,#ead7c9)!important;
+}
+.letters-live .letter-envelope-flap {
+  top:0!important; left:0!important; width:100%!important; height:58%!important;
+  border:0!important; border-radius:0!important;
+  background:linear-gradient(180deg,#f5e4d8,#e7c9c0)!important;
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  transform:rotateX(0deg)!important; transform-origin:50% 0%!important;
+  transform-style:preserve-3d; backface-visibility:hidden; z-index:3;
+}
+.letters-live .letter-envelope-visual > svg {
+  position:relative; z-index:4; transition:opacity 220ms ease,transform 260ms ease;
+}
+.letters-live .letters-saved-item.is-expanded .letter-envelope-flap { transform:rotateX(178deg)!important; }
+.letters-live .letters-saved-item.is-expanded .letter-open-content {
+  animation:letter-paper-out 560ms cubic-bezier(.16,.84,.22,1) both;
+}
+@media(prefers-reduced-motion:reduce) {
+  .letters-live .letter-envelope-flap,.letters-live .letter-open-content { animation:none!important; transition:none!important; }
+}

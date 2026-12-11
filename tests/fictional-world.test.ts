@@ -6,6 +6,46 @@ import { getTimelineDisposition } from "../src/lib/timeline-classification";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
+describe("Dear Dominic experience polish", () => {
+  test("keeps the chat composer at the bottom of the available app viewport", () => {
+    const styles = read("../src/styles.css");
+    expect(styles).toContain("height:calc(100% - var(--app-nav-height) - var(--app-nav-bottom) - 10px)");
+    expect(styles).toContain("flex:1 1 0%");
+    expect(styles).toContain(".screen-chat .conversation-scroll");
+    expect(styles).toContain("margin:0!important");
+  });
+
+  test("uses Dominic's actual conversation for the Home note", () => {
+    const home = read("../src/components/home-experience-screen.tsx");
+    expect(home).toContain('.from("messages")');
+    expect(home).toContain("setDailyNote(latestPersonalReply ?? null)");
+    expect(home).not.toContain("morningNotes");
+    expect(home).not.toContain("nightNotes");
+    expect(home).toContain("writeBackToDominic");
+  });
+
+  test("includes real chat messages in Moments and can keep them", () => {
+    const moments = read("../src/components/connected-memories-screen.tsx");
+    expect(moments).toContain("getRecentChatMomentMessages");
+    expect(moments).toContain("sourceChatMessageId: message.id");
+    expect(moments).toContain("From our conversation");
+    expect(moments).toContain("Keep this message");
+  });
+
+  test("keeps Gallery selection controls smaller than the photos", () => {
+    const gallery = read("../src/styles.css");
+    expect(gallery).toContain("width:28px!important");
+    expect(gallery).toContain("aspect-ratio:4/5");
+  });
+
+  test("uses painted venue scenes for fictional-city district cards", () => {
+    const world = read("../src/components/world-experience-screen.tsx");
+    expect(world).toContain("showCaption={false}");
+    expect(world).toContain("const districtScene = WORLD_PLACES.find");
+  });
+
+});
+
 describe("Dear Dominic fictional world catalog", () => {
   test("keeps the city catalog in preview until canon is approved", () => {
     expect(WORLD_CATALOG_STATE).toBe("preview");

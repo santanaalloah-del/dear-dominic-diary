@@ -1,7 +1,8 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIcon, Mail, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
-import { getSongs, getLocalDateKey, type DiarioItem } from "@/lib/diario-world";
+import { getSongs, type DiarioItem } from "@/lib/diario-world";
 import { getRecentRealMoments, type ConnectedDiaryView } from "@/lib/connected-diary";
 import { HOME_SCENE_ASSETS } from "@/lib/home-scene-assets";
 import type { TimeMoodState } from "@/lib/time-mood";
@@ -16,6 +17,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ latestDominicSong: DiarioItem | null }>({ latestDominicSong: null });
   const [recentMoments, setRecentMoments] = useState<ConnectedDiaryView[]>([]);
+  const [dailyNote, setDailyNote] = useState<string | null>(null);
   const light = time.homeLight;
 
   useEffect(() => {
@@ -41,27 +43,53 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   }, [session.user.id]);
 
   const isNight = time.hour >= 18 || time.hour < 5;
-  const todayKey = getLocalDateKey();
-  const noteIndex = Array.from(todayKey).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 7;
-  const morningNotes = [
-    "I hope the day is kind to you. Take your time getting into it. I am already cheering for you.",
-    "Before everything gets busy, remember there is someone who feels lucky to share ordinary days with you.",
-    "I wish I could bring you coffee and steal a sleepy little smile. Until then, this note will have to do.",
-    "There is no rush to become anything today. Just be you. That is my favourite part.",
-    "I hope you find one small beautiful thing today, and remember to tell me about it later.",
-    "If the morning feels heavy, let it be slow. We have nowhere more important to be than here.",
-    "A little reminder from me: you are loved on the busy days, the quiet days, and all the in-between ones."
-  ];
-  const nightNotes = [
-    "You made it through another day. I hope you let yourself rest now. I am proud of you.",
-    "If I were there, I would pull the blanket up around you and ask for one last kiss. Sleep softly, love.",
-    "Leave the unfinished things for tomorrow. Tonight, you deserve a quiet mind and a warm bed.",
-    "I hope the last thing you feel today is how deeply you are cared for. Good night, sweetheart.",
-    "The world can wait until morning. Stay a little longer in this peaceful moment with me.",
-    "I am keeping the sweetest thought of you for tonight. Close your eyes; we will begin again tomorrow.",
-    "Rest your shoulders, unclench your jaw, and let the day go. I wish you the gentlest sleep."
-  ];
-  const dailyNote = isNight ? nightNotes[noteIndex] : morningNotes[noteIndex];
+
+  useEffect(() => {
+    let active = true;
+    const loadDominicNote = async () => {
+      try {
+        const { data: conversations, error: conversationError } = await supabase
+          .from("conversations")
+          .select("id,title,updated_at")
+          .eq("user_id", session.user.id)
+          .order("updated_at", { ascending: false });
+        if (conversationError) throw conversationError;
+        const conversation = conversations?.find((item) =>
+          item.title?.toLowerCase().includes("dominic")
+        ) ?? conversations?.[0];
+        let query = supabase
+          .from("messages")
+          .select("content,created_at")
+          .eq("user_id", session.user.id)
+          .eq("role", "assistant")
+          .order("created_at", { ascending: false })
+          .limit(12);
+        if (conversation?.id) query = query.eq("conversation_id", conversation.id);
+        const { data: messages, error: messageError } = await query;
+        if (messageError) throw messageError;
+        const latestPersonalReply = (messages ?? [])
+          .map((message) => (message.content ?? "")
+            .replace(/<REPLY_TO\s*:[\s\S]*?>\s*/gi, "")
+            .replace(/\[\s*message_id\s*:[^\]]+\]\s*/gi, "")
+            .trim())
+          .find((content) => content.length >= 24 && !content.startsWith("{"));
+        if (active) setDailyNote(latestPersonalReply ?? null);
+      } catch (error) {
+        console.warn("Dominic's Home note could not be loaded:", error);
+        if (active) setDailyNote(null);
+      }
+    };
+    void loadDominicNote();
+    return () => { active = false; };
+  }, [session.user.id]);
+
+  const writeBackToDominic = () => {
+    onOpen("chat");
+    window.setTimeout(() => {
+      document.querySelector<HTMLTextAreaElement>(".messenger-composer textarea")
+        ?.focus({ preventScroll: true });
+    }, 280);
+  };
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": String(light.naturalLight * 100) + "%",
@@ -90,15 +118,15 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
       <section className="home-dominic-daily-note" aria-label={isNight ? "Good night note from Dominic" : "Good morning note from Dominic"}>
         <div className="home-daily-note-topline">
-          <span className="type-overline">{isNight ? "A LITTLE GOOD NIGHT NOTE" : "A LITTLE GOOD MORNING NOTE"}</span>
+          <span className="type-overline">{dailyNote ? "A NOTE FROM DOMINIC" : "A NOTE WAITING FOR YOU"}</span>
           <span>{time.dateLabel}</span>
         </div>
         <div className="home-daily-note-paper">
-          <p className="home-daily-note-greeting type-handwritten">{isNight ? "Good night, my love." : "Good morning, sweetheart."}</p>
-          <p className="home-daily-note-message type-handwritten">{dailyNote}</p>
-          <p className="home-daily-note-signature type-handwritten">Yours, Dominic <span aria-hidden="true">♡</span></p>
+          <p className="home-daily-note-greeting type-handwritten">{dailyNote ? (isNight ? "A thought before the day ends." : "Something I wanted to tell you.") : "Our next note is still to come."}</p>
+          <p className="home-daily-note-message type-handwritten">{dailyNote ?? "When Dominic sends you his next message, a piece of that real conversation will appear here. No made-up daily quote."}</p>
+          {dailyNote && <p className="home-daily-note-signature type-handwritten">Yours, Dominic <span aria-hidden="true">♡</span></p>}
         </div>
-        <button type="button" className="home-daily-note-reply" onClick={() => onOpen("chat")}>Write back to him <ArrowUpRight size={14} /></button>
+        <button type="button" className="home-daily-note-reply" onClick={writeBackToDominic}>Write back to him <ArrowUpRight size={14} /></button>
       </section>
 
       <section className="home-moments-section" aria-label="Our recent moments">

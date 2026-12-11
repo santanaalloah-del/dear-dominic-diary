@@ -217,9 +217,16 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         <div className="world-district-list">
           {WORLD_DISTRICTS.map((item, index) => {
             const districtPhoto = WORLD_PLACES.find((place) => place.districtId === item.id && Boolean(worldVisualsByPlace[place.id]));
+            const districtScene = WORLD_PLACES.find((place) => place.districtId === item.id);
             return (
             <button key={item.id} type="button" className={"world-district-choice" + (districtId === item.id ? " is-active" : "")} onClick={() => chooseDistrict(item.id)} aria-pressed={districtId === item.id}>
-              <span className={"world-district-art district-art-" + item.scene}>{districtPhoto ? <img src={worldVisualsByPlace[districtPhoto.id]} alt="" loading="lazy" /> : <><i /><i /><i /></>}</span>
+              <div className={"world-district-art district-art-" + item.scene}>
+                {districtPhoto
+                  ? <img src={worldVisualsByPlace[districtPhoto.id]} alt="" loading="lazy" />
+                  : districtScene
+                    ? <WorldPlaceScene place={districtScene} showCaption={false} />
+                    : <><i /><i /><i /></>}
+              </div>
               <span className="world-district-copy"><small>{String(index + 1).padStart(2, "0")} · DISTRICT</small><strong>{item.name}</strong><em>{item.subtitle}</em></span><ChevronRight size={16} />
             </button>
           );})}
