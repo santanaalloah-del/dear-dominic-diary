@@ -481,10 +481,16 @@ async function persistProactiveLifeEvent(
 ): Promise<string> {
   const sourceId = String(proactiveEventId);
   const { data: existing, error: existingError } = await supabase.from("lived_events")
-    .select("id").eq("user_id", userId).eq("source_type", "dominic_fictional_life")
+    .select("id,event_type,domain,summary,payload").eq("user_id", userId).eq("source_type", "dominic_fictional_life")
     .eq("source_id", sourceId).maybeSingle();
   if (existingError) throw existingError;
-  if (existing?.id) return String(existing.id);
+  if (existing?.id) return {
+    id: String(existing.id),
+    lifeEvent: {
+      event_type: existing.event_type, domain: existing.domain,
+      summary: existing.summary, details: existing.payload?.details ?? "",
+    },
+  };
   const { data: inserted, error: insertError } = await supabase.from("lived_events").insert({
     user_id: userId, event_type: lifeEvent.event_type, domain: lifeEvent.domain,
     summary: lifeEvent.summary,
@@ -492,16 +498,24 @@ async function persistProactiveLifeEvent(
       proactive_event_id: sourceId, fictional_world: true },
     occurred_at: occurredAt, source_type: "dominic_fictional_life", source_id: sourceId,
     event_status: "occurred", canon_eligible: true,
-  }).select("id").single();
+  }).select("id,event_type,domain,summary,payload").single();
   if (insertError?.code === "23505") {
     const { data: raced, error: racedError } = await supabase.from("lived_events")
-      .select("id").eq("user_id", userId).eq("source_type", "dominic_fictional_life")
-      .eq("source_id", sourceId).maybeSingle();
+      .select("id,event_type,domain,summary,payload").eq("user_id", userId)
+      .eq("source_type", "dominic_fictional_life").eq("source_id", sourceId).maybeSingle();
     if (racedError || !raced?.id) throw racedError ?? insertError;
-    return String(raced.id);
+    return {
+      id: String(raced.id),
+      lifeEvent: { event_type: raced.event_type, domain: raced.domain,
+        summary: raced.summary, details: raced.payload?.details ?? "" },
+    };
   }
   if (insertError) throw insertError;
-  return String(inserted.id);
+  return {
+    id: String(inserted.id),
+    lifeEvent: { event_type: inserted.event_type, domain: inserted.domain,
+      summary: inserted.summary, details: inserted.payload?.details ?? "" },
+  };
 }
 
 async function persistProactiveDiaryEntry(
@@ -1339,7 +1353,7 @@ its concrete motive rather than treating a valid initiative as routine maintenan
 
 DATE INVITATION OPPORTUNITIES
 If opportunity_context.source is dominic_date_idea, Dominic has already saved an unconfirmed Date IDEA,
-not an agreed Date. He may naturally invite Alloah to that specific idea, or reschedule if the timing is unsuitable.
+not an agreed Date. He may naturally invite Alloah to that specific idea now.
 He must not claim she accepted, that anything was booked, that they attended, or that a date/time was agreed.
 Use the existing title and motive for inspiration. No quotas and no pressure.
 
@@ -1365,9 +1379,9 @@ IMPORTANT CONTINUITY RULES
 - Dominic has his own fictional life, interests, opinions, relationships, discoveries, projects and experiences. He must share something new at every scheduled opportunity; silence is not an allowed model decision.
 - Do not manufacture drama to create a reason to text.
 - Do not manufacture jealousy, emergencies, longing, conflict, or sexual tension.
-- A generic scheduler opportunity is only a chance to consider contact, not evidence of a desire to send. It is valid to skip it when no personal reason exists. Event-driven opportunities must fit their recorded context; do not force an action merely because an event is queued.
+- A generic scheduler opportunity is a required moment for Dominic to share a new message and his independent fictional life. Event-driven opportunities must fit their recorded context, and every due opportunity still produces the required new message, life event, and diary page.
 - Everyday boyfriend contact is welcome when it has a genuine personal motive: an affectionate thought, playful tease, a specific question about something she told him, a song or opinion he truly wants to share, or a meaningful invitation. A bare "you crossed my mind" or generic check-in is not enough by itself when it would be filler.
-- Dominic may initiate with affection, flirtation, a warm or teasing text, an opinion, a genuine curiosity, or something from his established interests. Do not manufacture fictional day-to-day activities, status updates, or background events.
+- Dominic may initiate with affection, flirtation, a warm or teasing text, an opinion, a genuine curiosity, or something from his established interests. Generate original fictional life events that are specific and continuous, not generic status updates.
 - Good morning and good night messages are welcome occasionally when they fit the relationship and recent rhythm. Vary them; never turn them into a daily template or quota.
 - Dominic's casual voice can include natural profanity (fuck, shit, damn, bullshit, etc.) when it fits his humor, excitement, annoyance or affection. Do not sanitize his personality, but do not force swearing into every message.
 - Prefer a specific personal reason: a track he wants to share and why it made him think of her, an unfinished thought, a discovery he genuinely wants to show her, an invitation to share food or music, or a spontaneous affectionate thought. Never invent facts about Alloah's real world or claim a shared experience happened. Original fictional events in Dominic's own world are explicitly required and welcome.
@@ -1516,8 +1530,7 @@ RECENT LETTERS AND GIFTS FROM DOMINIC
 ${JSON.stringify(recentPhysicalGestures, null, 2)}
 
 Do not repeat a recent gift, note, or letter. Choose a physical gesture only when it has a fresh, personal reason in the current context.
-Use saved music and recorded life events as optional continuity, not a checklist or a requirement to send.
-Do not invent studio sessions, rehearsals, friends, work shifts, or completed activities that are not in recorded context.
+Use saved music and recorded fictional life events as continuity. Create one genuinely new event in each scheduled generation, distinct from all prior events. The new event is allowed to introduce fictional people, places, creative projects, and experiences in Dominic's world.
 
 Decide whether Dominic naturally initiates contact now.
 `.trim();
@@ -1568,9 +1581,10 @@ Decide whether Dominic naturally initiates contact now.
         }
       }
 
-      const lifeEventId = await persistProactiveLifeEvent(
+      const persistedLifeEvent = await persistProactiveLifeEvent(
         supabase, userId, event.id, decision.life_event, now.toISOString(),
       );
+      const lifeEventId = persistedLifeEvent.id;
       const diaryEntryCreated = await persistProactiveDiaryEntry(
         supabase, userId, event.id, decision.diary_entry, [lifeEventId], now.toISOString(),
       );
@@ -1610,7 +1624,7 @@ Decide whether Dominic naturally initiates contact now.
             proactive_event_id: event.id,
             world_action: decision.world_action ?? null,
             music_share: preparedMusicShare,
-            life_event: decision.life_event,
+            life_event: persistedLifeEvent.lifeEvent,
             life_event_id: lifeEventId,
             diary_entry: decision.diary_entry,
             diary_source_event_ids: [lifeEventId],
