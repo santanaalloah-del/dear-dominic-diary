@@ -1,8 +1,10 @@
 const SPOTIFY_CLIENT_ID =
   "39401033dc1a4636a9e49e37674c8967";
 
-export const SPOTIFY_REDIRECT_URI =
-  "https://dear-dominic-diary.vercel.app/";
+export function getSpotifyRedirectUri() {
+  if (typeof window !== "undefined") return `${window.location.origin}/`;
+  return "https://dear-dominic-diary.vercel.app/";
+}
 
 const SPOTIFY_TOKEN_KEY =
   "diario_spotify_token";
@@ -245,7 +247,7 @@ export async function connectSpotify() {
       response_type: "code",
 
       redirect_uri:
-        SPOTIFY_REDIRECT_URI,
+        getSpotifyRedirectUri(),
 
       scope:
         SPOTIFY_SCOPES,
@@ -365,7 +367,7 @@ async function finishSpotifyConnectionOnce() {
             code,
 
             redirect_uri:
-              SPOTIFY_REDIRECT_URI,
+              getSpotifyRedirectUri(),
 
             code_verifier:
               verifier,
