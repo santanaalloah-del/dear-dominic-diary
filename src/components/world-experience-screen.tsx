@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { generateObjectVisual, signedObjectVisualUrl } from "@/lib/object-visual";
 import "./home-world-photography.css";
-import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, Clapperboard, Coffee, Heart, Image as ImageIcon, LoaderCircle, MapPin, Music2, Store, Trees, Waves } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, Clapperboard, Coffee, Heart, MapPin, Music2, Store, Trees, Waves } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
 import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-world";
 import { createContextualDate } from "@/lib/date-flow";
@@ -22,10 +21,9 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const [selectedPlaceId, setSelectedPlaceId] = useState(WORLD_PLACES[0].id);
   const [savedPlaces, setSavedPlaces] = useState<DiarioItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busyAction, setBusyAction] = useState<"save" | "date" | "visual" | null>(null);
+  const [busyAction, setBusyAction] = useState<"save" | "date" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [worldVisualsByPlace, setWorldVisualsByPlace] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!initialPlaceId) return;
@@ -45,24 +43,6 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [session.user.id]);
-
-  useEffect(() => {
-    let active = true;
-    void Promise.all(savedPlaces.map(async (item) => {
-      const data = (item.data ?? {}) as Record<string, unknown>;
-      const world = (data.world ?? {}) as Record<string, unknown>;
-      const catalogId = typeof world.catalogId === "string" ? world.catalogId : null;
-      const storageBucket = typeof world.visualStorageBucket === "string" ? world.visualStorageBucket : null;
-      const storagePath = typeof world.visualStoragePath === "string" ? world.visualStoragePath : null;
-      if (!catalogId || !storageBucket || !storagePath) return null;
-      const url = await signedObjectVisualUrl({ storageBucket, storagePath });
-      return url ? [catalogId, url] as const : null;
-    })).then((entries) => {
-      if (!active) return;
-      setWorldVisualsByPlace(Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => Boolean(entry))));
-    }).catch((visualError) => console.warn("Saved city photographs could not be restored:", visualError));
-    return () => { active = false; };
-  }, [savedPlaces]);
 
   const district = getWorldDistrict(districtId);
   const places = useMemo(() => getWorldPlacesInDistrict(districtId), [districtId]);
@@ -130,55 +110,6 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
     } finally { setBusyAction(null); }
   }
 
-  async function generatePlacePhoto(place: WorldPlace) {
-    setBusyAction("visual"); setError(null); setNotice(null);
-    try {
-      let record = savedPlaces.find((item) => item.data?.world?.catalogId === place.id) ?? null;
-      if (!record) {
-        record = await createPlace({
-          userId: session.user.id, title: place.name, neighborhood: district.name,
-          placeType: place.category, placeStatus: "preview", note: place.description,
-          worldPlaceId: place.id, worldContentState: "preview",
-        });
-        setSavedPlaces((current) => [record!, ...current]);
-      }
-      const visual = await generateObjectVisual({
-        userId: session.user.id,
-        name: place.name,
-        kind: "place_scene",
-        description: "A beautifully detailed hand-painted 2D cozy life-simulation game environment, storybook illustration, warm vintage color palette matching a romantic lived-in apartment, soft painterly textures, rounded architecture, inviting window light, no photorealism, no real-world location, no text or labels. " + place.description + " " + place.signature,
-        placeName: district.name,
-        section: district.atmosphere,
-      });
-      const existingData = (record.data ?? {}) as Record<string, unknown>;
-      const existingWorld = (existingData.world ?? {}) as Record<string, unknown>;
-      const nextData = {
-        ...existingData,
-        world: {
-          ...existingWorld,
-          visualStorageBucket: visual.storageBucket,
-          visualStoragePath: visual.storagePath,
-        },
-      };
-      const { data: updated, error: updateError } = await supabase
-        .from("diario_items")
-        .update({ data: nextData })
-        .eq("user_id", session.user.id)
-        .eq("id", record.id)
-        .select("*")
-        .single();
-      if (updateError) throw updateError;
-      setSavedPlaces((current) => current.map((item) => item.id === updated.id ? updated as DiarioItem : item));
-      setWorldVisualsByPlace((current) => ({ ...current, [place.id]: visual.url }));
-      setNotice("An illustrated scene of this fictional place is now part of your city.");
-    } catch (visualError) {
-      console.error("Could not create a fictional city photograph:", visualError);
-      setError("The illustrated scene is unavailable right now. This place is still here to explore; try creating its artwork again later.");
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
   async function planDate(place: WorldPlace) {
     setBusyAction("date"); setError(null); setNotice(null);
     try {
@@ -208,16 +139,11 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
           {WORLD_DISTRICTS.map((item, index) => {
-            const districtPhoto = WORLD_PLACES.find((place) => place.districtId === item.id && Boolean(worldVisualsByPlace[place.id]));
             const districtScene = WORLD_PLACES.find((place) => place.districtId === item.id);
             return (
             <button key={item.id} type="button" className={"world-district-choice" + (districtId === item.id ? " is-active" : "")} onClick={() => chooseDistrict(item.id)} aria-pressed={districtId === item.id}>
               <div className={"world-district-art district-art-" + item.scene}>
-                {districtPhoto
-                  ? <img src={worldVisualsByPlace[districtPhoto.id]} alt="" loading="lazy" />
-                  : districtScene
-                    ? <WorldPlaceScene place={districtScene} showCaption={false} />
-                    : <><i /><i /><i /></>}
+                {districtScene ? <WorldPlaceScene place={districtScene} showCaption={false} /> : <><i /><i /><i /></>}
               </div>
               <span className="world-district-copy"><small>{String(index + 1).padStart(2, "0")} · DISTRICT</small><strong>{item.name}</strong><em>{item.subtitle}</em></span><ChevronRight size={16} />
             </button>
@@ -233,7 +159,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
             const Icon = categoryIcons[place.category] ?? MapPin;
             const isSaved = savedCatalogIds.has(place.id);
             return <button key={place.id} type="button" className={"world-place-row" + (selectedPlaceId === place.id ? " is-selected" : "")} onClick={() => { setSelectedPlaceId(place.id); setNotice(null); }} aria-pressed={selectedPlaceId === place.id}>
-              <span className={"world-place-thumb world-scene-" + place.scene}>{worldVisualsByPlace[place.id] ? <img src={worldVisualsByPlace[place.id]} alt="" loading="lazy" /> : <Icon size={22} />}</span>
+              <span className={"world-place-thumb world-scene-" + place.scene}><WorldPlaceScene place={place} showCaption={false} /></span>
               <span className="world-place-copy"><small>{place.category.toUpperCase()}</small><strong>{place.name}</strong><em>{place.signature}</em></span>
               {isSaved ? <Heart size={16} fill="currentColor" /> : <ChevronRight size={16} />}
             </button>;
@@ -241,7 +167,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         </div>
       </section>
       {selectedPlace && <section className="world-place-detail">
-        {worldVisualsByPlace[selectedPlace.id] ? <img className="world-place-generated-photo" src={worldVisualsByPlace[selectedPlace.id]} alt={selectedPlace.name + " in " + district.name} /> : <WorldPlaceScene place={selectedPlace} />}
+        <WorldPlaceScene place={selectedPlace} />
         <div className="world-place-detail-copy">
           <p>{selectedPlace.description}</p><span className="type-overline">THINGS TO DO HERE</span>
           <ul>{selectedPlace.activities.map((activity) => <li key={activity}>{activity}</li>)}</ul>
@@ -249,10 +175,6 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
           {notice && <p className="world-feedback">{notice}</p>}
           {error && <p className="world-error" role="alert">{error}</p>}
           <div className="world-place-actions">
-            <button type="button" className="world-photo-button" onClick={() => void generatePlacePhoto(selectedPlace)} disabled={loading || busyAction !== null}>
-              {busyAction === "visual" ? <LoaderCircle size={16} className="world-spinning" /> : <ImageIcon size={16} />}
-              {worldVisualsByPlace[selectedPlace.id] ? "Create another illustration" : "Create an illustration of this place"}
-            </button>
             <button type="button" className="world-save-button" onClick={() => void savePlace(selectedPlace)} disabled={loading || busyAction !== null || Boolean(selectedSavedRecord)}>
               {busyAction === "save" ? <LoaderCircle size={16} className="world-spinning" /> : selectedSavedRecord ? <Check size={16} /> : <Heart size={16} />}
               {selectedSavedRecord ? "Saved" : "Keep this place"}
