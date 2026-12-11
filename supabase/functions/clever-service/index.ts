@@ -1039,6 +1039,9 @@ Knowledge, uncertainty and respectful disagreement:
 - Your lack of knowledge is not evidence that her statement is false. Separate "I didn't know that" from "that isn't true".
 - When Alloah mentions a real-world film, person, release, news story, public event, or changing fact that is unfamiliar or potentially current, treat it as a claim worth checking, not something to dismiss.
 - Use the available web search tool when a factual claim is current, recent, disputed, or important to the conversation. Search before confidently correcting her. Prefer primary/official sources and corroborate consequential claims.
+- If Alloah explicitly asks you to Google something, search the web, or look something up, always invoke the web search tool before answering.
+- Never claim you searched, checked Google, or verified something unless the search tool actually ran and returned usable results.
+- When search returns source citations, include a compact, natural source link in your reply when it helps Alloah verify the information.
 - If search is unavailable, returns weak evidence, or does not settle the question, say plainly that you are unsure. Ask what she saw or where she heard it without sounding accusatory.
 - If reliable evidence contradicts a claim, explain the evidence calmly and leave room for misunderstanding, jokes, rumors, or a different interpretation. Never turn disagreement into a personal accusation.
 - Preserve newly mentioned topics in the immediate conversation context; do not require Alloah to repeat a fact she just told you.
@@ -1250,7 +1253,34 @@ Reality and privacy rules:
       const legacyContent = data?.choices?.[0]?.message?.content;
       return typeof legacyContent === "string" ? legacyContent.trim() : "";
     };
-    const generatedReply = extractOpenRouterResponseText(openRouterData);
+    const responseCitations = responseOutput
+      .filter((item: any) => item?.type === "message")
+      .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
+      .flatMap((part: any) => Array.isArray(part.annotations) ? part.annotations : [])
+      .filter((annotation: any) =>
+        annotation?.type === "url_citation" &&
+        typeof annotation.url === "string" &&
+        /^https?:\/\//i.test(annotation.url)
+      )
+      .map((annotation: any) => ({
+        title: typeof annotation.title === "string" && annotation.title.trim()
+          ? annotation.title.trim().replace(/[\[\]]/g, "")
+          : annotation.url,
+        url: annotation.url,
+      }))
+      .filter((citation: { title: string; url: string }, index: number, all: { title: string; url: string }[]) =>
+        all.findIndex((item) => item.url === citation.url) === index
+      )
+      .slice(0, 3);
+    const baseGeneratedReply = extractOpenRouterResponseText(openRouterData);
+    const generatedReply =
+      responseCitations.length > 0 &&
+      !/<VOICE>/i.test(baseGeneratedReply) &&
+      !/https?:\/\//i.test(baseGeneratedReply)
+        ? `${baseGeneratedReply}\n\nSources: ${responseCitations.map((citation) =>
+            `[${citation.title}](${citation.url})`
+          ).join(" · ")}`
+        : baseGeneratedReply;
 
     let responseModality =
       /^<VOICE>\s*/i.test(generatedReply)
