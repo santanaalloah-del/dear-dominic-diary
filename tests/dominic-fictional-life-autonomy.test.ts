@@ -26,6 +26,8 @@ describe("Dominic fictional life persistence", () => {
     expect(brain).toContain("The event itself must come from Dominic's independent fictional world, not from a chat exchange.");
     expect(brain).toContain("The page may reflect his affection, longing, worries, hopes, emotional reactions, shared history");
     expect(brain).toContain("It must NOT quote, copy, paraphrase, summarize, or retell any chat message or conversation.");
+    expect(brain).toContain("DIARY AND RELATIONSHIP CONTEXT — OVERRIDES OLDER DIARY WORDING");
+    expect(brain).toContain("based on life_event and, when natural, an original reflection on his relationship");
   });
 
   test("chat presence is tracked separately and never changes physical co-presence", () => {
@@ -35,6 +37,8 @@ describe("Dominic fictional life persistence", () => {
     expect(state).toContain("chatActive,");
     expect(chat).toContain("setDominicChatInteraction(session.user.id, true)");
     expect(chat).toContain('className="messenger-chatting-status">talking with you');
+    expect(chat).toContain('"away from home"');
+    expect(chat).toContain("document.visibilityState === \"visible\"");
     expect(chat).toContain("chatActive:");
     expect(chat).not.toContain("setDominicChatInteraction(session.user.id, true, true)");
   });
