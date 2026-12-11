@@ -1308,10 +1308,16 @@ useEffect(() => {
   let cancelled = false;
 
   const refreshChatPresence = () => {
-    void setDominicChatInteraction(
-      session.user.id,
-      document.visibilityState === "visible"
-    ).catch((error) => console.error("Could not refresh active Dominic chat:", error));
+    const active = document.visibilityState === "visible";
+    setDominicPresence((current) => ({
+      togetherNow: current?.togetherNow ?? false,
+      reason: current?.reason ?? "separate",
+      place: current?.place ?? null,
+      dateId: current?.dateId ?? null,
+      chatActive: active,
+    }));
+    void setDominicChatInteraction(session.user.id, active)
+      .catch((error) => console.error("Could not refresh active Dominic chat:", error));
   };
   refreshChatPresence();
   const chatHeartbeat = window.setInterval(refreshChatPresence, 2 * 60_000);
@@ -4415,6 +4421,13 @@ async function sendMessage(
   }
 
   // Interaction state is separate from physical location and uses no AI call.
+  setDominicPresence((current) => ({
+    togetherNow: current?.togetherNow ?? false,
+    reason: current?.reason ?? "separate",
+    place: current?.place ?? null,
+    dateId: current?.dateId ?? null,
+    chatActive: true,
+  }));
   void setDominicChatInteraction(session.user.id, true)
     .catch((error) => console.error("Could not refresh Dominic chat interaction:", error));
 
