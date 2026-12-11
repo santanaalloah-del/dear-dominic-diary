@@ -545,6 +545,28 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     return { processed: true, decision: "cancel", cost_usd: 0 };
   }
 
+  const sourceUserMessageId = Number(context.source_user_message_id);
+  if (Number.isSafeInteger(sourceUserMessageId)) {
+    const { data: newerUserMessages, error: newerUserMessagesError } = await supabase
+      .from("messages")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("conversation_id", conversationId)
+      .eq("role", "user")
+      .gt("id", sourceUserMessageId)
+      .limit(1);
+    if (newerUserMessagesError) throw newerUserMessagesError;
+    if (newerUserMessages?.length) {
+      const { error: cancelError } = await supabase.from("proactive_events").update({
+        status: "cancelled",
+        processed_at: new Date().toISOString(),
+        decision_reason: "user_resumed_conversation_before_followup",
+      }).eq("id", event.id).eq("status", "processing");
+      if (cancelError) throw cancelError;
+      return { processed: true, decision: "cancel", reason: "user_resumed_conversation_before_followup", cost_usd: 0 };
+    }
+  }
+
   const marker = { source: "chat-followup", proactive_event_id: event.id };
   const { data: existingMessages, error: existingError } = await supabase.from("messages")
     .select("id,created_at").eq("user_id", userId).eq("conversation_id", conversationId)
@@ -553,8 +575,9 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   let savedMessage = existingMessages?.[0] ?? null;
 
   if (!savedMessage) {
-    // Once Dominic has prepared a message, deliver it. No secondary
-    // classifier, quiet-hour deferral, or cooldown gate can suppress it.
+    // Once Dominic has prepared a message, deliver it if Alloah has not
+    // resumed the conversation. No model skip, AI budget gate, or cooldown
+    // classifier can suppress a due prepared follow-up.
 
     const { data: inserted, error: insertError } = await supabase.from("messages").insert({
       user_id: userId, conversation_id: conversationId, role: "assistant",
@@ -657,7 +680,9 @@ Deno.serve(async (req) => {
 
     let requestBody: Record<string, unknown> = {};
     try { requestBody = await req.json(); } catch { /* empty scheduled request */ }
-    const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
+    const onlyPreparedFollowups =
+      requestBody.only_prepared_followups === true ||
+      requestBody.source === "cron";
     const onlyScheduledInitiatives = requestBody.only_scheduled_initiatives === true;
 
     if (!onlyPreparedFollowups) {
