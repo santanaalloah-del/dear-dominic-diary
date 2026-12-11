@@ -35,6 +35,7 @@ type ProactiveDecision = {
   reschedule_minutes: number | null;
   world_action?: ProactiveWorldAction | null;
   music_intent?: MusicIntent | null;
+  diary_entry?: { title: string; body: string } | null;
   measured_cost_usd?: number | null;
 };
 
@@ -213,7 +214,7 @@ async function callGemini(
       },
       body: JSON.stringify({
         model: PROACTIVE_MODEL,
-        max_tokens: 1200,
+        max_tokens: 1900,
         temperature: 0.7,
         usage: { include: true },
         response_format: { type: "json_object" },
@@ -262,6 +263,13 @@ async function callGemini(
   parsed.reason = typeof parsed.reason === "string" && parsed.reason.trim()
     ? parsed.reason.trim().slice(0, 220)
     : "No specific grounded reason to initiate at this opportunity.";
+
+  const rawDiaryEntry = parsed.diary_entry as any;
+  parsed.diary_entry = rawDiaryEntry &&
+      typeof rawDiaryEntry.title === "string" && rawDiaryEntry.title.trim() &&
+      typeof rawDiaryEntry.body === "string" && rawDiaryEntry.body.trim().length >= 120
+    ? { title: rawDiaryEntry.title.trim().slice(0, 120), body: rawDiaryEntry.body.trim().slice(0, 4200) }
+    : null;
 
   const rawAction = parsed.world_action as any;
   if (rawAction?.type === "letter" &&
@@ -314,6 +322,7 @@ async function callGemini(
   }
   if (parsed.decision === "reschedule") {
     parsed.message = null;
+    parsed.diary_entry = null;
     parsed.reschedule_minutes = clampRescheduleMinutes(parsed.reschedule_minutes);
   }
   const price=payload?.usage?.cost;
@@ -475,6 +484,47 @@ async function ensureMessagePushOutbox(
   }).select("id").single();
   if (insertError) throw insertError;
   return inserted.id;
+}
+
+async function persistProactiveDiaryEntry(
+  supabase: any, userId: string, eventId: number | string,
+  entry: { title: string; body: string } | null | undefined,
+  sourceEventIds: string[], occurredAt = new Date().toISOString(),
+): Promise<boolean> {
+  const title = typeof entry?.title === "string" ? entry.title.trim().slice(0, 120) : "";
+  const body = typeof entry?.body === "string" ? entry.body.trim().slice(0, 4200) : "";
+  const uniqueSourceIds = [...new Set(sourceEventIds.filter((id) => typeof id === "string" && id.length > 0))].slice(0, 8);
+  if (!body || body.length < 120 || uniqueSourceIds.length === 0) return false;
+
+  const { data: existing, error: existingError } = await supabase.from("diario_items")
+    .select("id").eq("user_id", userId).eq("kind", "diary").eq("owner", "dominic")
+    .contains("data", { proactive_event_id: eventId }).maybeSingle();
+  if (existingError) throw existingError;
+  if (existing) return false;
+
+  const localDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(occurredAt));
+
+  const { error: insertError } = await supabase.from("diario_items").insert({
+    user_id: userId, kind: "diary", owner: "dominic", status: "active",
+    title: title || "A page from Dominic's diary", body, event_at: occurredAt, planned_for: null,
+    data: {
+      local_date: localDate, source: "proactive-brain", entry_type: "life_digest",
+      proactive_event_id: eventId, source_event_ids: uniqueSourceIds,
+    },
+  });
+  if (insertError) {
+    if (insertError.code === "23505") {
+      const { data: raced, error: racedError } = await supabase.from("diario_items")
+        .select("id").eq("user_id", userId).eq("kind", "diary").eq("owner", "dominic")
+        .contains("data", { proactive_event_id: eventId }).maybeSingle();
+      if (racedError || !raced) throw racedError ?? insertError;
+      return false;
+    }
+    throw insertError;
+  }
+  return true;
 }
 
 async function maybeSendProactiveVoiceNote(
@@ -932,6 +982,28 @@ Deno.serve(async (req) => {
               event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
           }
         }
+        const recoveredDiaryEntry = priorMessages[0].attachment_context?.diary_entry;
+        if (recoveredDiaryEntry) {
+          try {
+            await persistProactiveDiaryEntry(
+              supabase, userId, event.id, recoveredDiaryEntry,
+              Array.isArray(priorMessages[0].attachment_context?.diary_source_event_ids)
+                ? priorMessages[0].attachment_context.diary_source_event_ids.filter((id: unknown): id is string => typeof id === "string")
+                : [],
+              priorMessages[0].created_at ?? new Date().toISOString(),
+            );
+          } catch (diaryRecoveryError) {
+            console.error("Proactive diary recovery failed; retrying without another model call:", diaryRecoveryError);
+            const retryAt = new Date(Date.now() + 5 * 60_000);
+            const { error: retryError } = await supabase.from("proactive_events").update({
+              status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+              decision_reason: "diary_entry_recovery_retry",
+            }).eq("id", event.id).eq("status", "processing");
+            if (retryError) throw retryError;
+            return jsonResponse({ ok: true, processed: false, decision: "diary_entry_retry",
+              event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
+          }
+        }
         await ensureMessagePushOutbox(
           supabase, userId, existingMessageId, String(priorMessages[0].content ?? ""),
           { source: "proactive-brain", proactive_event_id: event.id, recovered: true },
@@ -1072,6 +1144,7 @@ Deno.serve(async (req) => {
         physicalGesturesResult,
         musicLibraryResult,
         livedEventsResult,
+        lastDiaryResult,
       ] = await Promise.all([
         supabase
           .from("messages")
@@ -1145,10 +1218,21 @@ Deno.serve(async (req) => {
 
         supabase
           .from("lived_events")
-          .select("occurred_at,summary")
+          .select("id,occurred_at,summary")
           .eq("user_id", userId)
           .order("occurred_at", { ascending: false })
-          .limit(8),
+          .limit(30),
+
+        supabase
+          .from("diario_items")
+          .select("event_at,created_at")
+          .eq("user_id", userId)
+          .eq("kind", "diary")
+          .eq("owner", "dominic")
+          .eq("status", "active")
+          .order("event_at", { ascending: false, nullsFirst: false })
+          .limit(1)
+          .maybeSingle(),
       ]);
 
       if (messagesResult.error) {
@@ -1167,6 +1251,7 @@ Deno.serve(async (req) => {
       }
       if (musicLibraryResult.error) throw musicLibraryResult.error;
       if (livedEventsResult.error) throw livedEventsResult.error;
+      if (lastDiaryResult.error) throw lastDiaryResult.error;
 
       const history = [
         ...(messagesResult.data ?? []),
@@ -1187,10 +1272,16 @@ Deno.serve(async (req) => {
         saved_at: item.created_at,
         favorite: item.data?.favorite === true,
       }));
-      const recentLivedEvents = (livedEventsResult.data ?? []).slice(0, 8).map((item: any) => ({
-        occurred_at: item.occurred_at,
-        summary: typeof item.summary === "string" ? item.summary.slice(0, 500) : "",
-      })).filter((item: any) => item.summary);
+      const lastDiaryAt = Date.parse(String(lastDiaryResult.data?.event_at ?? lastDiaryResult.data?.created_at ?? ""));
+      const diaryCutoff = Number.isFinite(lastDiaryAt) && lastDiaryAt > 0
+        ? lastDiaryAt : now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      const recentLivedEvents = (livedEventsResult.data ?? [])
+        .filter((item: any) => Date.parse(String(item.occurred_at ?? "")) > diaryCutoff)
+        .slice(0, 8)
+        .map((item: any) => ({
+          id: String(item.id), occurred_at: item.occurred_at,
+          summary: typeof item.summary === "string" ? item.summary.slice(0, 500) : "",
+        })).filter((item: any) => item.summary);
       const recentPhysicalGestures = (physicalGesturesResult.data ?? [])
         .filter((item: any) => item.kind === "letter"
           ? item.owner === "dominic"
@@ -1371,6 +1462,15 @@ LANGUAGE
 
 All visible messages sent by Dominic must be natural American English.
 
+PRIVATE DIARY DIGEST
+
+You may also return an optional diary_entry in this same response. It is Dominic's private diary page, not a message addressed to Alloah.
+- Only write one when RECENT RECORDED LIFE EVENTS contains at least one new, meaningful event since the previous Dominic diary page.
+- Combine several of those real events into one natural first-person entry when they belong together. This is one page, not several entries.
+- Use only supplied recorded events and established canon. Do not invent errands, work shifts, rehearsals, friends, locations, moods, meals, or completed activities.
+- Write like a private journal: reflective, specific, lived-in, and in Dominic's own voice. Do not mention the app, AI, scheduler, or that you are updating Alloah.
+- If there are no new recorded events, or nothing worth preserving, set diary_entry to null. Never create a filler daily routine entry.
+
 DECISION
 
 Choose exactly one:
@@ -1401,6 +1501,7 @@ IF SEND
 - Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
 - Date idea: {"type":"date_idea","title":"a specific, unconfirmed idea","place":"a real in-world place name or null","note":"why this idea appeals to Dominic and what they could do"}.
 - Optional music_intent: {"artist":"...","track":"...","reason":"why this real song matters","reaction":"his genuine reaction or null","share_reason":"why he wants Alloah to hear it","affinity":0-100} or null. Use only when the message is genuinely about sharing that song; the server verifies it and adds the link/card.
+- Optional diary_entry: {"title":"a short personal title","body":"one private first-person journal entry of at least 120 characters"} or null. It is saved to Dominic's Diary separately from Chat.
 - A Date idea is only an invitation, never a booking or an agreed plan. Do not invent a precise day/time. The message must clearly make it optional and must not imply Alloah accepted.
 - Never include more than one world_action. Never combine music_intent with world_action. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
 - Prefer world_action null unless the gesture or invitation is genuinely personal and grounded in current context.
@@ -1409,10 +1510,12 @@ IF SKIP
 
 - message = null
 - reschedule_minutes = null
+- diary_entry may still be included, but only when grounded in new recorded life events
 
 IF RESCHEDULE
 
 - message = null
+- diary_entry = null
 - reschedule_minutes must be 30–720.
 `.trim();
 
@@ -1541,6 +1644,10 @@ Decide whether Dominic naturally initiates contact now.
        * SKIP
        */
       if (decision.decision === "skip") {
+        const diaryEntryCreated = await persistProactiveDiaryEntry(
+          supabase, userId, event.id, decision.diary_entry,
+          recentLivedEvents.map((item: any) => item.id), now.toISOString(),
+        );
         const { error } = await supabase
           .from("proactive_events")
           .update({
@@ -1556,6 +1663,7 @@ Decide whether Dominic naturally initiates contact now.
           processed: true,
           event_id: event.id,
           decision: "skip",
+          diary_entry_created: diaryEntryCreated,
         });
       }
 
@@ -1675,6 +1783,8 @@ Decide whether Dominic naturally initiates contact now.
             proactive_event_id: event.id,
             world_action: decision.world_action ?? null,
             music_share: preparedMusicShare,
+            diary_entry: decision.diary_entry ?? null,
+            diary_source_event_ids: recentLivedEvents.map((item: any) => item.id),
           },
         })
         .select(
@@ -1717,6 +1827,24 @@ Decide whether Dominic naturally initiates contact now.
             event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
         }
       }
+      let diaryEntryCreated = false;
+      try {
+        diaryEntryCreated = await persistProactiveDiaryEntry(
+          supabase, userId, event.id, decision.diary_entry,
+          recentLivedEvents.map((item: any) => item.id),
+          insertedMessage.created_at ?? now.toISOString(),
+        );
+      } catch (diaryError) {
+        console.error("Proactive diary entry persistence failed; retrying without another model call:", diaryError);
+        const retryAt = new Date(Date.now() + 5 * 60_000);
+        const { error: retryError } = await supabase.from("proactive_events").update({
+          status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+          decision_reason: "diary_entry_persistence_retry",
+        }).eq("id", event.id).eq("status", "processing");
+        if (retryError) throw retryError;
+        return jsonResponse({ ok: true, processed: false, decision: "diary_entry_retry",
+          event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
+      }
       let proactiveVoiceNoteCreated = false;
       try {
         proactiveVoiceNoteCreated = await maybeSendProactiveVoiceNote(
@@ -1736,6 +1864,7 @@ Decide whether Dominic naturally initiates contact now.
           artist: preparedMusicShare.verified_track.artistName,
           url: preparedMusicShare.verified_track.spotifyUrl,
         } : null,
+        diary_entry_created: diaryEntryCreated,
       });
       // A proactive event is finalized only after its message and push outbox row exist.
       const { data: committed, error: deliveryError } = await supabase
