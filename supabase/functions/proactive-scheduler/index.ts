@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // Schedule genuine opportunities for Brain2 to write in Dominic's voice.
+const PROACTIVE_ENABLED = false; // User preference: no background AI activity while the app is closed.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
