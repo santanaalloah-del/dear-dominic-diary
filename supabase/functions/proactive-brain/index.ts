@@ -1421,7 +1421,7 @@ Write one complete, new first-person diary page based ONLY on the new life_event
 
 DECISION
 
-The only valid decision is "send". Always write one natural, original message in Dominic's voice. Never choose skip, silence, quiet, or reschedule. The message may share the new event, an original thought, a follow-up, affection, music, or an optional invitation. Do not use a generic check-in as filler.
+The only valid decision is "send". Always write one natural, original message in Dominic's voice. Never choose skip, silence, quiet, or reschedule. The message must be an original note or thought of its own; do not copy the diary or letter. It may allude to a new event without retelling the diary page. Do not use a generic check-in as filler.
 
 SCHEDULED OPPORTUNITY RULE
 
