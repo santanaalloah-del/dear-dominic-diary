@@ -137,32 +137,8 @@ Deno.serve(async (req: Request) => {
     }, testPayload?.id ? 200 : 502);
   }
 
-  // The active push cron also runs the deterministic daily scheduler.
-  // It only creates future opportunities in the database; it does not call an AI model.
-  let proactiveSchedule: unknown = null;
-  try {
-    const scheduleResponse = await fetch(`${supabaseUrl}/functions/v1/proactive-scheduler`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${serviceRoleKey}`,
-        apikey: serviceRoleKey,
-        "x-push-dispatch-secret": dispatchSecret,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ source: "push-dispatcher" }),
-    });
-    proactiveSchedule = {
-      status: scheduleResponse.status,
-      body: (await scheduleResponse.text()).slice(0, 800),
-    };
-  } catch (scheduleError) {
-    proactiveSchedule = {
-      error: scheduleError instanceof Error ? scheduleError.message : String(scheduleError),
-    };
-  }
-
-  // The active push cron asks the existing proactive handler to process
-  // only prewritten Chat follow-ups. That mode cannot reach any paid AI path.
+  // Deliver only follow-ups drafted inside an active Chat completion.
+  // Background dispatch must never invoke the opportunity scheduler or paid AI authoring path.
   let preparedFollowups: unknown = null;
   try {
     const followupResponse = await fetch(`${supabaseUrl}/functions/v1/proactive-brain`, {
@@ -189,7 +165,6 @@ Deno.serve(async (req: Request) => {
     return json({
       ok: false,
       error: "onesignal_rest_api_key_missing",
-      proactive_schedule: proactiveSchedule,
       prepared_followups: preparedFollowups,
     }, 503);
   }
@@ -467,5 +442,5 @@ Deno.serve(async (req: Request) => {
     sent++;
   }
 
-  return json({ ok: true, processed: sent + failed + deferred + cancelled, sent, failed, deferred, cancelled, proactive_schedule: proactiveSchedule, prepared_followups: preparedFollowups });
+  return json({ ok: true, processed: sent + failed + deferred + cancelled, sent, failed, deferred, cancelled, prepared_followups: preparedFollowups });
 });
