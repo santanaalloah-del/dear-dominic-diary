@@ -484,13 +484,22 @@ async function persistProactiveLifeEvent(
     .select("id,event_type,domain,summary,payload").eq("user_id", userId).eq("source_type", "dominic_fictional_life")
     .eq("source_id", sourceId).maybeSingle();
   if (existingError) throw existingError;
-  if (existing?.id) return {
-    id: String(existing.id),
-    lifeEvent: {
-      event_type: existing.event_type, domain: existing.domain,
-      summary: existing.summary, details: existing.payload?.details ?? "",
-    },
-  };
+  if (existing?.id) {
+    const { data: refreshed, error: refreshError } = await supabase.from("lived_events")
+      .update({
+        event_type: lifeEvent.event_type, domain: lifeEvent.domain,
+        summary: lifeEvent.summary,
+        payload: { details: lifeEvent.details, generated_by: "proactive-brain",
+          proactive_event_id: sourceId, fictional_world: true },
+        occurred_at: occurredAt,
+      }).eq("id", existing.id).select("id,event_type,domain,summary,payload").single();
+    if (refreshError) throw refreshError;
+    return {
+      id: String(refreshed.id),
+      lifeEvent: { event_type: refreshed.event_type, domain: refreshed.domain,
+        summary: refreshed.summary, details: refreshed.payload?.details ?? "" },
+    };
+  }
   const { data: inserted, error: insertError } = await supabase.from("lived_events").insert({
     user_id: userId, event_type: lifeEvent.event_type, domain: lifeEvent.domain,
     summary: lifeEvent.summary,
@@ -529,22 +538,30 @@ async function persistProactiveDiaryEntry(
   if (!body || body.length < 120 || uniqueSourceIds.length === 0) return false;
 
   const { data: existing, error: existingError } = await supabase.from("diario_items")
-    .select("id").eq("user_id", userId).eq("kind", "diary").eq("owner", "dominic")
+    .select("id,data").eq("user_id", userId).eq("kind", "diary").eq("owner", "dominic")
     .contains("data", { proactive_event_id: eventId }).maybeSingle();
   if (existingError) throw existingError;
-  if (existing) return false;
 
   const localDate = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
   }).format(new Date(occurredAt));
 
+  const diaryData = {
+    ...(existing?.data ?? {}),
+    local_date: localDate, source: "proactive-brain", entry_type: "life_digest",
+    proactive_event_id: eventId, source_event_ids: uniqueSourceIds,
+  };
+  if (existing) {
+    const { error: updateError } = await supabase.from("diario_items").update({
+      title: title || "A page from Dominic's diary", body, event_at: occurredAt, data: diaryData,
+    }).eq("id", existing.id).eq("user_id", userId);
+    if (updateError) throw updateError;
+    return true;
+  }
   const { error: insertError } = await supabase.from("diario_items").insert({
     user_id: userId, kind: "diary", owner: "dominic", status: "active",
     title: title || "A page from Dominic's diary", body, event_at: occurredAt, planned_for: null,
-    data: {
-      local_date: localDate, source: "proactive-brain", entry_type: "life_digest",
-      proactive_event_id: eventId, source_event_ids: uniqueSourceIds,
-    },
+    data: diaryData,
   });
   if (insertError) {
     if (insertError.code === "23505") {
