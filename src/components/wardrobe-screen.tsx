@@ -2864,11 +2864,12 @@ export function WardrobeExperienceScreen() {
               </h2>
 
               <p>
-                Real clothes can be added
-                here over time.
+                Add a photo of a real clothing piece to see it here. Then combine pieces into saved Looks and choose what is being worn.
               </p>
 
-              {/* Add Clothing remains at the top of the closet. */}
+              <button type="button" className="wardrobe-empty-add-button" onClick={beginAddClothing}>
+                ＋ Add the first piece
+              </button>
             </div>
           ) : (
             <>
