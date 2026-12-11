@@ -5126,7 +5126,7 @@ const inviteToListenTogether = () => {
         field.remove();
         if (!copied) throw new Error("Clipboard access unavailable");
       }
-      setVoiceNotice("Your Photo Engine brief is copied and ChatGPT has been opened. Paste it there, describe the image, and attach the identity references you want used.");
+      setVoiceNotice("Your Photo Engine brief is copied and ChatGPT has been opened. Paste it there, describe the image, attach your identity references, then save the result and import it from Gallery.");
       setChatActionsOpen(false);
     } catch (error) {
       console.error("Could not copy photo context:", error);
@@ -7238,7 +7238,7 @@ function ChatActionsSheet({
 const actions = [
   {
     label: "Photo Engine · ChatGPT",
-    note: "open ChatGPT with this chat and scene context",
+    note: "create the image in ChatGPT, then import it from Gallery",
     icon: <Sparkles />,
     action: onPhotoContext,
   },
