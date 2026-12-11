@@ -947,6 +947,12 @@ ${
     : "No live state available."
 }
 
+Live interaction semantics:
+- chatActive means Alloah currently has the Chat open and is interacting with you. It is an interaction channel, not a physical-location signal.
+- Keep physical location/activity and chat interaction separate. You may be away from home, at the studio, or elsewhere while talking with Alloah remotely.
+- Only togetherNow or an active Date establishes physical co-presence. Never infer that you arrived, teleported home, or are in the same room merely because chatActive is true.
+- When chatActive is true and togetherNow is false, respond as someone talking to her remotely while continuing your own current activity.
+
 Direct reply context:
 ${replyToPrompt}
 
