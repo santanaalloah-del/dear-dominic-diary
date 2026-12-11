@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateObjectVisual, signedObjectVisualUrl } from "@/lib/object-visual";
 import "./home-world-photography.css";
@@ -26,7 +26,6 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [worldVisualsByPlace, setWorldVisualsByPlace] = useState<Record<string, string>>({});
-  const generatedPlaceIdsRef = useRef(new Set<string>());
 
   useEffect(() => {
     if (!initialPlaceId) return;

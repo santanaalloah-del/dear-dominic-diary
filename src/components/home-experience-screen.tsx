@@ -2,8 +2,7 @@ import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIco
 import { useEffect, useState, type CSSProperties } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
-import { getSongs, type DiarioItem } from "@/lib/diario-world";
-import { getMemories, type DiarioItem } from "@/lib/diario-world";
+import { getSongs, getMemories, type DiarioItem } from "@/lib/diario-world";
 import { HOME_SCENE_ASSETS } from "@/lib/home-scene-assets";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
@@ -47,6 +46,11 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   useEffect(() => {
     let active = true;
     const dayKey = new Date().toISOString().slice(0, 10);
+    // Keep the Preview safe until the matching Supabase Edge Function version is approved and deployed.
+    if (import.meta.env.VITE_DOMINIC_HOME_NOTE_EPHEMERAL !== "true") {
+      setDailyNote(null);
+      return () => { active = false; };
+    }
     const cacheKey = `diario-dominic-home-note-v1:${session.user.id}:${dayKey}`;
     const loadDominicNote = async () => {
       try {
