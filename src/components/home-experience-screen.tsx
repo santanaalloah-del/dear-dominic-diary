@@ -1,8 +1,7 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIcon, Mail, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { usePrivateDiario } from "@/components/private-diario";
-import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLocalDateKey, getPlaces, getSongs, type DiarioItem } from "@/lib/diario-world";
+import { getSongs, getLocalDateKey, type DiarioItem } from "@/lib/diario-world";
 import { getRecentRealMoments, type ConnectedDiaryView } from "@/lib/connected-diary";
 import { HOME_SCENE_ASSETS } from "@/lib/home-scene-assets";
 import type { TimeMoodState } from "@/lib/time-mood";
@@ -15,34 +14,21 @@ type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
-  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, latestDominicSong: null, nextDate: null });
-  const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [worldSnapshot, setWorldSnapshot] = useState<{ latestDominicSong: DiarioItem | null }>({ latestDominicSong: null });
   const [recentMoments, setRecentMoments] = useState<ConnectedDiaryView[]>([]);
   const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getSongs(session.user.id)])
-      .then(([dates, places, songs]) => {
+    getSongs(session.user.id)
+      .then((songs) => {
         if (!active) return;
-        const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
-        const nextDate = [...activeDates].sort((a, b) => {
-          const aTime = new Date(a.planned_for ?? a.created_at).getTime();
-          const bTime = new Date(b.planned_for ?? b.created_at).getTime();
-          return aTime - bTime;
-        })[0] ?? null;
         setWorldSnapshot({
-          activeDates: activeDates.length,
-          savedPlaces: places.filter((place) => place.data?.placeStatus === "saved" && Boolean(place.data?.world?.catalogId)).length,
           latestDominicSong: songs.find((song) => song.owner === "dominic") ?? null,
-          nextDate,
         });
       })
       .catch((error) => {
-        console.warn("Home snapshot could not be loaded:", error);
-      })
-      .finally(() => {
-        if (active) setSnapshotLoading(false);
+        console.warn("Home shared music could not be loaded:", error);
       });
     return () => { active = false; };
   }, [session.user.id]);
