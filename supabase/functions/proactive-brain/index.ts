@@ -266,7 +266,7 @@ async function callGemini(
   const rawDiaryEntry = parsed.diary_entry as any;
   if (!rawDiaryEntry || typeof rawDiaryEntry.title !== "string" || !rawDiaryEntry.title.trim() ||
       typeof rawDiaryEntry.body !== "string" || rawDiaryEntry.body.trim().length < 120) {
-    throw new Error("Provider must write a new private diary page from the generated life event.");
+    throw new Error("Provider must write an original private diary page from his new life event and, when natural, his relationship reflections without copying chat.");
   }
   parsed.diary_entry = {
     title: rawDiaryEntry.title.trim().slice(0, 120),
@@ -1430,13 +1430,13 @@ All visible messages sent by Dominic must be natural American English.
 
 DOMINIC'S NEW FICTIONAL LIFE EVENT
 
-Create exactly one NEW event from Dominic's own fictional life in this response. It must be different from every event in RECENT RECORDED LIFE EVENTS and must not be a disguised retelling of RECENT CONVERSATION. Conversation history is allowed only for voice and relationship continuity; it is NOT source material for the event or diary.
+Create exactly one NEW event from Dominic's own fictional life in this response. It must be different from every event in RECENT RECORDED LIFE EVENTS and must not be a disguised retelling of RECENT CONVERSATION. The event itself must come from Dominic's independent fictional world, not from a chat exchange.
 The event must be concrete and specific: a discovery, creative idea, small project, interaction with a fictional person, music-related experience, place in his fictional world, decision, surprise, or other believable personal occurrence. Let his world accumulate details and continuity. Do not make every event a routine chore or generic mood report.
 Return life_event with event_type (lowercase snake_case), domain (lowercase snake_case), summary (40-500 characters), and details (80-3000 characters). Treat it as fictional canon for Dominic, not a real-world claim about Alloah.
 
 PRIVATE DIARY PAGE
 
-Write one complete, new first-person diary page based ONLY on the new life_event you created above and Dominic's established fictional canon. It is his private diary, not a message to Alloah. It must contain new details and reflections, not a transcript, summary, or paraphrase of any chat message. It must not reuse the proactive message or letter text. diary_entry is REQUIRED and must be at least 120 characters. It is saved separately in Dominic's Diary.
+Write one complete, new first-person private diary page based on the new life_event AND Dominic's genuine relationship with Alloah as one part of his life. The page may reflect his affection, longing, worries, hopes, emotional reactions, shared history, or how the relationship shapes his day, using recent conversation only as private CONTEXT for emotional continuity. It must NOT quote, copy, paraphrase, summarize, or retell any chat message or conversation. Do not turn the page into a chat recap. Let the independent life event remain real narrative material, and weave in a relationship reflection only when it feels emotionally honest and natural. It is his private diary, not a message to Alloah. It must contain original details and personal thoughts, and must not reuse the proactive message or letter text. diary_entry is REQUIRED and must be at least 120 characters. It is saved separately in Dominic's Diary.
 
 DECISION
 
@@ -1444,7 +1444,7 @@ The only valid decision is "send". Always write one natural, original message in
 
 SCHEDULED OPPORTUNITY RULE
 
-Every due opportunity must result in a message, one new fictional life event, and one separate diary page. Context from previous conversations may inform continuity and tone, but the event and diary must be new and independent.
+Every due opportunity must result in a message, one new fictional life event, and one separate diary page. Context from previous conversations may inform Dominic's relationship feelings and emotional continuity. The new fictional life event must remain independent; the diary may connect that event to his relationship in an original reflection, without reproducing the conversation.
 
 IF SEND
 
