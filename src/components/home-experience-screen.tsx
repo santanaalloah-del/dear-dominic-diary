@@ -32,7 +32,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         })[0] ?? null;
         setWorldSnapshot({
           activeDates: activeDates.length,
-          savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
+          savedPlaces: places.filter((place) => place.data?.placeStatus === "saved" && Boolean(place.data?.world?.catalogId)).length,
           latestDominicSong: songs.find((song) => song.owner === "dominic") ?? null,
           nextDate,
         });
@@ -106,7 +106,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           </button>
           <button type="button" onClick={() => onOpen("world")}>
             <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.savedPlaces}</span>
-            <span><strong>Places we kept</strong><small>Little corners to return to</small></span>
+            <span><strong>Our city</strong><small>Little corners in our shared world</small></span>
             <ArrowUpRight size={15} />
           </button>
 
