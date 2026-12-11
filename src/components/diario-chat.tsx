@@ -103,6 +103,8 @@ import {
   saveGiftToKeepsakes,
   updateKeepsakeGeneratedVisual,
   createMemory,
+  getMemories,
+  setChatMessageMomentFavorite,
   createPlace,
   createSong,
   getDates,
@@ -829,39 +831,59 @@ onOpen: (
 }) {
   const { session, preferredName } = usePrivateDiario();
   const time = useTimeMood();
-  const [favoriteMessageIds, setFavoriteMessageIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem("diario:favorite-message-ids");
-      return saved ? JSON.parse(saved) : [];
-    } catch { return []; }
-  });
-  const toggleMessageFavorite = (id: string) => {
-    setFavoriteMessageIds((current) => {
-      const next = current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
-      try { localStorage.setItem("diario:favorite-message-ids", JSON.stringify(next)); } catch {}
-      return next;
-    });
-  };
-  const [savingMomentMessageId, setSavingMomentMessageId] = useState<string | null>(null);
-  const saveMessageAsMoment = async (message: ChatMessage) => {
+  const [favoriteMessageIds, setFavoriteMessageIds] = useState<string[]>([]);
+  const [favoriteBusyMessageIds, setFavoriteBusyMessageIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getMemories(session.user.id)
+      .then((memories) => {
+        if (!active) return;
+        const ids = memories
+          .map((memory) => memory.data?.source_chat_message_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0);
+        setFavoriteMessageIds(ids);
+      })
+      .catch((error) => console.warn("Chat favorites could not be loaded:", error));
+    return () => { active = false; };
+  }, [session.user.id]);
+
+  const toggleMessageFavorite = async (message: ChatMessage) => {
+    if (favoriteBusyMessageIds.includes(message.id)) return;
+    const favorite = !favoriteMessageIds.includes(message.id);
     const content = (message.content || message.sharedTitle || message.actionTitle || "").trim();
-    if (!content || savingMomentMessageId) return;
-    setSavingMomentMessageId(message.id);
+    const body = content || (message.kind === "photo"
+      ? "A photo we shared in our conversation."
+      : message.kind === "voice"
+        ? "A voice message we wanted to keep."
+        : message.kind === "sticker"
+          ? "A little sticker from our conversation."
+          : "A little piece of our conversation.");
+    const title = message.role === "assistant"
+      ? "A little message from Dominic"
+      : `A little note from ${preferredName}`;
+
+    setFavoriteBusyMessageIds((current) => [...current, message.id]);
     try {
-      await createMemory({
+      await setChatMessageMomentFavorite({
         userId: session.user.id,
-        title: message.role === "assistant" ? "A little message from Dominic" : `A little note from ${preferredName}`,
-        body: content,
+        messageId: message.id,
+        favorite,
+        title,
+        body,
         eventAt: message.createdAt,
+        diaryItemId: message.diaryItemId,
       });
+      setFavoriteMessageIds((current) => favorite
+        ? (current.includes(message.id) ? current : [...current, message.id])
+        : current.filter((id) => id !== message.id));
       setMessageActionTarget(null);
-      toast.success("Saved to Moments");
-      onOpen("memories");
+      toast.success(favorite ? "Kept in Moments" : "Removed from Moments");
     } catch (error) {
-      console.error("Could not save chat message to Moments:", error);
-      toast.error("This message could not be saved. Please try again.");
+      console.error("Could not update the chat Moment:", error);
+      toast.error("This favorite could not be updated. Please try again.");
     } finally {
-      setSavingMomentMessageId(null);
+      setFavoriteBusyMessageIds((current) => current.filter((id) => id !== message.id));
     }
   };
   const chatSurfaceRef = useRef<HTMLElement | null>(null);
@@ -5337,7 +5359,7 @@ const inviteToListenTogether = () => {
         </div>
 
         <div className="messenger-header-actions">
-          <button type="button" aria-label="Open favorite messages" title="Favorite messages"
+          <button type="button" aria-label="Open favorite messages" title="Favorite messages · Moments"
             onClick={() => { captureChatColors(); setFavoriteJumpId(null); setFavoritesOpen(true); }}>
             <Star />
           </button>
@@ -5923,16 +5945,10 @@ const inviteToListenTogether = () => {
                   setMessageActionTarget(null);
                 }}><Reply size={17} aria-hidden="true" /> Reply</button>
                 <button type="button" className="diario-message-action" onClick={() => {
-                  toggleMessageFavorite(message.id);
+                  void toggleMessageFavorite(message);
                   setMessageActionTarget(null);
                 }}><Star size={17} aria-hidden="true" fill={favoriteMessageIds.includes(message.id) ? "currentColor" : "none"} />
                   {favoriteMessageIds.includes(message.id) ? "Unfavorite" : "Favorite"}
-                </button>
-                <button type="button" className="diario-message-action"
-                  disabled={savingMomentMessageId === message.id}
-                  onClick={() => void saveMessageAsMoment(message)}>
-                  <Heart size={17} aria-hidden="true" />
-                  {savingMomentMessageId === message.id ? "Saving to Moments…" : "Save to Moments"}
                 </button>
               </PopoverContent>
               </Popover>
@@ -6403,7 +6419,7 @@ const inviteToListenTogether = () => {
     </p>
     <div className="diario-favorites-list">
       {messages.filter((message) => favoriteMessageIds.includes(message.id)).length === 0 ? (
-        <p className="diario-favorites-empty">No favorites yet. Tap or hold a message and choose Favorite.</p>
+        <p className="diario-favorites-empty">No kept messages yet. Tap or hold a message and choose Favorite to add it to Moments.</p>
       ) : messages.filter((message) => favoriteMessageIds.includes(message.id)).map((message) => (
         <div key={message.id} className="diario-favorite-row">
           <button type="button" className="diario-favorite-preview" onClick={() => {
