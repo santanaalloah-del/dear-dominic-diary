@@ -3695,12 +3695,13 @@ const selectedDate =
               : view ===
                   "past"
                 ? "No past Dates yet."
-                : "No Date ideas yet."}
+                : "Waiting for a little invitation."}
           </strong>
 
           <span>
-            The world gets fuller as things
-            actually happen.
+            {view === "ideas"
+              ? "Date ideas and invitations Dominic creates will appear here, with the place and the little details."
+              : "The world gets fuller as things actually happen."}
           </span>
         </div>
       ) : (
