@@ -1819,3 +1819,27 @@
   outline: 2px solid var(--wine);
   outline-offset: 3px;
 }
+
+
+.keepsakes-memory-box-empty {
+  width: min(100% - 30px, 520px);
+  margin-inline: auto !important;
+}
+.keepsakes-memory-box-empty .keepsakes-box-tray {
+  min-height: 142px;
+  display: grid;
+  place-items: center;
+}
+.keepsakes-empty-box-object {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 112px;
+  color: #754b54;
+  opacity: .88;
+}
+.keepsakes-empty-box-object svg {
+  width: 82px;
+  height: 82px;
+  filter: drop-shadow(0 7px 6px rgba(76,45,39,.12));
+}
