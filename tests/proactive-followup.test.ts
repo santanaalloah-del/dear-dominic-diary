@@ -78,6 +78,7 @@ describe("same-completion follow-up integration", () => {
   const chat = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
   const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
   const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
+  const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url), "utf8");
 
   test("persists only a candidate drafted by the primary Chat completion", () => {
     expect(chat).toContain("extractProactiveFollowup(rawReply)");
