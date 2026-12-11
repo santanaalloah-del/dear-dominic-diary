@@ -1307,12 +1307,15 @@ const activeListeningLabel =
 useEffect(() => {
   let cancelled = false;
 
-  void setDominicChatInteraction(session.user.id, true)
-    .catch((error) => console.error("Could not record active Dominic chat:", error));
-  const chatHeartbeat = window.setInterval(() => {
-    void setDominicChatInteraction(session.user.id, true)
-      .catch((error) => console.error("Could not refresh active Dominic chat:", error));
-  }, 2 * 60_000);
+  const refreshChatPresence = () => {
+    void setDominicChatInteraction(
+      session.user.id,
+      document.visibilityState === "visible"
+    ).catch((error) => console.error("Could not refresh active Dominic chat:", error));
+  };
+  refreshChatPresence();
+  const chatHeartbeat = window.setInterval(refreshChatPresence, 2 * 60_000);
+  document.addEventListener("visibilitychange", refreshChatPresence);
 
   const refreshDominicState =
     async () => {
@@ -1468,6 +1471,7 @@ useEffect(() => {
     window.clearInterval(chatHeartbeat);
     void setDominicChatInteraction(session.user.id, false)
       .catch((error) => console.error("Could not close Dominic chat presence:", error));
+    document.removeEventListener("visibilitychange", refreshChatPresence);
     document.removeEventListener("visibilitychange", refreshOnVisible);
     window.removeEventListener("focus", refreshOnFocus);
   };
@@ -5361,7 +5365,7 @@ const inviteToListenTogether = () => {
             <span className="messenger-person-heart" aria-hidden="true">♡</span>
           </h1>
 
-          {(dominicState?.mood || dominicWearingLabel) && (
+          {(dominicState?.mood || dominicWearingLabel || dominicPresence?.chatActive) && (
             <div className="messenger-presence-meta">
               {dominicState?.mood && (
                 <span>{dominicState.mood}</span>
