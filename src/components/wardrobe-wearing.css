@@ -1306,3 +1306,90 @@
 
 .wardrobe-detail-actions .wardrobe-download-clothing { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 14px; border:1px solid rgba(116,67,76,.28); border-radius:12px; background:rgba(255,250,243,.92); color:#70434b; font:inherit; cursor:pointer; }
 .wardrobe-detail-actions .wardrobe-download-clothing:disabled { opacity:.55; cursor:wait; }
+
+
+/* WARDROBE — clearer two-step navigation with soft closet cards */
+.wardrobe-flow-hint {
+  margin: -3px 0 12px;
+  padding: 9px 12px;
+  border-left: 2px solid color-mix(in oklab, var(--wine) 52%, var(--blush));
+  border-radius: 0 13px 13px 0;
+  background: color-mix(in oklab, var(--blush) 16%, var(--paper));
+  color: var(--muted-foreground);
+  font: 10px/1.5 var(--font-body);
+}
+.wardrobe-owner-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid color-mix(in oklab, var(--wine) 12%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--cream) 90%, var(--blush));
+}
+.wardrobe-owner-tabs button {
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: 12px var(--font-body);
+}
+.wardrobe-owner-tabs button.active {
+  border-color: color-mix(in oklab, var(--wine) 14%, var(--border));
+  background: var(--paper);
+  color: var(--wine);
+  box-shadow: 0 4px 12px color-mix(in oklab, var(--wine) 8%, transparent), inset 0 1px 0 white;
+}
+.wardrobe-view-tabs {
+  display: grid;
+  gap: 5px;
+  padding: 5px;
+  border: 1px solid color-mix(in oklab, var(--wine) 12%, var(--border));
+  border-radius: 20px;
+  background: color-mix(in oklab, var(--cream) 90%, var(--blush));
+}
+.wardrobe-view-tabs button {
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: 5px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: 9px/1.2 var(--font-body);
+}
+.wardrobe-view-tabs button.active {
+  border-color: color-mix(in oklab, var(--wine) 16%, var(--border));
+  background: var(--paper);
+  color: var(--wine);
+  box-shadow: 0 4px 12px color-mix(in oklab, var(--wine) 7%, transparent);
+}
+.wardrobe-current-summary,
+.wardrobe-wearing-look,
+.wardrobe-item-with-action,
+.wardrobe-look {
+  border-radius: 20px;
+}
+.wardrobe-item-with-action,
+.wardrobe-look {
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--wine) 12%, var(--border));
+  background: color-mix(in oklab, var(--paper) 96%, white);
+  box-shadow: 0 8px 18px color-mix(in oklab, var(--wine) 5%, transparent);
+}
+.wardrobe-item-image {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.wardrobe-add-button,
+.wardrobe-wear-button,
+.wardrobe-clear-wearing {
+  min-height: 40px;
+  border-radius: 16px;
+}
+@media (max-width: 360px) {
+  .wardrobe-four-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
