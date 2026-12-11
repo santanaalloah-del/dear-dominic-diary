@@ -33,7 +33,8 @@ If there is no meaningful reason to reach out, waiting is a valid autonomous cho
 $module$,
   true
 from public.character_config cc
-where not exists (
+where cc.name = 'Dominic'
+  and not exists (
   select 1
   from public.character_prompt_modules existing
   where existing.user_id = cc.user_id
