@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateObjectVisual, signedObjectVisualUrl } from "@/lib/object-visual";
 import "./home-world-photography.css";
@@ -26,6 +26,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [worldVisualsByPlace, setWorldVisualsByPlace] = useState<Record<string, string>>({});
+  const generatedPlaceIdsRef = useRef(new Set<string>());
 
   useEffect(() => {
     if (!initialPlaceId) return;
@@ -69,6 +70,15 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const selectedPlace = places.find((place) => place.id === selectedPlaceId) ?? places[0] ?? null;
   const savedCatalogIds = useMemo(() => new Set(savedPlaces.map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
   const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id) ?? null : null;
+
+  // Create the selected venue's illustrated scene once, on first visit.
+  // Each image is saved to the user's own fictional city and reused later.
+  useEffect(() => {
+    if (loading || !selectedPlace || worldVisualsByPlace[selectedPlace.id] || busyAction !== null) return;
+    if (generatedPlaceIdsRef.current.has(selectedPlace.id)) return;
+    generatedPlaceIdsRef.current.add(selectedPlace.id);
+    void generatePlacePhoto(selectedPlace);
+  }, [loading, selectedPlace?.id, worldVisualsByPlace, busyAction]);
 
   function chooseDistrict(nextId: WorldDistrictId) {
     setDistrictId(nextId);
@@ -125,7 +135,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         userId: session.user.id,
         name: place.name,
         kind: "place_scene",
-        description: place.description + " " + place.signature,
+        description: "A beautifully detailed hand-painted 2D cozy life-simulation game environment, storybook illustration, warm vintage color palette matching a romantic lived-in apartment, soft painterly textures, rounded architecture, inviting window light, no photorealism, no real-world location, no text or labels. " + place.description + " " + place.signature,
         placeName: district.name,
         section: district.atmosphere,
       });
@@ -149,7 +159,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       if (updateError) throw updateError;
       setSavedPlaces((current) => current.map((item) => item.id === updated.id ? updated as DiarioItem : item));
       setWorldVisualsByPlace((current) => ({ ...current, [place.id]: visual.url }));
-      setNotice("A photograph of this fictional place is now part of your city.");
+      setNotice("An illustrated scene of this fictional place is now part of your city.");
     } catch (visualError) {
       console.error("Could not create a fictional city photograph:", visualError);
       setError(visualError instanceof Error ? visualError.message : "This place photograph could not be created.");
@@ -223,7 +233,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
           <div className="world-place-actions">
             <button type="button" className="world-photo-button" onClick={() => void generatePlacePhoto(selectedPlace)} disabled={loading || busyAction !== null}>
               {busyAction === "visual" ? <LoaderCircle size={16} className="world-spinning" /> : <ImageIcon size={16} />}
-              {worldVisualsByPlace[selectedPlace.id] ? "Create another photo" : "Create a photo of this place"}
+              {worldVisualsByPlace[selectedPlace.id] ? "Create another illustration" : "Create an illustration of this place"}
             </button>
             <button type="button" className="world-save-button" onClick={() => void savePlace(selectedPlace)} disabled={loading || busyAction !== null || Boolean(selectedSavedRecord)}>
               {busyAction === "save" ? <LoaderCircle size={16} className="world-spinning" /> : selectedSavedRecord ? <Check size={16} /> : <Heart size={16} />}
