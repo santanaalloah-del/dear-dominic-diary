@@ -7,7 +7,7 @@ import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-
 import { createContextualDate } from "@/lib/date-flow";
 import { WORLD_DISTRICTS, WORLD_PLACES, getWorldDistrict, getWorldPlacesInDistrict, type WorldPlace, type WorldDistrictId } from "@/lib/fictional-world";
 import { WorldMapIllustration } from "@/components/world-map-illustration";
-import { WorldPlaceScene } from "@/components/world-place-scene";
+import { WorldPlaceScene, districtPhotographs } from "@/components/world-place-scene";
 
 type Destination = "dates";
 const categoryIcons: Record<string, typeof Coffee> = {
@@ -143,7 +143,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
             return (
             <button key={item.id} type="button" className={"world-district-choice" + (districtId === item.id ? " is-active" : "")} onClick={() => chooseDistrict(item.id)} aria-pressed={districtId === item.id}>
               <div className={"world-district-art district-art-" + item.scene}>
-                {districtScene ? <WorldPlaceScene place={districtScene} showCaption={false} /> : <><i /><i /><i /></>}
+                {districtScene ? <WorldPlaceScene place={districtScene} showCaption={false} imageSrc={districtPhotographs[item.id]} /> : <><i /><i /><i /></>}
               </div>
               <span className="world-district-copy"><small>{String(index + 1).padStart(2, "0")} · DISTRICT</small><strong>{item.name}</strong><em>{item.subtitle}</em></span><ChevronRight size={16} />
             </button>
