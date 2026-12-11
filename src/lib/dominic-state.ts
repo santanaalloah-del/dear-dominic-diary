@@ -545,6 +545,7 @@ export async function loadAlloahPresence(
 
 export type DominicPresence = {
   togetherNow: boolean;
+  chatActive: boolean;
   reason:
     | "active_date"
     | "shared_context"
@@ -553,9 +554,76 @@ export type DominicPresence = {
   dateId: string | null;
 };
 
+const DOMINIC_CHAT_ACTIVE_WINDOW_MS = 8 * 60_000;
+
+/**
+ * Records the chat interaction channel independently from Dominic's physical
+ * location. This is a deterministic database write; it never invokes AI.
+ */
+export async function setDominicChatInteraction(
+  userId: string,
+  active: boolean
+): Promise<void> {
+  const now = new Date().toISOString();
+  const { data: existing, error: lookupError } = await supabase
+    .from("active_context")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("context_type", "dominic_chat_interaction")
+    .eq("source_id", "dominic_chat")
+    .limit(1)
+    .maybeSingle();
+
+  if (lookupError) throw lookupError;
+
+  const payload = {
+    activity: active ? "talking_to_alloah" : "not_in_chat",
+    place: null,
+    status: active ? "active" : "inactive",
+    started_at: now,
+    last_activity_at: now,
+    context_type: "dominic_chat_interaction",
+    source_type: "chat_session",
+    source_id: "dominic_chat",
+    title: "Dominic · Chat",
+    together_now: false,
+    state: { active, lastActivityAt: now },
+    metadata: { channel: "chat", ai_generated: false },
+  };
+
+  if (existing) {
+    const { error } = await supabase.from("active_context")
+      .update(payload).eq("id", existing.id).eq("user_id", userId);
+    if (error) throw error;
+    return;
+  }
+
+  const { error } = await supabase.from("active_context")
+    .insert({ user_id: userId, ...payload });
+  if (error) throw error;
+}
+
 export async function resolveDominicPresence(
   userId: string
 ): Promise<DominicPresence> {
+  const { data: chatContext, error: chatContextError } = await supabase
+    .from("active_context")
+    .select("last_activity_at")
+    .eq("user_id", userId)
+    .eq("context_type", "dominic_chat_interaction")
+    .eq("source_id", "dominic_chat")
+    .eq("status", "active")
+    .order("last_activity_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (chatContextError) throw chatContextError;
+  const chatLastActivity = chatContext?.last_activity_at
+    ? new Date(chatContext.last_activity_at).getTime()
+    : 0;
+  const chatActive = Number.isFinite(chatLastActivity) &&
+    Date.now() - chatLastActivity <= DOMINIC_CHAT_ACTIVE_WINDOW_MS;
+
   const { data: liveDates, error: dateError } =
     await supabase
       .from("diario_items")
@@ -598,6 +666,7 @@ export async function resolveDominicPresence(
       reason: "active_date",
       place,
       dateId: liveDate.id,
+      chatActive,
     };
   }
 
@@ -625,6 +694,7 @@ export async function resolveDominicPresence(
       reason: "separate",
       place: null,
       dateId: null,
+      chatActive,
     };
   }
 
@@ -648,6 +718,7 @@ export async function resolveDominicPresence(
       reason: "shared_context",
       place: alloahPresence.location,
       dateId: null,
+      chatActive,
     };
   }
 
@@ -674,6 +745,7 @@ export async function resolveDominicPresence(
       reason: "shared_context",
       place: shared.place ?? null,
       dateId: null,
+      chatActive,
     };
   }
 
@@ -682,6 +754,7 @@ export async function resolveDominicPresence(
     reason: "separate",
     place: null,
     dateId: null,
+      chatActive,
   };
 }
 
