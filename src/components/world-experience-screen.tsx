@@ -186,12 +186,14 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       <section className="world-district-section">
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
-          {WORLD_DISTRICTS.map((item, index) => (
+          {WORLD_DISTRICTS.map((item, index) => {
+            const districtPhoto = WORLD_PLACES.find((place) => place.districtId === item.id && Boolean(worldVisualsByPlace[place.id]));
+            return (
             <button key={item.id} type="button" className={"world-district-choice" + (districtId === item.id ? " is-active" : "")} onClick={() => chooseDistrict(item.id)} aria-pressed={districtId === item.id}>
-              <span className={"world-district-art district-art-" + item.scene}><i /><i /><i /></span>
+              <span className={"world-district-art district-art-" + item.scene}>{districtPhoto ? <img src={worldVisualsByPlace[districtPhoto.id]} alt="" loading="lazy" /> : <><i /><i /><i /></>}</span>
               <span className="world-district-copy"><small>{String(index + 1).padStart(2, "0")} · DISTRICT</small><strong>{item.name}</strong><em>{item.subtitle}</em></span><ChevronRight size={16} />
             </button>
-          ))}
+          );})}
         </div>
       </section>
       <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
