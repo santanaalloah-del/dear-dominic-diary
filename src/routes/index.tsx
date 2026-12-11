@@ -5111,31 +5111,7 @@ function PlacesScreen() {
           </p>
         </ScreenIntro>
 
-        {Number.isFinite(
-  Number(
-    selectedPlace.data?.latitude
-  )
-) &&
-  Number.isFinite(
-    Number(
-      selectedPlace.data?.longitude
-    )
-  ) && (
-    <button
-      type="button"
-      className="letter-connected-button"
-      onClick={() =>
-        openScreen(
-          "world",
-          selectedPlace.data?.world?.catalogId ?? undefined
-        )
-      }
-    >
-      <MapPin size={15} />
-      {" "}
-      Visit in Our City
-    </button>
-  )}
+        
         
         <section className="date-card place-detail-card">
           <header>
