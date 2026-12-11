@@ -76,16 +76,53 @@ const sceneDetails: Record<WorldPlace["scene"], ReactNode> = {
   </g>,
 };
 
-export function WorldPlaceScene({ place, showCaption = true }: { place: WorldPlace; showCaption?: boolean }) {
+const placePhotographs: Record<WorldPlace["scene"], string> = {
+  cafe: "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=1800&q=85",
+  market: "https://images.unsplash.com/photo-1601592089737-9d85bf62d74a?auto=format&fit=crop&w=1800&q=85",
+  bookshop: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1800&q=85",
+  cinema: "https://dev-picturehouses.s3.eu-central-1.amazonaws.com/page_content_images/ph_15669155660.jpeg",
+  studio: "https://barefootstudio.be/foto%27s/liveroom/01_barefootstudio_liveroom.jpg",
+  "music-hall": "https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1800&q=85",
+  garden: "https://images.unsplash.com/photo-1663411322211-431180d5d4f1?auto=format&fit=crop&w=1800&q=85",
+  waterfront: "https://images.unsplash.com/photo-1683491941269-f4183e680703?auto=format&fit=crop&w=1800&q=85",
+};
+
+export const districtPhotographs: Record<string, string> = {
+  residential: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=85",
+  "old-town": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1600&q=85",
+  arts: "https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?auto=format&fit=crop&w=1600&q=85",
+  waterside: "https://images.unsplash.com/photo-1683491941269-f4183e680703?auto=format&fit=crop&w=1600&q=85",
+};
+
+export function WorldPlaceScene({
+  place,
+  showCaption = true,
+  imageSrc,
+}: {
+  place: WorldPlace;
+  showCaption?: boolean;
+  imageSrc?: string;
+}) {
+  const photograph = imageSrc ?? placePhotographs[place.scene];
+
   return (
     <div className={"world-place-illustration world-scene-" + place.scene}>
-      <svg viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label={place.name + " illustrated scene"}>
+      <svg className="world-place-scene-fallback" viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs><linearGradient id="world-scene-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#f5dfbd"/><stop offset="100%" stopColor="#c98d83"/></linearGradient></defs>
         <rect width="900" height="360" fill="url(#world-scene-light)"/>
         {sceneArtwork[place.scene]}
         {sceneDetails[place.scene]}
         <path d="M0 0H900V360H0Z" fill="none" stroke="rgba(255,245,225,.34)" strokeWidth="12"/>
       </svg>
+      <img
+        className="world-place-photo"
+        src={photograph}
+        alt={place.name + " — " + place.category}
+        loading="lazy"
+        decoding="async"
+        onError={(event) => { event.currentTarget.style.display = "none"; }}
+      />
+      <div className="world-place-photo-shade" aria-hidden="true" />
       {showCaption && <div className="world-place-scene-caption"><span>{place.category}</span><strong>{place.name}</strong></div>}
     </div>
   );
