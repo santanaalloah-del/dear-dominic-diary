@@ -1431,10 +1431,13 @@ Reality and privacy rules:
     }
 
     const finishReason =
-      typeof choice?.finish_reason ===
-      "string"
-        ? choice.finish_reason
-        : null;
+      typeof openRouterData?.status === "string"
+        ? openRouterData.status
+        : typeof openRouterData?.incomplete_details?.reason === "string"
+          ? openRouterData.incomplete_details.reason
+          : typeof openRouterData?.choices?.[0]?.finish_reason === "string"
+            ? openRouterData.choices[0].finish_reason
+            : null;
 
     if (!rawReply) {
       console.error(
