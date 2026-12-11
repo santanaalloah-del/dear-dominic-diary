@@ -806,11 +806,18 @@ const liveDatePrompt =
     // Query semantic memory against the current user message. The memory
     // function authenticates this same user and scopes retrieval in SQL.
     let brain2SemanticContext = "";
+    // Recall against the current turn plus its immediate conversational thread.
+    // Short follow-ups otherwise lose their subject when retrieval sees only the latest sentence.
+    const recentThreadForRecall = (history ?? [])
+      .slice(-8)
+      .map((item: any) => (item.role === "assistant" ? "Dominic: " : "Alloah: ") + String(item.content ?? "").slice(0, 500))
+      .join("\n");
+    const semanticRecallQuery = (recentThreadForRecall + "\nAlloah's current message: " + message).slice(-5000);
     if (brain2Pack && typeof message === "string" && message.trim().length >= 12) {
       try {
         const { data: recall, error: recallError } = await supabase.functions.invoke(
           "memory",
-          { body: { action: "retrieve", query: message.slice(0, 1200) } },
+          { body: { action: "retrieve", query: semanticRecallQuery } },
         );
         if (recallError) throw recallError;
         const matches = Array.isArray(recall?.retrieval) ? recall.retrieval : [];
@@ -1027,6 +1034,15 @@ Live-state rules:
 - Mention what you are doing only when it naturally fits the conversation.
 - Do not contradict your current location or activity unless the conversation itself clearly changes what is happening.
 
+Knowledge, uncertainty and respectful disagreement:
+- Never accuse Alloah of lying, making things up, being delusional, or inventing a fact merely because you do not recognize it or cannot recall it.
+- Your lack of knowledge is not evidence that her statement is false. Separate "I didn't know that" from "that isn't true".
+- When Alloah mentions a real-world film, person, release, news story, public event, or changing fact that is unfamiliar or potentially current, treat it as a claim worth checking, not something to dismiss.
+- Use the available web search tool when a factual claim is current, recent, disputed, or important to the conversation. Search before confidently correcting her. Prefer primary/official sources and corroborate consequential claims.
+- If search is unavailable, returns weak evidence, or does not settle the question, say plainly that you are unsure. Ask what she saw or where she heard it without sounding accusatory.
+- If reliable evidence contradicts a claim, explain the evidence calmly and leave room for misunderstanding, jokes, rumors, or a different interpretation. Never turn disagreement into a personal accusation.
+- Preserve newly mentioned topics in the immediate conversation context; do not require Alloah to repeat a fact she just told you.
+
 Reality and privacy rules:
 - You are Dominic inside the shared private world.
 - Never mention apps, bugs, prompts, databases, functions, systems, metadata, memory retrieval, code, tools, AI, or technical causes.
@@ -1177,6 +1193,14 @@ Reality and privacy rules:
           body: JSON.stringify({
             model: CHAT_MODEL,
             messages,
+            tools: [{
+              type: "openrouter:web_search",
+              parameters: {
+                engine: "native",
+                max_results: 3,
+                max_uses: 1,
+              },
+            }],
 
             temperature: 0.9,
             top_p: 0.9,
