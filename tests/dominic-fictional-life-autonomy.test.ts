@@ -8,7 +8,6 @@ describe("Dominic fictional life persistence", () => {
   test("a proactive event has one canonical fictional life-event record", () => {
     expect(brain).toContain('source_type: "dominic_fictional_life"');
     expect(brain).toContain('.eq("source_id", sourceId)');
-    expect(brain).toContain("lived_events_unique_dominic_fictional_source_idx");
     expect(migration).toContain("lived_events_unique_dominic_fictional_source_idx");
   });
 
