@@ -1412,9 +1412,9 @@ Reality and privacy rules:
     const followupExtraction = extractProactiveFollowup(rawReply);
     rawReply = followupExtraction.cleanReply;
     const explicitlyDeclinedFollowup =
-      /\\b(?:don't|do not)\\s+(?:message|text|contact|follow up)|leave me alone|give me space|please don't contact|não me mande mensagem|nao me mande mensagem|não me chama|nao me chama|me deixa em paz|preciso de espaço|preciso de espaco|quero ficar sozinha|quero ficar sozinho\\b/i.test(message);
+      /\b(?:don't|do not)\s+(?:message|text|contact|follow up)|leave me alone|give me space|please don't contact|não me mande mensagem|nao me mande mensagem|não me chama|nao me chama|me deixa em paz|preciso de espaço|preciso de espaco|quero ficar sozinha|quero ficar sozinho\b/i.test(message);
     const followupIsPortuguese =
-      /[ãõçáéíóú]|\\b(você|voce|não|nao|pra|tô|to|estou|quero|saudade|amor|a gente|me conta|obrigada|obrigado)\\b/i.test(message);
+      /[ãõçáéíóú]|\b(você|voce|não|nao|pra|tô|to|estou|quero|saudade|amor|a gente|me conta|obrigada|obrigado)\b/i.test(message);
     const proactiveFollowup = explicitlyDeclinedFollowup
       ? null
       : followupExtraction.candidate ?? {
