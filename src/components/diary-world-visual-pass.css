@@ -1315,3 +1315,176 @@
   .connected-memory-node { width: 100% !important; margin-left: 0 !important; }
   .connected-memory-node.memory-node-right { margin-left: 0 !important; }
 }
+
+
+/* Last cross-tab cohesion pass: Diary, Dates, Timeline, Wardrobe and Player. */
+.diary-screen .diary-owner-tabs,
+.dates-experience .date-flow-tabs,
+.wardrobe-experience-screen .wardrobe-four-tabs {
+  margin-inline: 16px !important;
+  padding: 5px !important;
+  border: 1px solid rgba(111, 68, 66, .16) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(145deg, #f7ece1, #ead9cc) !important;
+}
+.diary-screen .diary-owner-tabs button,
+.dates-experience .date-flow-tabs button,
+.wardrobe-experience-screen .wardrobe-four-tabs button {
+  min-height: 36px !important;
+  border-radius: 999px !important;
+  color: #78545a !important;
+  font: 10px var(--font-body) !important;
+}
+.diary-screen .diary-owner-tabs button.active,
+.dates-experience .date-flow-tabs button.active,
+.wardrobe-experience-screen .wardrobe-four-tabs button.active {
+  background: #713747 !important;
+  color: #fff7eb !important;
+  box-shadow: 0 3px 9px rgba(69, 34, 40, .15) !important;
+}
+.diary-today-card {
+  margin: 12px 14px 20px !important;
+  padding: 17px !important;
+  border: 1px solid rgba(112, 73, 62, .17) !important;
+  border-radius: 7px 18px 7px 18px !important;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(151, 107, 99, .055) 32px),
+    linear-gradient(145deg, #fffaf1, #f0e0d2) !important;
+  box-shadow: 0 10px 24px rgba(73, 44, 40, .07) !important;
+}
+.diary-today-header { padding-bottom: 12px !important; border-bottom: 1px solid rgba(112, 73, 62, .14) !important; }
+.diary-today-header strong { color: #6d3d48 !important; font: 24px var(--font-display) !important; }
+.diary-empty-page { min-height: 230px !important; padding: 24px 12px !important; }
+.diary-written-page { padding: 18px 10px !important; }
+.diary-page-footer { margin-top: 16px !important; padding-top: 10px !important; border-top: 1px solid rgba(112, 73, 62, .13) !important; }
+.diary-archive-preview {
+  margin: 0 14px 24px !important;
+  padding: 15px !important;
+  border: 1px solid rgba(112, 73, 62, .13) !important;
+  border-radius: 15px !important;
+  background: rgba(248, 238, 226, .82) !important;
+}
+.diary-archive-item {
+  padding: 13px 0 !important;
+  border-top: 1px solid rgba(112, 73, 62, .12) !important;
+}
+.diary-archive-item p { color: #6d504c !important; line-height: 1.5 !important; }
+
+/* Dates read as saved invitations and lived tickets. */
+.dates-experience .date-flow-intro { padding: 25px 20px 16px !important; }
+.dates-experience .date-flow-card {
+  position: relative !important;
+  overflow: hidden !important;
+  margin: 0 14px 12px !important;
+  padding: 15px 15px 15px 19px !important;
+  border: 1px solid rgba(112, 73, 62, .16) !important;
+  border-radius: 5px 15px 15px 5px !important;
+  background: linear-gradient(145deg, #fffaf2, #f0e0d2) !important;
+  box-shadow: 0 7px 17px rgba(73, 44, 40, .06) !important;
+}
+.dates-experience .date-flow-card::before {
+  width: 4px !important;
+  background: linear-gradient(180deg, #9c5d66, #d3a58f) !important;
+}
+.dates-experience .date-flow-card strong { color: #673b46 !important; font: 22px/1.05 var(--font-display) !important; }
+.dates-experience .date-flow-card p { color: #765b55 !important; line-height: 1.4 !important; }
+.dates-experience .date-flow-form,
+.dates-experience .date-flow-section,
+.dates-experience .date-flow-detail-head {
+  border-radius: 15px !important;
+}
+.dates-experience .date-flow-primary { border-radius: 999px !important; background: #713747 !important; }
+.dates-experience .date-flow-secondary,
+.dates-experience .date-flow-link { border-radius: 999px !important; }
+
+/* Timeline gets one readable chronological spine and soft paper entries. */
+.connected-timeline-stream {
+  position: relative !important;
+  display: grid !important;
+  gap: 13px !important;
+  padding: 6px 14px 28px 24px !important;
+}
+.connected-timeline-stream::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 6px !important;
+  bottom: 28px !important;
+  left: 14px !important;
+  width: 2px !important;
+  background: linear-gradient(180deg, #a76a70, #dfc5ae 80%, transparent) !important;
+}
+.connected-timeline-entry {
+  position: relative !important;
+  margin: 0 !important;
+  padding: 13px !important;
+  border: 1px solid rgba(112, 73, 62, .15) !important;
+  border-radius: 5px 15px 5px 15px !important;
+  background: linear-gradient(145deg, #fffaf1, #f0e1d4) !important;
+  box-shadow: 0 7px 16px rgba(73, 44, 40, .055) !important;
+}
+.connected-timeline-dot {
+  position: absolute !important;
+  left: -16px !important;
+  top: 19px !important;
+  width: 9px !important;
+  height: 9px !important;
+  border: 2px solid #fff7eb !important;
+  border-radius: 50% !important;
+  background: #8e4c58 !important;
+  box-shadow: 0 0 0 1px #bd9187 !important;
+}
+.connected-timeline-entry > time { color: #98616a !important; font: 8px var(--font-body) !important; letter-spacing: .1em !important; }
+.connected-timeline-entry > button strong { color: #663d47 !important; font: 21px/1.08 var(--font-display) !important; }
+.connected-timeline-entry > button p { color: #785b56 !important; line-height: 1.4 !important; }
+.connected-timeline-expanded { margin-top: 10px !important; padding-top: 10px !important; border-top: 1px solid rgba(112, 73, 62, .12) !important; }
+
+/* Wardrobe: dressing-table board and garment cards share the same warm materials. */
+.wardrobe-experience-screen .wardrobe-builder {
+  margin: 14px !important;
+  padding: 15px !important;
+  border: 1px solid rgba(112, 73, 62, .16) !important;
+  border-radius: 17px !important;
+  background: linear-gradient(145deg, #f8ecdf, #e8d2c0) !important;
+  box-shadow: 0 10px 23px rgba(73, 44, 40, .07) !important;
+}
+.wardrobe-experience-screen .wardrobe-builder-stage {
+  border: 1px solid rgba(112, 73, 62, .18) !important;
+  border-radius: 12px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.65), transparent 65%),
+    repeating-linear-gradient(90deg, rgba(112,73,62,.025) 0 1px, transparent 1px 16px),
+    #e9d8c8 !important;
+}
+.wardrobe-experience-screen .wardrobe-builder-rail > button {
+  border: 1px solid rgba(112, 73, 62, .14) !important;
+  border-radius: 12px !important;
+  background: #fff9f0 !important;
+}
+.wardrobe-experience-screen .wardrobe-look {
+  border: 1px solid rgba(112, 73, 62, .15) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #fffaf2, #f0e1d4) !important;
+}
+
+/* Player: make the record sleeve feel like part of the apartment. */
+.music-screen .spotify-live-player,
+.music-screen .spotify-idle-state {
+  margin: 12px 14px 20px !important;
+  padding: 17px !important;
+  border: 1px solid rgba(112, 73, 62, .17) !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #f6e8d9, #e6cdbb) !important;
+  box-shadow: 0 11px 25px rgba(73, 44, 40, .09) !important;
+}
+.music-screen .spotify-idle-record {
+  border: 1px solid rgba(255, 247, 235, .5) !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle, #e6c3b0, #8b4a56) !important;
+  color: #fff5e9 !important;
+}
+.music-screen .spotify-idle-state button {
+  min-height: 42px !important;
+  border-radius: 999px !important;
+  background: #713747 !important;
+  color: #fff7eb !important;
+}
