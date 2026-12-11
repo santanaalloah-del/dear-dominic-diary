@@ -85,10 +85,28 @@ describe("Dominic conversational chemistry and emotional context", () => {
 
 
 
-  test("enables one on-demand web search and prevents dismissing unfamiliar facts as lies", () => {
+  test("uses GPT-6.2 Astra through Responses API with bounded on-demand web search", () => {
+    expect(source).toContain('Deno.env.get("DOMINIC_CHAT_MODEL")');
+    expect(source).toContain('"openai/gpt-6.2-astra"');
+    expect(source).toContain("https://openrouter.ai/api/v1/responses");
+    expect(source).toContain("input: messages");
     expect(source).toContain('type: "openrouter:web_search"');
-    expect(source).toContain('engine: "native"');
-    expect(source).toContain("max_uses: 1");
+    expect(source).toContain('engine: "auto"');
+    expect(source).toContain("max_total_results: 3");
+    expect(source).toContain('effort: "medium"');
+    expect(source).toContain("max_output_tokens: 2000");
+    expect(source).toContain("openRouterData?.output");
+    expect(source).not.toContain("temperature: 0.9");
+    expect(source).not.toContain("top_p: 0.9");
+  });
+
+  test("keeps Google-native memory extraction independent from Dominic's chat model", () => {
+    expect(memorySource).toContain('Deno.env.get("GEMINI_MEMORY_MODEL")');
+    expect(memorySource).toContain('"gemini-3.8-flash"');
+    expect(memorySource).not.toContain('Deno.env.get("CHAT_MODEL")');
+  });
+
+  test("prevents dismissing unfamiliar facts as lies", () => {
     expect(source).toContain("Never accuse Alloah of lying");
     expect(source).toContain("Your lack of knowledge is not evidence that her statement is false");
     expect(source).toContain("Search before confidently correcting her");
