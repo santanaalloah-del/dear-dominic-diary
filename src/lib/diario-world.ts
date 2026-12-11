@@ -1188,6 +1188,91 @@ export async function createMemory({
 
   return data as DiarioItem;
 }
+export async function setChatMessageMomentFavorite({
+  userId,
+  messageId,
+  favorite,
+  title,
+  body,
+  eventAt,
+  diaryItemId,
+}: {
+  userId: string;
+  messageId: string;
+  favorite: boolean;
+  title: string;
+  body: string;
+  eventAt: string;
+  diaryItemId?: string;
+}): Promise<DiarioItem | null> {
+  const { data: existing, error: lookupError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("kind", "story_memory")
+    .contains("data", { source_chat_message_id: messageId })
+    .maybeSingle();
+
+  if (lookupError) throw lookupError;
+
+  if (!favorite) {
+    if (!existing || existing.status !== "active") return null;
+    const { error } = await diarioSupabase
+      .from("diario_items")
+      .update({
+        status: "archived",
+        data: {
+          ...(existing.data ?? {}),
+          favorite_removed_at: new Date().toISOString(),
+        },
+      })
+      .eq("id", existing.id)
+      .eq("user_id", userId);
+    if (error) throw error;
+    return null;
+  }
+
+  let memory: DiarioItem;
+  if (existing) {
+    if (existing.status === "active") {
+      memory = existing as DiarioItem;
+    } else {
+      const { data, error } = await diarioSupabase
+        .from("diario_items")
+        .update({
+          status: "active",
+          title,
+          body,
+          event_at: eventAt,
+          data: {
+            ...(existing.data ?? {}),
+            source_chat_message_id: messageId,
+            favorite_removed_at: null,
+          },
+        })
+        .eq("id", existing.id)
+        .eq("user_id", userId)
+        .select("*")
+        .single();
+      if (error) throw error;
+      memory = data as DiarioItem;
+    }
+  } else {
+    memory = await createMemory({
+      userId,
+      title,
+      body,
+      eventAt,
+      sourceChatMessageId: messageId,
+    });
+  }
+
+  if (diaryItemId) {
+    await addItemToMemory({ userId, memoryId: memory.id, itemId: diaryItemId });
+  }
+  return memory;
+}
+
 export async function addItemToMemory({
   userId,
   memoryId,
