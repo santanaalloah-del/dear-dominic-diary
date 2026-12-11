@@ -48,7 +48,7 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 - Production URL: https://dear-dominic-diary-8rsuswdmw-diario3.vercel.app
 - Production commit/base: `4955cdb282f4d5345c2033c141c8a8c95aa9b322`, branch `fix/cozy-game-home-ui-20261210`.
 - Candidate branch: `fix/illustrated-correspondence-gallery-nav-20261210`.
-- Candidate is based directly on production base: 0 commits behind and 47 changed files in the current comparison. Current candidate HEAD: `89f285629ec2a71b2f43203fb06ecdf0800e4425`.
+- Candidate is based directly on production base: 0 commits behind and 47 changed files in the current comparison. Latest code-validated candidate commit: `89f285629ec2a71b2f43203fb06ecdf0800e4425`; later commits only update this phase ledger.
 - Do **not** target `main`: it has diverged from the current production base. Use the verified production branch as the release base.
 - Latest successful Vercel Preview is `dpl_7yxjC22d5yL694z554A12pxkhZgf`, built from candidate commit `7a0a908ce61d41dc45e97951edfdd38c0d0a205b`; it is READY with no production target. The five changes since that preview are Supabase Edge Function, migration and test files; no frontend files changed after the preview.
 - Draft PRs #99, #100 and #101 remain open on separate stacked branches and have not been merged. Do not merge them individually; use this verified production-based candidate as the single release line. No production deployment, Supabase migration, Edge Function deployment, cron mutation or test push has been performed for this candidate.
