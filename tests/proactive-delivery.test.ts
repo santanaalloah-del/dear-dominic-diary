@@ -188,34 +188,27 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(dispatcher).not.toContain('.update({ status: "pending" })\n    .eq("status", "processing")');
   });
 
-  test("routes generic and verified music opportunities through Brain2 authorship", () => {
-    expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
-    expect(brain).not.toContain("genericInitiativeFallback");
-    expect(brain).not.toContain("Dominic chose to reach out on his own.");
-    expect(brain).not.toContain('message: "I wanted to send you this one: "');
-    expect(brain).toContain("only_scheduled_initiatives");
-    expect(brain).toContain("DOMINIC'S SAVED MUSIC");
-    expect(brain).toContain("SCHEDULED GENERIC OPPORTUNITY RULE");
-    expect(brain).toContain("A scheduled opportunity is a chance to consider a meaningful initiative, never an obligation");
-    expect(brain).toContain('decision: "skip"');
-    expect(brain).toContain('await supabase.rpc("reserve_ai_budget"');
-    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
-    expect(scheduler).toContain("only_scheduled_initiatives: true");
+  test("keeps background autonomy delivery-only and disables scheduled AI authoring", () => {
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false");
+    expect(brain).toContain("if (!onlyPreparedFollowups)");
+    expect(brain).toContain("Background AI authoring is disabled");
+    expect(dispatcher).toContain("only_prepared_followups: true");
+    expect(dispatcher).not.toContain("/functions/v1/proactive-scheduler");
     expect(dispatcher).not.toContain("only_scheduled_initiatives: true");
+    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups)");
+    const databaseRead = brain.indexOf('.from("proactive_events")');
+    const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
+    expect(backgroundGuard).toBeGreaterThan(-1);
+    expect(backgroundGuard).toBeLessThan(databaseRead);
+    expect(backgroundGuard).toBeLessThan(paidModelPath);
   });
 
-  test("keeps conversation cooldowns and the daily sent-message cadence as deferrals", () => {
-    expect(brain).toContain("recent_active_conversation");
-    expect(brain).toContain("deferred_after_recent_proactive_message");
-    expect(brain).toContain('status: "pending"');
-    expect(brain).toContain('decision_reason: "daily_initiative_cadence_deferred_until_tomorrow"');
-    expect(brain).toContain('.from("proactive_events")');
-    expect(brain).toContain('.in("event_type", ["conversation_opportunity", "life_consequence", "dominic_state_checkin"])');
-    expect(brain).toContain("event_type.eq.dominic_state_checkin");
-    expect(brain).toContain('.gte("processed_at", brazilDay.start.toISOString())');
-    expect(brain).toContain(".limit(3)");
-    expect(brain).toContain('decision: "skip"');
-    expect(brain).toContain('status: "skipped"');
+  test("keeps scheduled generic opportunities dormant until an explicit foreground design returns", () => {
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false");
+    expect(scheduler).toContain("Proactive system is disabled.");
+    expect(brain).toContain("only_prepared_followups");
+    expect(dispatcher).toContain("prepared_followups: preparedFollowups");
+    expect(dispatcher).not.toContain("proactiveSchedule");
   });
 });
 
