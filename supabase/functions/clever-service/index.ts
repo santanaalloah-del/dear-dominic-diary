@@ -259,7 +259,7 @@ Deno.serve(async (req) => {
       "openai/gpt-6.2-astra";
 
     const MEMORY_MODEL =
-      Deno.env.get("MEMORY_MODEL") ||
+      Deno.env.get("DOMINIC_MEMORY_MODEL") ||
       "google/gemini-3.8-flash";
 
     if (!OPENROUTER_API_KEY) {
