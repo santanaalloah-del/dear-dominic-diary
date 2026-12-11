@@ -45,17 +45,39 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
   useEffect(() => {
     let active = true;
-    const dayKey = new Date().toISOString().slice(0, 10);
-    // Keep the Preview safe until the matching Supabase Edge Function version is approved and deployed.
+    let refreshTimer: number | undefined;
+    // Keep Preview safe until the matching Supabase Edge Function is deployed.
     if (import.meta.env.VITE_DOMINIC_HOME_NOTE_EPHEMERAL !== "true") {
       setDailyNote(null);
       return () => { active = false; };
     }
-    const cacheKey = `diario-dominic-home-note-v1:${session.user.id}:${dayKey}`;
+
+    const cacheKey = `diario-dominic-home-note-v2:${session.user.id}`;
+    const nextInterval = () => (3 + Math.random() * 4) * 60 * 60 * 1000;
+    const scheduleRefresh = (delay: number) => {
+      if (!active) return;
+      refreshTimer = window.setTimeout(() => { void loadDominicNote(); }, delay);
+    };
     const loadDominicNote = async () => {
+      let previousNote: string | null = null;
       try {
-        const cached = window.localStorage.getItem(cacheKey);
-        if (cached) { if (active) setDailyNote(cached); return; }
+        const cachedRaw = window.localStorage.getItem(cacheKey);
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as { note?: string; expiresAt?: number };
+          if (typeof cached.note === "string" && cached.note.trim()) {
+            previousNote = cached.note.trim();
+            if (active) setDailyNote(previousNote);
+            if (typeof cached.expiresAt === "number" && cached.expiresAt > Date.now()) {
+              scheduleRefresh(cached.expiresAt - Date.now());
+              return;
+            }
+          }
+        }
+      } catch {
+        window.localStorage.removeItem(cacheKey);
+      }
+
+      try {
         const { data, error } = await supabase.functions.invoke("clever-service", {
           body: {
             homeNoteOnly: true,
@@ -65,22 +87,31 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
               "Make it feel like a private handwritten scrap you left for her: affectionate, specific when supported by memory, playful, occasionally ridiculous or teasing, and naturally varied.",
               "It can be a good morning, a sudden I love you, a compliment, a tiny joke, a silly confession, or an affectionate observation. Do not force a greeting.",
               "Avoid generic romance-card language, repeated templates, invented shared events, and mentioning that this is a generated note.",
+              "Do not return an empty answer or suggest skipping the note. If context is limited, write a small sincere observation in your own voice.",
               "Return only 1–3 short sentences, in your natural voice. No signature, headings, quotation marks, or markdown."
             ].join(" ")
           }
         });
         if (error) throw error;
         const note = typeof data?.note === "string" ? data.note.trim() : "";
-        if (!note) throw new Error("Dominic did not leave a note this time.");
-        window.localStorage.setItem(cacheKey, note);
+        if (!note) throw new Error("Dominic did not leave a note.");
+        const expiresAt = Date.now() + nextInterval();
+        window.localStorage.setItem(cacheKey, JSON.stringify({ note, expiresAt }));
         if (active) setDailyNote(note);
+        scheduleRefresh(expiresAt - Date.now());
       } catch (error) {
         console.warn("Dominic's Home note could not be written:", error);
-        if (active) setDailyNote(null);
+        // Keep the last note visible; retry later instead of leaving the paper empty.
+        if (active && previousNote) setDailyNote(previousNote);
+        scheduleRefresh(30 * 60 * 1000);
       }
     };
+
     void loadDominicNote();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
+    };
   }, [session.user.id]);
 
   const writeBackToDominic = () => {
