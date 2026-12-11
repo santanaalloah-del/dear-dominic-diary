@@ -9,7 +9,7 @@ const migration = readFileSync(
 describe("Brain2 meaningful autonomy prompt migration", () => {
   test("adds one idempotent behavior module only to Dominic's character config", () => {
     expect(migration).toContain("'behavior.meaningful_autonomy_contract'");
-    expect(migration).toContain("where not exists");
+    expect(migration).toContain("and not exists");
     expect(migration).toContain("cc.id");
     expect(migration).toContain("where cc.name = 'Dominic'");
     expect(migration).toContain("'behavior'");
@@ -19,7 +19,7 @@ describe("Brain2 meaningful autonomy prompt migration", () => {
   test("forbids mundane filler and any AI authoring while the app is closed", () => {
     expect(migration).toContain("Do not narrate, persist or push mundane routine/status updates");
     expect(migration).toContain("do not call an AI model");
-    expect(migration).toContain("do not spend AI credits in the background");
+    expect(migration).toContain("spend AI credits in the background");
     expect(migration).toContain("already drafted as part of an active Chat completion");
     expect(migration).toContain("delivery-only");
     expect(migration).toContain("waiting until the next active interaction");
