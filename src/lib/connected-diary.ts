@@ -311,7 +311,7 @@ export async function getRecentRealMoments(
     .select("*")
     .eq("user_id", userId)
     .eq("status", "active")
-    .in("kind", ["photo", "video", "letter", "date", "diary", "song", "keepsake", "home_change"])
+    .in("kind", ["photo", "video", "letter", "date", "diary", "song", "keepsake", "home_change", "story_memory"])
     .order("event_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(120);

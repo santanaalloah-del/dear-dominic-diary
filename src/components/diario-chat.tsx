@@ -49,6 +49,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
 import { ConnectedObjectDetailScreen } from "@/components/connected-object-detail-screen";
@@ -834,6 +835,28 @@ onOpen: (
       try { localStorage.setItem("diario:favorite-message-ids", JSON.stringify(next)); } catch {}
       return next;
     });
+  };
+  const [savingMomentMessageId, setSavingMomentMessageId] = useState<string | null>(null);
+  const saveMessageAsMoment = async (message: ChatMessage) => {
+    const content = (message.content || message.sharedTitle || message.actionTitle || "").trim();
+    if (!content || savingMomentMessageId) return;
+    setSavingMomentMessageId(message.id);
+    try {
+      await createMemory({
+        userId: session.user.id,
+        title: message.role === "assistant" ? "A little message from Dominic" : `A little note from ${preferredName}`,
+        body: content,
+        eventAt: message.createdAt,
+      });
+      setMessageActionTarget(null);
+      toast.success("Saved to Moments");
+      onOpen("memories");
+    } catch (error) {
+      console.error("Could not save chat message to Moments:", error);
+      toast.error("This message could not be saved. Please try again.");
+    } finally {
+      setSavingMomentMessageId(null);
+    }
   };
   const chatSurfaceRef = useRef<HTMLElement | null>(null);
   const [messageSurfaceStyle, setMessageSurfaceStyle] = useState<React.CSSProperties>({});
@@ -5898,6 +5921,12 @@ const inviteToListenTogether = () => {
                   setMessageActionTarget(null);
                 }}><Star size={17} aria-hidden="true" fill={favoriteMessageIds.includes(message.id) ? "currentColor" : "none"} />
                   {favoriteMessageIds.includes(message.id) ? "Unfavorite" : "Favorite"}
+                </button>
+                <button type="button" className="diario-message-action"
+                  disabled={savingMomentMessageId === message.id}
+                  onClick={() => void saveMessageAsMoment(message)}>
+                  <Heart size={17} aria-hidden="true" />
+                  {savingMomentMessageId === message.id ? "Saving to Moments…" : "Save to Moments"}
                 </button>
               </PopoverContent>
               </Popover>
