@@ -257,8 +257,8 @@ export function PlacesExperienceScreen({
       setPlaces(loadedPlaces);
       setDates(loadedDates);
     } catch (error) {
-      console.error("Could not open NYC Places map world:", error);
-      setWorldError("The NYC map world could not be opened.");
+      console.error("Could not open Places map data:", error);
+      setWorldError("Saved Places could not be opened.");
     } finally {
       setLoadingWorld(false);
     }
@@ -847,7 +847,7 @@ const detailsCacheRef = useRef(
       popupMeta.textContent =
         place.neighborhood ||
         place.placeType ||
-        "New York City";
+        "Nearby place";
 
       const popupHint = document.createElement("small");
       popupHint.textContent = "Open place";
@@ -989,7 +989,7 @@ const detailsCacheRef = useRef(
       const found = await searchPlacesByShortcut({
         apiKey,
         shortcut,
-        bounds: bounds ?? undefined,
+        bounds,
       });
 
       showPlaces(found);
@@ -1021,7 +1021,7 @@ const detailsCacheRef = useRef(
       const found = await searchPlacesByText({
         apiKey,
         query: cleanQuery,
-        bounds,
+        bounds: bounds ?? undefined,
       });
 
       showPlaces(found);
@@ -1297,7 +1297,7 @@ const result =
     return (
       <section className="nyc-map-missing-key">
         <MapPin size={28} />
-        <small>NYC discovery map</small>
+        <small>nearby places map</small>
         <h2>Connect the map first.</h2>
         <p>
           Add <code>VITE_GEOAPIFY_API_KEY</code> to the app
@@ -1333,7 +1333,7 @@ const result =
 
       <header className="nyc-map-heading">
         <div>
-          <small>New York City</small>
+          <small>REAL PLACES NEAR YOU</small>
           <h1>Where should we go?</h1>
           <p>
             Search naturally, explore the city, save a place or let
@@ -1358,7 +1358,7 @@ const result =
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Coffee shops, Italian, bookstores, museums…"
-          aria-label="Search NYC places"
+          aria-label="Search real places"
         />
 
         <button
@@ -1383,7 +1383,7 @@ const result =
               className={
                 activeShortcut?.key === shortcut.key ? "active" : ""
               }
-              disabled={searching}
+              disabled={searching || !bounds}
               onClick={() => void searchShortcut(shortcut)}
             >
               {shortcut.label}
@@ -1411,7 +1411,7 @@ const result =
                 <button
                   key={key}
                   type="button"
-                  disabled={searching}
+                  disabled={searching || !bounds}
                   onClick={() => void searchShortcut(shortcut)}
                 >
                   {categoryLabel(key)}
