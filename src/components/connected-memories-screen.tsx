@@ -406,8 +406,9 @@ export function ConnectedMemoriesScreen() {
         <small>THE LITTLE THINGS WE KEEP</small>
         <h1>Moments</h1>
         <p>
-          A cozy scrapbook of the photos, letters, songs and dates
-          that make up your shared story.
+          Only the things you choose to keep belong here. Favorite a chat
+          message or create a moment, then add the photos, letters, songs
+          and dates that belong to that memory. Uploads stay in Gallery.
         </p>
       </header>
 
@@ -433,7 +434,7 @@ export function ConnectedMemoriesScreen() {
           onClick={() => setCreating(true)}
         >
           <Plus size={14} />
-          New moment
+          Create a moment
         </button>
       </div>
 
@@ -442,7 +443,7 @@ export function ConnectedMemoriesScreen() {
           <header>
             <div>
               <small>NEW MOMENT</small>
-              <strong>Keep this moment</strong>
+              <strong>Give this memory a place</strong>
             </div>
 
             <button type="button" onClick={() => setCreating(false)}>
@@ -453,13 +454,13 @@ export function ConnectedMemoriesScreen() {
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="A name for this moment"
+            placeholder="What should we call this memory?"
           />
 
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder="A small note about the moment…"
+            placeholder="What made this worth keeping? You can add photos and other things after saving."
             rows={4}
           />
 
