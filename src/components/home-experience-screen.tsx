@@ -15,13 +15,6 @@ import "./home-world-photography.css";
 type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
-const objects = [
-  { id: "letters" as const, title: "Letters", note: "the things worth keeping", icon: Mail, className: "home-object-letter" },
-  { id: "gallery" as const, title: "Photographs", note: "little pieces of a day", icon: Camera, className: "home-object-photo" },
-  { id: "diary" as const, title: "The diary", note: "a page for what happened", icon: BookOpen, className: "home-object-diary" },
-  { id: "music" as const, title: "The record player", note: "something in the background", icon: Music2, className: "home-object-music" },
-];
-
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
@@ -83,24 +76,8 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
         <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
         <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p></div>
-        <div className="home-scene-hotspots" aria-label="Objects in the home">
-          {objects.map(({ id, title, icon: Icon, className }) => (
-            <button key={id} type="button" className={className} onClick={() => onOpen(id)} aria-label={"Open " + title}><Icon size={17} strokeWidth={1.6} /><span>{title}</span></button>
-          ))}
-        </div>
-      </div>
 
-      <section className="home-object-index" aria-label="Things around the home">
-        <div className="home-section-heading"><div><span className="type-overline">AROUND THE HOUSE</span><h2>Things to return to</h2></div><Sparkles size={18} /></div>
-        <div className="home-object-grid">
-          {objects.map(({ id, title, note, icon: Icon }) => (
-            <button key={id} type="button" className="home-object-link" onClick={() => onOpen(id)}>
-              <span className="home-object-icon"><Icon size={18} /></span>
-              <span><strong>{title}</strong><small>{note}</small></span><ArrowUpRight size={15} />
-            </button>
-          ))}
-        </div>
-      </section>
+      </div>
 
       <section className="home-world-snapshot" aria-label="Our world right now">
         <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
