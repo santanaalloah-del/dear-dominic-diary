@@ -265,20 +265,6 @@ function DiarioApp() {
       screen
     );
 
-  useEffect(() => {
-    void finishSpotifyConnection()
-      .catch(
-        (
-          error
-        ) => {
-          console.error(
-            "Could not finish Spotify connection:",
-            error
-          );
-        }
-      );
-  }, []);
-
   const saveCurrentScroll =
     () => {
       if (
@@ -12834,7 +12820,9 @@ useEffect(() => {
       );
 
       setSpotifyError(
-        "Spotify could not be connected."
+        error instanceof Error
+          ? `Spotify could not be connected: ${error.message}`
+          : "Spotify could not be connected. Check the Spotify redirect URI and try again."
       );
     });
 
