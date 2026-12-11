@@ -1253,6 +1253,7 @@ Reality and privacy rules:
       const legacyContent = data?.choices?.[0]?.message?.content;
       return typeof legacyContent === "string" ? legacyContent.trim() : "";
     };
+    const responseOutput = Array.isArray(openRouterData?.output) ? openRouterData.output : [];
     const responseCitations = responseOutput
       .filter((item: any) => item?.type === "message")
       .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
