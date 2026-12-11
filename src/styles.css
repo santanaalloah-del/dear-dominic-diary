@@ -2477,3 +2477,18 @@ button:active:not(:disabled) {
   color: var(--wine);
   overflow-wrap: anywhere;
 }
+
+
+.date-flow-empty-art {
+  width: 112px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 4px;
+  border-radius: 23px;
+  background: color-mix(in oklab, var(--blush) 22%, var(--paper));
+}
+.date-flow-empty-art svg {
+  width: 112px;
+  height: 82px;
+}
