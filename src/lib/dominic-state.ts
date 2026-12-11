@@ -567,7 +567,7 @@ export async function setDominicChatInteraction(
   const now = new Date().toISOString();
   const { data: existing, error: lookupError } = await supabase
     .from("active_context")
-    .select("id")
+    .select("id,started_at")
     .eq("user_id", userId)
     .eq("context_type", "dominic_chat_interaction")
     .eq("source_id", "dominic_chat")
@@ -580,7 +580,7 @@ export async function setDominicChatInteraction(
     activity: active ? "talking_to_alloah" : "not_in_chat",
     place: null,
     status: active ? "active" : "inactive",
-    started_at: now,
+    started_at: active ? existing?.started_at ?? now : now,
     last_activity_at: now,
     context_type: "dominic_chat_interaction",
     source_type: "chat_session",
