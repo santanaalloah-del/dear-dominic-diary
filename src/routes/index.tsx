@@ -181,9 +181,9 @@ type Screen =
   | "places"
   | "keepsakes"
   | "wardrobe"
-| "references"
-| "morning"
-| "night"
+  | "references"
+  | "morning"
+  | "night"
   | "settings";
 
 export const Route = createFileRoute("/")({
