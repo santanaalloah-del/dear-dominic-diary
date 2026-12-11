@@ -255,12 +255,12 @@ Deno.serve(async (req) => {
       Deno.env.get("OPENROUTER_API_KEY");
 
     const CHAT_MODEL =
-      Deno.env.get("CHAT_MODEL") ||
-      "google/gemini-3.8-flash";
+      Deno.env.get("DOMINIC_CHAT_MODEL") ||
+      "openai/gpt-6.2-astra";
 
     const MEMORY_MODEL =
       Deno.env.get("MEMORY_MODEL") ||
-      CHAT_MODEL;
+      "google/gemini-3.8-flash";
 
     if (!OPENROUTER_API_KEY) {
       throw new Error(
@@ -1172,7 +1172,7 @@ Reality and privacy rules:
     // Generate Dominic's reply
     const openRouterResponse =
       await paidFetch(
-        "https://openrouter.ai/api/v1/chat/completions",
+        "https://openrouter.ai/api/v1/responses",
         {
           method: "POST",
 
@@ -1192,24 +1192,20 @@ Reality and privacy rules:
 
           body: JSON.stringify({
             model: CHAT_MODEL,
-            messages,
+            input: messages,
             tools: [{
               type: "openrouter:web_search",
               parameters: {
-                engine: "native",
+                engine: "auto",
                 max_results: 3,
-                max_uses: 1,
+                max_total_results: 3,
               },
             }],
-
-            temperature: 0.9,
-            top_p: 0.9,
-
             reasoning: {
-              effort: "low",
+              effort: "medium",
             },
-
-            max_tokens: 2000,
+            max_output_tokens: 2000,
+            store: false,
           }),
         }
       );
@@ -1237,16 +1233,25 @@ Reality and privacy rules:
       );
     }
 
-    const choice =
-      openRouterData
-        ?.choices?.[0];
-
+    const responseOutput = Array.isArray(openRouterData?.output)
+      ? openRouterData.output
+      : [];
+    const responseText = responseOutput
+      .filter((item: any) => item?.type === "message")
+      .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
+      .filter((part: any) => part?.type === "output_text" || part?.type === "text")
+      .map((part: any) => typeof part.text === "string" ? part.text : "")
+      .filter(Boolean)
+      .join("\\n")
+      .trim();
+    const legacyChoice = openRouterData?.choices?.[0];
     const generatedReply =
-      typeof choice
-        ?.message
-        ?.content === "string"
-        ? choice.message.content.trim()
-        : "";
+      typeof openRouterData?.output_text === "string"
+        ? openRouterData.output_text.trim()
+        : responseText ||
+          (typeof legacyChoice?.message?.content === "string"
+            ? legacyChoice.message.content.trim()
+            : "");
 
     let responseModality =
       /^<VOICE>\s*/i.test(generatedReply)
