@@ -14,12 +14,13 @@ This branch stages one coordinated release. Nothing in this plan has been deploy
 - Clarify Wardrobe's owner and view navigation.
 - Apply a consistent rounded, romantic-vintage button treatment.
 
-## Places
+## The fictional city only
 
-- Remove the fixed New York map bounds and center.
-- Request the device's location when the map opens, with a visible “Use my location” control.
-- Use the current map viewport as the search area; allow text search for a city when location permission is unavailable.
-- Keep Places as the real-world discovery map; the Home “Explore the city” experience remains the in-app world.
+- The user explicitly rejected real-world places, nearby search, geolocation and real map discovery.
+- Remove the real-world Places screen and its entry from More.
+- Keep the existing fictional cozy-game city as the only city experience: Home “Explore the City” opens World Experience, with its illustrated map, fictional districts and fictional venues.
+- Home counts only saved catalog places from that fictional world.
+- Date place selections and timeline place links must remain inside the fictional city.
 
 ## Spotify and Photo Engine
 
@@ -46,6 +47,7 @@ The Edge Functions `clever-service` and `proactive-brain` must be deployed befor
 ## Validation and release boundary
 
 - The current production deployment remains untouched.
+- The user's final clarification is reflected: there is no real-world Places feature in this release; only the fictional Diary city remains.
 - GitHub reports no repository Actions workflow runs for this branch.
 - Vercel's automatic preview check is blocked by the account's `build-rate-limit`; this is not a compiler diagnostic, so the branch has not received a successful Vercel build validation.
 - Do not activate the Supabase cron job or deploy the frontend/functions until the owner approves the complete package.
