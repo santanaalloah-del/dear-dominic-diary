@@ -12291,13 +12291,8 @@ function MorningNightScreen({
     <section className="day-cycle-screen">
       <ScreenIntro
         eyebrow={`${time.dateLabel} · ${time.timeLabel}`}
-        title="Morning / Night"
-      >
-        <p className="intro-copy">
-          the same apartment changes with
-          the real time around you.
-        </p>
-      </ScreenIntro>
+        title="Today, together"
+      />
 
       <div
         className="day-cycle-tabs"
