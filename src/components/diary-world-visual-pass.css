@@ -1488,3 +1488,283 @@
   background: #713747 !important;
   color: #fff7eb !important;
 }
+
+
+/* ROMANTIC CORRESPONDENCE — letters are the heart of the shared diary. */
+.letters-screen {
+  --letter-ink: #633943;
+  --letter-wine: #783d4b;
+  --letter-rose: #bd8589;
+  --letter-paper: #fff8ed;
+  --letter-blush: #f0d9d2;
+}
+.letters-screen .screen-intro,
+.letters-screen > .connected-screen-intro {
+  position: relative !important;
+  padding: 29px 22px 20px !important;
+}
+.letters-screen .screen-intro::after,
+.letters-screen > .connected-screen-intro::after {
+  content: "with love, always" !important;
+  display: block !important;
+  margin-top: 5px !important;
+  color: #a66c73 !important;
+  font: italic 14px/1.2 var(--font-display) !important;
+  letter-spacing: .025em !important;
+}
+.letters-screen .letters-empty-stage {
+  position: relative !important;
+  overflow: hidden !important;
+  margin: 12px 15px 24px !important;
+  padding: 24px 18px 21px !important;
+  border: 1px solid rgba(133, 77, 82, .2) !important;
+  border-radius: 5px 20px 6px 20px !important;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(220, 168, 164, .25), transparent 54%),
+    repeating-linear-gradient(180deg, transparent 0 31px, rgba(172, 119, 119, .08) 32px),
+    linear-gradient(145deg, #fffaf1, #f1dfd5) !important;
+  box-shadow: 0 13px 27px rgba(78, 43, 46, .09), inset 0 1px 0 rgba(255,255,255,.8) !important;
+}
+.letters-screen .letters-empty-stage::before {
+  content: "♡" !important;
+  position: absolute !important;
+  top: 11px !important;
+  right: 16px !important;
+  color: rgba(151, 78, 91, .23) !important;
+  font: 36px/1 var(--font-display) !important;
+  transform: rotate(12deg) !important;
+}
+.letters-screen .letters-empty-copy { position: relative !important; z-index: 1 !important; }
+.letters-screen .letters-empty-copy small {
+  color: #a56b72 !important;
+  font: 9px var(--font-body) !important;
+  letter-spacing: .2em !important;
+  text-transform: uppercase !important;
+}
+.letters-screen .letters-empty-copy h2 {
+  margin: 5px 0 9px !important;
+  color: #693b46 !important;
+  font: 31px/1.03 var(--font-display) !important;
+  font-weight: 500 !important;
+}
+.letters-screen .letters-empty-copy p {
+  max-width: 30rem !important;
+  color: #80605b !important;
+  font: 13px/1.55 var(--font-body) !important;
+}
+.letters-screen .letters-empty-envelope {
+  width: 126px !important;
+  height: 88px !important;
+  margin: 4px auto 23px !important;
+  overflow: visible !important;
+  border: 1px solid rgba(126, 66, 77, .32) !important;
+  border-radius: 5px !important;
+  background: linear-gradient(145deg, #f7e6dc, #e9c9c4) !important;
+  box-shadow: 0 12px 22px rgba(86, 45, 51, .16) !important;
+  transform: rotate(-3deg) !important;
+}
+.letters-screen .letters-empty-envelope::before {
+  content: "" !important;
+  position: absolute !important;
+  z-index: 1 !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  height: 60% !important;
+  background: linear-gradient(145deg, #f9eee4, #e7c6c0) !important;
+  clip-path: polygon(0 0, 100% 0, 50% 100%) !important;
+}
+.letters-screen .letters-empty-envelope::after {
+  content: "♡" !important;
+  position: absolute !important;
+  z-index: 2 !important;
+  left: 50% !important;
+  top: 42% !important;
+  color: #884b59 !important;
+  font: 24px var(--font-display) !important;
+  transform: translate(-50%, -50%) !important;
+}
+.letters-screen .letters-envelope-mark { display: none !important; }
+.letters-screen .letters-write-button {
+  min-height: 45px !important;
+  padding: 0 21px !important;
+  border: 1px solid rgba(255, 240, 230, .18) !important;
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #884957, #67313f) !important;
+  box-shadow: 0 7px 16px rgba(99, 48, 61, .2) !important;
+  color: #fff7ee !important;
+  font: 12px var(--font-body) !important;
+  letter-spacing: .025em !important;
+}
+.letters-screen .letters-editor {
+  display: grid !important;
+  gap: 13px !important;
+  padding: 22px 18px 18px !important;
+}
+.letters-screen .letters-editor .letters-empty-copy h2 { font-size: 29px !important; }
+.letters-screen .letters-editor > input,
+.letters-screen .letters-editor > textarea,
+.letters-screen .letters-editor .letter-format-field select {
+  width: 100% !important;
+  border: 1px solid rgba(135, 80, 84, .2) !important;
+  border-radius: 7px !important;
+  outline: none !important;
+  background: rgba(255, 251, 243, .84) !important;
+  color: #633943 !important;
+  box-shadow: inset 0 1px 3px rgba(89, 54, 50, .04) !important;
+}
+.letters-screen .letters-editor > input {
+  min-height: 48px !important;
+  padding: 0 13px !important;
+  font: 19px var(--font-display) !important;
+}
+.letters-screen .letters-editor > input::placeholder { color: #b28d89 !important; }
+.letters-screen .letters-editor > textarea {
+  min-height: 255px !important;
+  padding: 17px 15px !important;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 251, 243, .93) 0 30px, rgba(182, 128, 128, .12) 31px 32px) !important;
+  color: #65474a !important;
+  font: 17px/2 var(--font-hand) !important;
+}
+.letters-screen .letters-editor > textarea::placeholder { color: #b28d89 !important; }
+.letters-screen .letter-format-field {
+  display: grid !important;
+  gap: 7px !important;
+  color: #8a6263 !important;
+  font: 10px var(--font-body) !important;
+  letter-spacing: .08em !important;
+  text-transform: uppercase !important;
+}
+.letters-screen .letters-editor .letter-photo-picker {
+  padding: 13px !important;
+  border: 1px dashed rgba(139, 83, 88, .28) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 249, 240, .6) !important;
+}
+.letters-screen .letter-photo-picker > header strong {
+  color: #74454d !important;
+  font: 20px var(--font-display) !important;
+}
+.letters-screen .letter-photo-picker-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+.letters-screen .letter-photo-picker-grid button {
+  position: relative !important;
+  overflow: hidden !important;
+  aspect-ratio: 3 / 4 !important;
+  padding: 3px !important;
+  border: 1px solid rgba(133, 77, 82, .2) !important;
+  border-radius: 7px !important;
+  background: #fff8ee !important;
+}
+.letters-screen .letter-photo-picker-grid img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 4px !important;
+}
+.letters-screen .letter-photo-picker-grid button.is-selected {
+  outline: 2px solid #914c5b !important;
+  outline-offset: 1px !important;
+}
+.letters-screen .letter-open-content {
+  position: relative !important;
+  margin: 0 14px 16px !important;
+  padding: 18px 18px 17px !important;
+  border: 1px solid rgba(143, 91, 87, .16) !important;
+  border-left: 0 !important;
+  border-radius: 3px 12px 12px 3px !important;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(225, 190, 180, .2), transparent 45%),
+    repeating-linear-gradient(180deg, #fffaf1 0 30px, rgba(173, 126, 121, .12) 31px 32px) !important;
+  box-shadow: 0 8px 18px rgba(74, 47, 43, .07) !important;
+}
+.letters-screen .letter-open-content::before {
+  content: "♡" !important;
+  position: absolute !important;
+  top: 7px !important;
+  right: 12px !important;
+  color: rgba(145, 78, 88, .24) !important;
+  font: 21px var(--font-display) !important;
+}
+.letters-screen .letter-open-content p {
+  padding: 4px 0 7px !important;
+  color: #63464a !important;
+  font: 17px/1.85 var(--font-hand) !important;
+}
+.letters-screen .letter-open-content time {
+  display: block !important;
+  margin-top: 12px !important;
+  color: #a16e70 !important;
+  font: italic 13px var(--font-display) !important;
+}
+.letters-screen .letter-enclosed-photos {
+  display: flex !important;
+  gap: 9px !important;
+  overflow-x: auto !important;
+  padding: 2px 2px 11px !important;
+}
+.letters-screen .letter-enclosed-photos img {
+  width: 86px !important;
+  height: 108px !important;
+  flex: 0 0 86px !important;
+  object-fit: cover !important;
+  padding: 4px !important;
+  border: 1px solid rgba(125, 79, 73, .16) !important;
+  background: #fffaf1 !important;
+  box-shadow: 0 4px 10px rgba(65, 41, 36, .12) !important;
+  transform: rotate(-2deg) !important;
+}
+.letters-screen .letters-saved-item.is-opened .letter-envelope-visual {
+  background: linear-gradient(145deg, #f8e7dc, #e9c4c2) !important;
+}
+.letters-screen .letters-saved-item.is-opened .letter-envelope-visual::after {
+  border-style: solid !important;
+  border-color: rgba(133, 71, 82, .28) !important;
+}
+.letters-screen .letters-saved-item.is-expanded {
+  border-color: rgba(145, 78, 88, .28) !important;
+  box-shadow: 0 12px 25px rgba(91, 47, 56, .11) !important;
+}
+
+/* APP-WIDE ART DIRECTION — one shared diary world, never a collection of dashboards. */
+:root {
+  --paper: #f8eee2;
+  --cream: #fff8ed;
+  --rose: #d6a6a2;
+  --cherry: #a45e69;
+  --wine: #713747;
+  --brown: #62464a;
+  --brown-soft: #896c68;
+}
+.screen-scroll:not(.screen-chat) {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(255, 249, 237, .72), transparent 42%),
+    linear-gradient(180deg, rgba(245, 228, 217, .22), rgba(235, 216, 204, .2)) !important;
+}
+.screen-scroll:not(.screen-chat) .screen-intro h1,
+.screen-scroll:not(.screen-chat) .connected-screen-intro h1 {
+  color: #673d47 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.4) !important;
+}
+.screen-scroll:not(.screen-chat) button:not(.bottom-nav button):not(.letters-write-button) {
+  -webkit-tap-highlight-color: transparent;
+}
+.screen-scroll:not(.screen-chat) input,
+.screen-scroll:not(.screen-chat) select,
+.screen-scroll:not(.screen-chat) textarea {
+  accent-color: #884957;
+}
+.screen-scroll:not(.screen-chat) .connected-screen-intro p,
+.screen-scroll:not(.screen-chat) .screen-intro p {
+  color: #80625e !important;
+  line-height: 1.5 !important;
+}
+@media (max-width: 380px) {
+  .letters-screen .letters-editor { padding: 18px 13px 14px !important; }
+  .letters-screen .letter-photo-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  .letters-screen .letter-open-content { margin-inline: 9px !important; padding-inline: 13px !important; }
+}
