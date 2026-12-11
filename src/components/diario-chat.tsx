@@ -115,6 +115,8 @@ import {
   type GalleryPhoto,
 } from "@/lib/diario-world";
 import dominic from "@/assets/dominic-candid.jpg";
+import { extractSpotifyLink, SpotifyLinkCard } from "@/components/spotify-chat-card";
+import "@/components/spotify-chat-card.css";
 
 type DominicActionType =
   | "create_date"
@@ -5866,6 +5868,9 @@ const inviteToListenTogether = () => {
     <MessageResponse mode="static" isAnimating={false}>
       {message.content}
     </MessageResponse>
+    {extractSpotifyLink(message.content) && (
+      <SpotifyLinkCard url={extractSpotifyLink(message.content)!} />
+    )}
   </MessageContent>
 )}
 
