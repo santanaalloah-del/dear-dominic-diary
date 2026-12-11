@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getSongs, type DiarioItem } from "@/lib/diario-world";
-import { getRecentRealMoments, type ConnectedDiaryView } from "@/lib/connected-diary";
+import { getMemories, type DiarioItem } from "@/lib/diario-world";
 import { HOME_SCENE_ASSETS } from "@/lib/home-scene-assets";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
@@ -16,7 +16,7 @@ type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ latestDominicSong: DiarioItem | null }>({ latestDominicSong: null });
-  const [recentMoments, setRecentMoments] = useState<ConnectedDiaryView[]>([]);
+  const [recentMoments, setRecentMoments] = useState<DiarioItem[]>([]);
   const [dailyNote, setDailyNote] = useState<string | null>(null);
   const light = time.homeLight;
 
@@ -36,7 +36,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   }, [session.user.id]);
   useEffect(() => {
     let active = true;
-    getRecentRealMoments(session.user.id)
+    getMemories(session.user.id)
       .then((items) => { if (active) setRecentMoments(items.slice(0, 3)); })
       .catch((error) => console.warn("Home moments could not be loaded:", error));
     return () => { active = false; };
@@ -46,36 +46,32 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
   useEffect(() => {
     let active = true;
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const cacheKey = `diario-dominic-home-note-v1:${session.user.id}:${dayKey}`;
     const loadDominicNote = async () => {
       try {
-        const { data: conversations, error: conversationError } = await supabase
-          .from("conversations")
-          .select("id,title,updated_at")
-          .eq("user_id", session.user.id)
-          .order("updated_at", { ascending: false });
-        if (conversationError) throw conversationError;
-        const conversation = conversations?.find((item) =>
-          item.title?.toLowerCase().includes("dominic")
-        ) ?? conversations?.[0];
-        let query = supabase
-          .from("messages")
-          .select("content,created_at")
-          .eq("user_id", session.user.id)
-          .eq("role", "assistant")
-          .order("created_at", { ascending: false })
-          .limit(12);
-        if (conversation?.id) query = query.eq("conversation_id", conversation.id);
-        const { data: messages, error: messageError } = await query;
-        if (messageError) throw messageError;
-        const latestPersonalReply = (messages ?? [])
-          .map((message) => (message.content ?? "")
-            .replace(/<REPLY_TO\s*:[\s\S]*?>\s*/gi, "")
-            .replace(/\[\s*message_id\s*:[^\]]+\]\s*/gi, "")
-            .trim())
-          .find((content) => content.length >= 24 && !content.startsWith("{"));
-        if (active) setDailyNote(latestPersonalReply ?? null);
+        const cached = window.localStorage.getItem(cacheKey);
+        if (cached) { if (active) setDailyNote(cached); return; }
+        const { data, error } = await supabase.functions.invoke("clever-service", {
+          body: {
+            homeNoteOnly: true,
+            message: [
+              "Write one small, spontaneous note from your real personality to Alloah for the Home page.",
+              "Use your actual saved memories, relationship context and recent conversation as inspiration, but do NOT quote, summarize, or continue the last chat message.",
+              "Make it feel like a private handwritten scrap you left for her: affectionate, specific when supported by memory, playful, occasionally ridiculous or teasing, and naturally varied.",
+              "It can be a good morning, a sudden I love you, a compliment, a tiny joke, a silly confession, or an affectionate observation. Do not force a greeting.",
+              "Avoid generic romance-card language, repeated templates, invented shared events, and mentioning that this is a generated note.",
+              "Return only 1–3 short sentences, in your natural voice. No signature, headings, quotation marks, or markdown."
+            ].join(" ")
+          }
+        });
+        if (error) throw error;
+        const note = typeof data?.note === "string" ? data.note.trim() : "";
+        if (!note) throw new Error("Dominic did not leave a note this time.");
+        window.localStorage.setItem(cacheKey, note);
+        if (active) setDailyNote(note);
       } catch (error) {
-        console.warn("Dominic's Home note could not be loaded:", error);
+        console.warn("Dominic's Home note could not be written:", error);
         if (active) setDailyNote(null);
       }
     };
@@ -112,18 +108,17 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           <img src={HOME_SCENE_ASSETS.living[time.homeScene.from]} alt="" style={{ opacity: 1 - time.homeScene.amount }} />
           <img src={HOME_SCENE_ASSETS.living[time.homeScene.to]} alt="" style={{ opacity: time.homeScene.amount }} />
         </div>
-        <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
         <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
       </div>
 
       <section className="home-dominic-daily-note" aria-label={isNight ? "Good night note from Dominic" : "Good morning note from Dominic"}>
         <div className="home-daily-note-topline">
-          <span className="type-overline">{dailyNote ? "A NOTE FROM DOMINIC" : "A NOTE WAITING FOR YOU"}</span>
+          <span className="type-overline">{dailyNote ? "A LITTLE NOTE FROM DOMINIC" : "A NOTE FOR ANOTHER MOMENT"}</span>
           <span>{time.dateLabel}</span>
         </div>
         <div className="home-daily-note-paper">
-          <p className="home-daily-note-greeting type-handwritten">{dailyNote ? (isNight ? "A thought before the day ends." : "Something I wanted to tell you.") : "Our next note is still to come."}</p>
-          <p className="home-daily-note-message type-handwritten">{dailyNote ?? "When Dominic sends you his next message, a piece of that real conversation will appear here. No made-up daily quote."}</p>
+          <p className="home-daily-note-greeting type-handwritten">{dailyNote ? (isNight ? "A thought before the day ends." : "Something I wanted to tell you.") : "He is thinking of something to tell you."}</p>
+          <p className="home-daily-note-message type-handwritten">{dailyNote ?? "A little thought from Dominic will find its way here soon."}</p>
           {dailyNote && <p className="home-daily-note-signature type-handwritten">Yours, Dominic <span aria-hidden="true">♡</span></p>}
         </div>
         <button type="button" className="home-daily-note-reply" onClick={writeBackToDominic}>Write back to him <ArrowUpRight size={14} /></button>
@@ -136,16 +131,13 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </div>
         {recentMoments.length > 0 ? (
           <div className="home-moments-grid">
-            {recentMoments.map(({ item, mediaUrl }) => {
+            {recentMoments.map((item) => {
               const momentDate = new Date(item.event_at ?? item.created_at);
-              const label = item.kind === "story_memory" ? "Memory" : item.kind === "photo" ? "Photo" : item.kind === "letter" ? "Letter" : item.kind === "date" ? "Date" : item.kind === "diary" ? "Diary" : item.kind === "song" ? "Song" : item.kind === "keepsake" ? "Keepsake" : "A moment";
               return (
                 <button type="button" className="home-moment-card" key={item.id} onClick={() => onOpen("memories")}>
-                  <span className="home-moment-art">
-                    {mediaUrl ? <img src={mediaUrl} alt="" loading="lazy" /> : <Heart size={22} strokeWidth={1.4} />}
-                  </span>
+                  <span className="home-moment-art"><Heart size={22} strokeWidth={1.4} /></span>
                   <span className="home-moment-copy">
-                    <small>{label}</small>
+                    <small>KEPT MEMORY</small>
                     <strong>{item.title || item.body?.slice(0, 54) || "A little piece of us"}</strong>
                     <time>{Number.isNaN(momentDate.getTime()) ? "" : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(momentDate)}</time>
                   </span>

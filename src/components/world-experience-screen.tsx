@@ -71,14 +71,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const savedCatalogIds = useMemo(() => new Set(savedPlaces.filter((place) => place.data?.world?.contentState !== "preview").map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
   const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id && place.data?.world?.contentState !== "preview") ?? null : null;
 
-  // Create the selected venue's illustrated scene once, on first visit.
-  // Each image is saved to the user's own fictional city and reused later.
-  useEffect(() => {
-    if (loading || !selectedPlace || worldVisualsByPlace[selectedPlace.id] || busyAction !== null) return;
-    if (generatedPlaceIdsRef.current.has(selectedPlace.id)) return;
-    generatedPlaceIdsRef.current.add(selectedPlace.id);
-    void generatePlacePhoto(selectedPlace);
-  }, [loading, selectedPlace?.id, worldVisualsByPlace, busyAction]);
+  // City illustrations are created only when Alloah explicitly asks for one.
 
   function chooseDistrict(nextId: WorldDistrictId) {
     setDistrictId(nextId);
@@ -181,7 +174,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       setNotice("An illustrated scene of this fictional place is now part of your city.");
     } catch (visualError) {
       console.error("Could not create a fictional city photograph:", visualError);
-      setError(visualError instanceof Error ? visualError.message : "This place photograph could not be created.");
+      setError("The illustrated scene is unavailable right now. This place is still here to explore; try creating its artwork again later.");
     } finally {
       setBusyAction(null);
     }

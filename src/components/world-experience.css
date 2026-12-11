@@ -271,3 +271,19 @@
   box-shadow:0 18px 38px rgba(70,47,43,.12),inset 0 0 0 1px rgba(255,250,239,.72);
 }
 .world-experience-screen .world-map-svg { filter:saturate(1.06) contrast(1.025); }
+
+.world-experience-screen .world-district-art { height:176px!important;min-height:176px!important; }
+.world-experience-screen .world-district-art > .world-place-illustration svg { filter:saturate(1.18) contrast(1.06); }
+.world-experience-screen .world-district-choice { box-shadow:0 12px 28px rgba(68,43,39,.12),inset 0 0 0 1px rgba(255,248,232,.5)!important; }
+.world-experience-screen .world-map-card { background:linear-gradient(145deg,#f5ead8,#e5d3bd 55%,#d8c4ae)!important; }
+.world-experience-screen .world-map-canvas { background:#e9dbc5!important; }
+.world-experience-screen .world-map-svg { filter:saturate(1.16) contrast(1.07) drop-shadow(0 5px 7px rgba(77,53,44,.08)); }
+.world-experience-screen .world-map-place-pin .world-map-pin-shape { fill:#843c4b; }
+.world-experience-screen .world-map-district-label rect { fill:#fff6e7;stroke:#a57a67;stroke-width:1.4; }
+.world-experience-screen .world-map-district-label text { fill:#633d40; }
+.world-experience-screen .world-map-map-note text,.world-experience-screen .world-map-water-label text { fill:#765d57;letter-spacing:2px; }
+.world-experience-screen .world-place-detail-copy { background:linear-gradient(145deg,#fff8ec,#f0e2d1); }
+.world-experience-screen .world-place-detail-copy > p:first-child { font:15px/1.65 var(--font-display);color:#694e49; }
+.world-experience-screen .world-place-detail-copy .type-overline { display:block;margin:16px 0 8px; }
+.world-experience-screen .world-place-detail-copy ul { padding-left:19px;color:#6b514b;font:14px/1.65 var(--font-display); }
+.world-experience-screen .world-error { color:#79545a!important;background:#f8e9df!important;border-left:2px solid #b86c73;padding:9px 12px;border-radius:9px;font-size:11px; }

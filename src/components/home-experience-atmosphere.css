@@ -221,3 +221,9 @@
 .home-experience-screen .home-quick-links button{min-height:34px;padding:7px 10px;border:1px solid rgba(123,78,83,.15);border-radius:999px;background:#fff8ef;color:#79545a;font:10px var(--font-body)}
 @media(max-width:360px){.home-experience-screen .home-moments-grid{gap:6px}.home-experience-screen .home-moment-copy{padding:7px 6px}.home-experience-screen .home-moment-copy strong{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.home-experience-screen .home-apartment-photo-stack img{transition:none}}
+
+.home-experience-screen .home-scene-sunbeam,
+.home-experience-screen .home-apartment-scene::after { display:none!important; }
+.home-experience-screen .home-scene-night { opacity:0!important; }
+.home-experience-screen .home-moment-art { background:linear-gradient(145deg,#f1dfd0,#dfc1b6); }
+.home-experience-screen .home-moment-copy small { letter-spacing:.13em; }

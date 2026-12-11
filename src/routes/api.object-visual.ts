@@ -106,7 +106,7 @@ export const Route = createFileRoute("/api/object-visual")({
 
         if (!openRouterKey) {
           return jsonError(
-            "OPENROUTER_API_KEY is not configured on the server yet.",
+            "The illustrated scene is unavailable right now. Please try again later.",
             503
           );
         }

@@ -1178,3 +1178,32 @@
 
 .messenger-person-name{font:500 25px/.98 var(--font-display)!important;letter-spacing:-.025em}
 .alloah-presence-trigger{font:17px/1 var(--font-hand)!important;letter-spacing:.015em;color:var(--chat-accent)!important;-webkit-text-fill-color:var(--chat-accent)!important}
+
+.messenger-chat.chat-theme-cherry {
+  --chat-bg:#3b101b!important; --chat-panel:#501722!important;
+  --chat-mine:#8f3547!important; --chat-theirs:#ead2c9!important;
+  --chat-ink:#fff0e6!important; --chat-accent:#e0a0a2!important;
+  background-image:radial-gradient(ellipse at 12% 0%,rgba(196,94,111,.26),transparent 42%),linear-gradient(145deg,#3b101b,#561b2a 55%,#291019)!important;
+}
+.messenger-chat.chat-theme-garden {
+  --chat-bg:#dce2d0!important; --chat-panel:#e9eadc!important;
+  --chat-mine:#a8b79a!important; --chat-theirs:#fbf4e8!important;
+  --chat-ink:#354638!important; --chat-accent:#687e5c!important;
+  background-image:radial-gradient(circle at 15% 20%,rgba(102,132,91,.12),transparent 25%),repeating-linear-gradient(0deg,transparent 0 35px,rgba(83,111,75,.045) 35px 36px)!important;
+}
+.messenger-chat.chat-theme-lavender {
+  --chat-bg:#d9cbdc!important; --chat-panel:#e7dce8!important;
+  --chat-mine:#b49ab9!important; --chat-theirs:#faf1ed!important;
+  --chat-ink:#49364e!important; --chat-accent:#8b6594!important;
+  background-image:radial-gradient(ellipse at 80% 10%,rgba(255,242,247,.48),transparent 32%),linear-gradient(145deg,#d9cbdc,#c9b6cf)!important;
+}
+.messenger-chat.chat-theme-oxblood {
+  --chat-bg:#291017!important; --chat-panel:#3a1721!important;
+  --chat-mine:#692635!important; --chat-theirs:#e8d6c9!important;
+  --chat-ink:#f9eee4!important; --chat-accent:#c57c83!important;
+  background-image:radial-gradient(ellipse at 50% 0%,rgba(137,51,70,.26),transparent 45%),linear-gradient(160deg,#291017,#401925)!important;
+}
+.messenger-chat.chat-bubbles-rounded .messenger-bubble { border-radius:22px!important;padding:11px 15px!important;box-shadow:0 4px 13px rgba(45,25,29,.08)!important; }
+.messenger-chat.chat-bubbles-postcard .messenger-bubble { border-radius:3px 16px 3px 16px!important;border:1px solid rgba(125,87,73,.22)!important;background-image:repeating-linear-gradient(180deg,transparent 0 25px,rgba(111,79,71,.055) 25px 26px)!important;box-shadow:2px 4px 0 rgba(90,60,54,.06)!important; }
+.messenger-chat.chat-bubbles-outline .messenger-bubble { background:transparent!important;border:1.5px solid color-mix(in oklab,var(--chat-accent) 48%,var(--chat-ink))!important;border-radius:17px!important;box-shadow:none!important; }
+.messenger-chat.chat-bubbles-outline .messenger-message.is-user .messenger-bubble { background:color-mix(in oklab,var(--chat-mine) 18%,transparent)!important; }

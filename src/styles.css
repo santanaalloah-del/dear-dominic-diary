@@ -2745,3 +2745,22 @@ button:active:not(:disabled) {
 .connected-memory-node > p { font:12px/1.5 var(--font-display)!important; }
 .connected-memory-node { border-radius:17px!important; box-shadow:0 8px 22px rgba(76,45,44,.07)!important; }
 .connected-memory-previews img { width:64px!important;height:64px!important; }
+
+.bottom-nav { background:rgba(248,240,229,.96)!important;border-top:1px solid rgba(103,67,61,.13)!important;box-shadow:0 -8px 26px rgba(67,42,40,.055)!important; }
+.bottom-nav button { color:#927a72!important; }
+.bottom-nav button.active { color:#642b36!important; }
+.bottom-nav button.active::before { width:20px!important;height:2px!important;background:#7c3544!important;top:4px!important; }
+.bottom-nav button.active::after { width:4px!important;height:4px!important;background:#b66b73!important;top:8px!important; }
+.bottom-nav button.active svg { stroke-width:1.8!important; }
+.theme-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important; }
+.theme-grid button { min-height:60px;border-radius:13px!important;padding:9px!important; }
+.theme-swatch { width:36px!important;height:36px!important;border-radius:10px!important; }
+.swatch-garden { background:linear-gradient(135deg,#dce2d0 0 48%,#71856a 48% 70%,#c78e91 70%)!important; }
+.swatch-lavender { background:linear-gradient(135deg,#d9cbdc 0 48%,#9c7fa6 48% 70%,#f3e7e4 70%)!important; }
+.swatch-oxblood { background:linear-gradient(135deg,#291017 0 48%,#742b3b 48% 70%,#d7aaa0 70%)!important; }
+.swatch-cherry { background:linear-gradient(135deg,#310d18 0 48%,#7b2638 48% 72%,#d49a9c 72%)!important; }
+.bubble-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.bubble-preview { min-height:36px;display:flex;align-items:center;justify-content:center; }
+.preview-rounded { border-radius:20px!important;background:#dfb5b4!important; }
+.preview-postcard { border-radius:3px 12px 3px 12px!important;border:1px solid #c6a89a;background:repeating-linear-gradient(180deg,#fff8ef 0 17px,#eadfd3 18px 19px)!important; }
+.preview-outline { border:1.5px solid #9b6570!important;background:transparent!important;border-radius:15px!important; }

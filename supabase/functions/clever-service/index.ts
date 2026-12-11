@@ -1560,6 +1560,15 @@ Reality and privacy rules:
     const reply =
       visibleReplies.join("\n\n");
 
+    // Home notes use Dominic's real brain and loaded relationship context, but are
+    // intentionally ephemeral: they must never create fake chat messages or alter Timeline.
+    if (body?.homeNoteOnly === true) {
+      return new Response(
+        JSON.stringify({ note: reply, source: "dominic-brain" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Save Alloah's message
     const {
       data: savedUserMessage,

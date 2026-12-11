@@ -577,8 +577,8 @@ type ActiveListeningTrack = {
   owner: "alloah" | "dominic" | "together";
 };
 
-type ChatTheme = "diary" | "cherry" | "old-letter" | "soft-rose" | "midnight";
-type BubbleStyle = "soft" | "paper" | "minimal" | "classic";
+type ChatTheme = "diary" | "cherry" | "old-letter" | "soft-rose" | "midnight" | "garden" | "lavender" | "oxblood";
+type BubbleStyle = "soft" | "paper" | "minimal" | "classic" | "rounded" | "postcard" | "outline";
 
 type ChatPreferences = {
   theme: ChatTheme;
@@ -634,6 +634,9 @@ const themeOptions: { id: ChatTheme; label: string; note: string }[] = [
   { id: "old-letter", label: "Old Letter", note: "sepia · brown" },
   { id: "soft-rose", label: "Soft Rose", note: "blush · cream" },
   { id: "midnight", label: "Midnight", note: "plum · deep wine" },
+  { id: "garden", label: "Garden Room", note: "sage · rose · linen" },
+  { id: "lavender", label: "Lavender Dusk", note: "mauve · lilac · ink" },
+  { id: "oxblood", label: "Oxblood", note: "black cherry · velvet" },
 ];
 
 const bubbleOptions: { id: BubbleStyle; label: string }[] = [
@@ -641,6 +644,9 @@ const bubbleOptions: { id: BubbleStyle; label: string }[] = [
   { id: "paper", label: "Paper" },
   { id: "minimal", label: "Minimal" },
   { id: "classic", label: "Classic" },
+  { id: "rounded", label: "Rounded" },
+  { id: "postcard", label: "Postcard" },
+  { id: "outline", label: "Outline" },
 ];
 
 const formatTime = (value: string) =>

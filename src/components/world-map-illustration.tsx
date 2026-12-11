@@ -111,6 +111,50 @@ export function WorldMapIllustration({ selectedDistrict, selectedPlaceId, onSele
               </g>
             ))}
           </g>
+          <g className="world-map-city-detail">
+            <g fill="#8da17b" stroke="#6f8b69" strokeWidth="1.5">
+              <circle cx="42" cy="112" r="13"/><circle cx="62" cy="126" r="10"/><circle cx="252" cy="64" r="12"/>
+              <circle cx="306" cy="76" r="10"/><circle cx="576" cy="118" r="13"/><circle cx="646" cy="188" r="12"/>
+              <circle cx="48" cy="270" r="12"/><circle cx="92" cy="348" r="13"/><circle cx="384" cy="330" r="12"/>
+              <circle cx="424" cy="354" r="10"/><circle cx="676" cy="318" r="13"/>
+            </g>
+            <g fill="#b8c49b" opacity=".95">
+              <circle cx="38" cy="106" r="4"/><circle cx="57" cy="120" r="3"/><circle cx="249" cy="58" r="4"/>
+              <circle cx="304" cy="71" r="3"/><circle cx="571" cy="112" r="4"/><circle cx="641" cy="182" r="4"/>
+              <circle cx="44" cy="264" r="4"/><circle cx="87" cy="342" r="4"/><circle cx="379" cy="324" r="4"/>
+            </g>
+            <g fill="#f0d7b9" stroke="#987665" strokeWidth="1.2">
+              <rect x="34" y="188" width="26" height="18" rx="2"/><rect x="65" y="191" width="26" height="18" rx="2"/>
+              <rect x="602" y="112" width="28" height="19" rx="2"/><rect x="633" y="115" width="28" height="19" rx="2"/>
+              <rect x="350" y="300" width="27" height="19" rx="2"/><rect x="382" y="302" width="27" height="19" rx="2"/>
+            </g>
+            <g stroke="#8d665e" strokeWidth="1.3" fill="none">
+              <path d="M36 188 v-7 h22 v7 M67 191 v-7 h22 v7 M604 112 v-7 h24 v7 M635 115 v-7 h24 v7"/>
+              <path d="M352 300 v-7 h23 v7 M384 302 v-7 h23 v7"/>
+            </g>
+            <g fill="#f8e8cc" stroke="#a77e6a" strokeWidth="1.2">
+              <circle cx="145" cy="100" r="8"/><circle cx="165" cy="104" r="8"/><circle cx="155" cy="91" r="5"/>
+              <circle cx="520" cy="300" r="8"/><circle cx="540" cy="304" r="8"/><circle cx="530" cy="291" r="5"/>
+            </g>
+            <g stroke="#f6edda" strokeWidth="2" strokeLinecap="round" fill="none">
+              <path d="M138 100 h14 M158 104 h14 M513 300 h14 M533 304 h14"/>
+              <path d="M188 38 q10 -12 20 0 M202 38 v9 M582 225 q10 -12 20 0 M596 225 v9"/>
+            </g>
+            <g fill="#c58d7b" stroke="#8e655d" strokeWidth="1.2">
+              <path d="M270 364 q12 -20 24 0 q-12 7 -24 0Z"/><path d="M296 368 q12 -20 24 0 q-12 7 -24 0Z"/>
+            </g>
+            <g stroke="#9c7b67" strokeWidth="2" fill="none" strokeLinecap="round">
+              <path d="M214 132 v-18 m-5 5 q5 -9 10 0 M444 214 v-18 m-5 5 q5 -9 10 0 M580 276 v-18 m-5 5 q5 -9 10 0"/>
+              <path d="M211 114 h6 M441 196 h6 M577 258 h6"/>
+            </g>
+            <g fill="#d8b79a" stroke="#9e7867" strokeWidth="1.3">
+              <path d="M324 350 l34 -4 l12 8 l-35 5Z"/><path d="M336 352 l4 11 M359 349 l4 10"/>
+            </g>
+            <g fill="#f1d4b7" stroke="#a47d68" strokeWidth="1.1">
+              <circle cx="164" cy="218" r="3"/><circle cx="174" cy="222" r="3"/><circle cx="184" cy="216" r="3"/>
+              <circle cx="470" cy="86" r="3"/><circle cx="480" cy="90" r="3"/><circle cx="490" cy="84" r="3"/>
+            </g>
+          </g>
           <g fill="none" stroke="#f7eddb" strokeWidth="5" strokeLinecap="round" opacity=".95">
             <path d="M20 160 Q88 148 126 168 T232 164" />
             <path d="M360 160 Q432 146 496 168 T690 154" />
