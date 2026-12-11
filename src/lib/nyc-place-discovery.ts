@@ -33,18 +33,6 @@ export type DiscoveredPlace = {
   raw: Record<string, unknown>;
 };
 
-export const NYC_BOUNDS: MapBounds = {
-  west: -74.2591,
-  south: 40.4774,
-  east: -73.7004,
-  north: 40.9176,
-};
-
-export const NYC_CENTER = {
-  latitude: 40.7128,
-  longitude: -74.006,
-};
-
 export const PLACE_SHORTCUTS: PlaceShortcut[] = [
   {
     key: "coffee",
@@ -413,7 +401,7 @@ export async function searchPlacesByText({
 }: {
   apiKey: string;
   query: string;
-  bounds: MapBounds;
+  bounds?: MapBounds;
   limit?: number;
 }): Promise<DiscoveredPlace[]> {
   const knownShortcut = shortcutForSearchText(query);
@@ -427,19 +415,21 @@ export async function searchPlacesByText({
     });
   }
 
-  const centerLongitude = (bounds.west + bounds.east) / 2;
-  const centerLatitude = (bounds.south + bounds.north) / 2;
-
   const params = new URLSearchParams({
     text: query.trim(),
     type: "amenity",
-    filter: buildFilter(NYC_BOUNDS),
-    bias: `proximity:${centerLongitude},${centerLatitude}`,
     limit: String(Math.min(limit, 20)),
     lang: "en",
     format: "geojson",
     apiKey,
   });
+
+  if (bounds) {
+    const centerLongitude = (bounds.west + bounds.east) / 2;
+    const centerLatitude = (bounds.south + bounds.north) / 2;
+    params.set("filter", buildFilter(bounds));
+    params.set("bias", `proximity:${centerLongitude},${centerLatitude}`);
+  }
 
   const response = await fetch(
     `https://api.geoapify.com/v1/geocode/autocomplete?${params.toString()}`
