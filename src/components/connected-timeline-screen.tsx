@@ -219,7 +219,10 @@ export function ConnectedTimelineScreen() {
         .limit(500)
         .then(({ data, error }) => {
           if (error) throw error;
-          return (data ?? []) as ChatTimelineMessage[];
+          return (data ?? []).map((message) => ({
+            ...message,
+            id: String(message.id),
+          })) as ChatTimelineMessage[];
         })
         .catch((messageError) => {
           console.warn("Chat messages could not be added to Timeline:", messageError);
@@ -254,7 +257,8 @@ export function ConnectedTimelineScreen() {
         setSavedChatMessageIds(new Set(
           loadedMemories
             .map((memory) => memory.data?.source_chat_message_id)
-            .filter((id): id is string => typeof id === "string")
+            .filter((id): id is string | number => typeof id === "string" || typeof id === "number")
+            .map((id) => String(id))
         ));
         setError(null);
       })
