@@ -1254,7 +1254,7 @@ Reality and privacy rules:
       return typeof legacyContent === "string" ? legacyContent.trim() : "";
     };
     const responseOutput = Array.isArray(openRouterData?.output) ? openRouterData.output : [];
-    const responseCitations = responseOutput
+    const responseCitations: { title: string; url: string }[] = responseOutput
       .filter((item: any) => item?.type === "message")
       .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
       .flatMap((part: any) => Array.isArray(part.annotations) ? part.annotations : [])
@@ -1278,7 +1278,7 @@ Reality and privacy rules:
       responseCitations.length > 0 &&
       !/<VOICE>/i.test(baseGeneratedReply) &&
       !/https?:\/\//i.test(baseGeneratedReply)
-        ? `${baseGeneratedReply}\n\nSources: ${responseCitations.map((citation) =>
+        ? `${baseGeneratedReply}\n\nSources: ${responseCitations.map((citation: { title: string; url: string }) =>
             `[${citation.title}](${citation.url})`
           ).join(" · ")}`
         : baseGeneratedReply;
