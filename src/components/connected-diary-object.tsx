@@ -124,6 +124,10 @@ export function ConnectedDiaryObject({
     data.opened === false &&
     item.owner === "dominic";
 
+  const isPhotoObject =
+    item.kind === "photo" ||
+    (item.kind === "chat_media" && mediaType === "photo");
+
   const isImageMedia =
     Boolean(mediaUrl) &&
     (item.kind === "photo" ||
@@ -137,6 +141,7 @@ export function ConnectedDiaryObject({
         onOpen ? "connected-object-clickable" : "",
         `connected-kind-${item.kind}`,
         compact ? "connected-object-compact" : "",
+        isPhotoObject ? "connected-object-photo-card" : "",
       ]
         .filter(Boolean)
         .join(" ")}
@@ -164,6 +169,12 @@ export function ConnectedDiaryObject({
         </div>
       )}
 
+      {isPhotoObject && !mediaUrl && (
+        <div className="connected-object-photo-placeholder" aria-label="Photo unavailable">
+          <ImageIcon size={28} strokeWidth={1.3} />
+        </div>
+      )}
+
       {item.kind === "song" && mediaUrl && (
         <div className="connected-object-cover">
           <img
@@ -176,20 +187,24 @@ export function ConnectedDiaryObject({
 
       <div className="connected-object-copy">
         <header>
-          <span className="connected-object-kind">
-            <Icon size={13} strokeWidth={1.4} />
-            {connectedKindLabel(item.kind)}
-          </span>
+          {!isPhotoObject && (
+            <span className="connected-object-kind">
+              <Icon size={13} strokeWidth={1.4} />
+              {connectedKindLabel(item.kind)}
+            </span>
+          )}
 
           {moment && <time>{moment}</time>}
         </header>
 
-        <strong>
-          {item.title ??
-            (item.kind === "diary"
-              ? "Diary entry"
-              : connectedKindLabel(item.kind))}
-        </strong>
+        {!isPhotoObject && (
+          <strong>
+            {item.title ??
+              (item.kind === "diary"
+                ? "Diary entry"
+                : connectedKindLabel(item.kind))}
+          </strong>
+        )}
 
         {item.kind === "song" && (artist || album) && (
           <small>
@@ -204,20 +219,20 @@ export function ConnectedDiaryObject({
         {(item.kind === "clothing" || item.kind === "look") &&
           category && <small>{category}</small>}
 
-        {item.kind === "photo" && sourceContext === "chat" && (
+        {!isPhotoObject && item.kind === "photo" && sourceContext === "chat" && (
           <small>
             From Chat
             {chatSender === "dominic" ? " with Dominic" : ""}
           </small>
         )}
 
-        {item.kind === "photo" && contextLocation && (
+        {!isPhotoObject && item.kind === "photo" && contextLocation && (
           <small>
             At: {contextLocation.replaceAll("_", " ")}
           </small>
         )}
 
-        {item.kind === "photo" && contextActivity && (
+        {!isPhotoObject && item.kind === "photo" && contextActivity && (
           <small>
             Moment: {contextActivity.replaceAll("_", " ")}
           </small>
