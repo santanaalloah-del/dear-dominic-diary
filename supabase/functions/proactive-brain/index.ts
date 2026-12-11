@@ -738,7 +738,7 @@ Deno.serve(async (req) => {
       requestBody.source === "cron";
     const onlyScheduledInitiatives = requestBody.only_scheduled_initiatives === true;
 
-    if (!onlyPreparedFollowups) {
+    if (!onlyPreparedFollowups && !onlyScheduledInitiatives) {
       return jsonResponse({
         ok: true,
         processed: false,
