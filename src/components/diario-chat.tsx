@@ -7237,6 +7237,12 @@ function ChatActionsSheet({
 }) {
 const actions = [
   {
+    label: "Photo Engine · ChatGPT",
+    note: "open ChatGPT with this chat and scene context",
+    icon: <Sparkles />,
+    action: onPhotoContext,
+  },
+  {
     label: "Photos",
     note: "from your library",
     icon: <Image />,
@@ -7271,12 +7277,6 @@ const actions = [
     note: "make a plan together",
     icon: <Heart />,
     action: onDate,
-  },
-  {
-    label: "Photo Engine · ChatGPT",
-    note: "open ChatGPT with this chat and scene context",
-    icon: <Sparkles />,
-    action: onPhotoContext,
   },
   {
     label: "Search",
