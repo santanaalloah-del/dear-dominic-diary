@@ -5944,11 +5944,13 @@ const inviteToListenTogether = () => {
                   setReplyTarget(message);
                   setMessageActionTarget(null);
                 }}><Reply size={17} aria-hidden="true" /> Reply</button>
-                <button type="button" className="diario-message-action" onClick={() => {
-                  void toggleMessageFavorite(message);
-                  setMessageActionTarget(null);
-                }}><Star size={17} aria-hidden="true" fill={favoriteMessageIds.includes(message.id) ? "currentColor" : "none"} />
-                  {favoriteMessageIds.includes(message.id) ? "Unfavorite" : "Favorite"}
+                <button type="button" className="diario-message-action"
+                  disabled={favoriteBusyMessageIds.includes(message.id)}
+                  onClick={() => { void toggleMessageFavorite(message); }}>
+                  <Star size={17} aria-hidden="true" fill={favoriteMessageIds.includes(message.id) ? "currentColor" : "none"} />
+                  {favoriteBusyMessageIds.includes(message.id)
+                    ? "Saving…"
+                    : favoriteMessageIds.includes(message.id) ? "Remove from Moments" : "Keep in Moments"}
                 </button>
               </PopoverContent>
               </Popover>
@@ -6431,7 +6433,8 @@ const inviteToListenTogether = () => {
             <span>{message.content || message.sharedTitle || (message.kind === "photo" ? "Photo" : message.kind === "voice" ? "Voice message" : message.kind === "sticker" ? "Sticker" : "Message")}</span>
             <time>{new Date(message.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" })} · {formatTime(message.createdAt)}</time>
           </button>
-          <button type="button" className="diario-favorite-remove" aria-label="Unfavorite message"
+          <button type="button" className="diario-favorite-remove" aria-label="Remove message from Moments"
+            disabled={favoriteBusyMessageIds.includes(message.id)}
             onClick={() => void toggleMessageFavorite(message)}><Star size={17} fill="currentColor" /></button>
         </div>
       ))}
