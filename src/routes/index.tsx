@@ -12067,7 +12067,7 @@ const visibleMemories =
         />
 
         <p>
-          Gallery keeps the media. Memories connects it
+          Gallery keeps the media. Moments connects it
           to what happened. Calendar keeps the date.
           Timeline keeps the continuity.
         </p>
