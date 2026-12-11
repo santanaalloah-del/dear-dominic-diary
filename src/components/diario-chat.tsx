@@ -5593,7 +5593,7 @@ const inviteToListenTogether = () => {
           <span>{chatDayHeading(visibleChatTimestamp ?? messages[0].createdAt)}</span>
         </div>
       )}
-      <Conversation className="live-conversation messenger-conversation">
+      <Conversation key={loading ? "history-loading" : "history-ready"} className="live-conversation messenger-conversation">
         <ConversationContent className="live-messages messenger-messages">
           {loading ? (
             <div className="history-loading">
