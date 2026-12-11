@@ -1137,3 +1137,27 @@
   color: #a13f4c;
   font: 11px/1.4 var(--font-body);
 }
+
+
+/* Photo Engine is the featured action, not a buried utility. */
+.chat-actions-grid button.chat-action-featured {
+  grid-column: 1 / -1;
+  min-height: 68px;
+  border: 1px solid color-mix(in oklab, var(--wine) 26%, var(--divider));
+  border-radius: 20px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--blush) 42%, var(--paper)), color-mix(in oklab, var(--cream) 94%, white));
+  box-shadow: 0 8px 18px color-mix(in oklab, var(--wine) 8%, transparent), inset 0 1px 0 white;
+}
+.chat-actions-grid button.chat-action-featured > span {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: color-mix(in oklab, var(--blush) 54%, var(--paper));
+  color: var(--wine);
+}
+.chat-actions-grid button.chat-action-featured > span svg {
+  width: 22px;
+  height: 22px;
+}
