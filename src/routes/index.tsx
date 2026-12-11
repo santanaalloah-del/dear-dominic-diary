@@ -7837,9 +7837,21 @@ const openConnectionManager =
       ) : visibleKeepsakes.length ===
         0 ? (
         <section className="keepsakes-empty">
-          <div className="keepsakes-empty-art" aria-hidden="true">
-            <KeepsakeIllustration kind="gift" />
-          </div>
+          <section className="keepsakes-memory-box keepsakes-memory-box-empty" aria-hidden="true">
+            <header className="keepsakes-box-lid">
+              <div>
+                <small>OUR LITTLE BOX</small>
+                <strong>things that stayed</strong>
+              </div>
+              <span>0</span>
+            </header>
+            <div className="keepsakes-box-tray">
+              <div className="keepsakes-empty-box-object">
+                <KeepsakeIllustration kind="gift" />
+              </div>
+            </div>
+            <footer><span>letters · little gifts · tiny traces</span></footer>
+          </section>
 
           <small>
             {keepsakeView === "archived"
