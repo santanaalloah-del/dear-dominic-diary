@@ -1,4 +1,4 @@
-import { ArrowUpRight, CalendarDays, Compass, Music2, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Compass, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import livingRoomPhoto from "@/assets/living-room.jpeg";
 import { usePrivateDiario } from "@/components/private-diario";
