@@ -1,12 +1,11 @@
-import { ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, Music2, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Compass, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import livingRoomPhoto from "@/assets/living-room.jpeg";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLetters, getSongs } from "@/lib/diario-world";
-import { isUnreadDominicLetter } from "@/lib/letter-inbox";
+import { getDates, getSongs } from "@/lib/diario-world";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
@@ -17,14 +16,14 @@ type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
-  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
+  const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
   const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
-    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getLetters(session.user.id), getSongs(session.user.id)])
-      .then(([dates, places, letters, songs]) => {
+    Promise.all([getDates(session.user.id), getPlaces(session.user.id), getSongs(session.user.id)])
+      .then(([dates, places, songs]) => {
         if (!active) return;
         const activeDates = dates.filter((date) => getDateFlowState(date) !== "past");
         const nextDate = [...activeDates].sort((a, b) => {
@@ -35,7 +34,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         setWorldSnapshot({
           activeDates: activeDates.length,
           savedPlaces: places.filter((place) => place.data?.placeStatus === "saved").length,
-          unreadLetters: letters.filter(isUnreadDominicLetter).length,
           latestDominicSong: songs.find((song) => song.owner === "dominic") ?? null,
           nextDate,
         });
