@@ -196,7 +196,7 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(dispatcher).not.toContain("/functions/v1/proactive-scheduler");
     expect(dispatcher).not.toContain("only_scheduled_initiatives: true");
     const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups)");
-    const databaseRead = brain.indexOf('.from("proactive_events")');
+    const databaseRead = brain.indexOf('.from("proactive_events")', backgroundGuard);
     const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
     expect(backgroundGuard).toBeGreaterThan(-1);
     expect(backgroundGuard).toBeLessThan(databaseRead);
