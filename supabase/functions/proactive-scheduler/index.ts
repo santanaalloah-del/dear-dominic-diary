@@ -401,7 +401,8 @@ Deno.serve(async (req) => {
             generated_by: "proactive-scheduler",
             schedule_date: targetDateKey,
           })
-          .neq("status", "cancelled");
+          .neq("status", "cancelled")
+          .neq("status", "skipped");
 
         if (existingError) throw existingError;
 
@@ -421,7 +422,8 @@ Deno.serve(async (req) => {
           })
           .gte("scheduled_for", dayStart.toISOString())
           .lt("scheduled_for", dayEnd.toISOString())
-          .neq("status", "cancelled");
+          .neq("status", "cancelled")
+          .neq("status", "skipped");
 
         if (legacyExistingError) throw legacyExistingError;
         const existingById = new Map(
