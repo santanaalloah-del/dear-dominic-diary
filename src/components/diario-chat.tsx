@@ -1447,28 +1447,10 @@ const loadNearbyCommitmentsNow = useCallback(async () => {
     }));
 }, [session.user.id]);
 
-const scrollToLatestMessage = useCallback(() => {
-  const runScroll = () => {
-    const messagesArea =
-      document.querySelector<HTMLElement>(
-        ".screen-chat .messenger-messages, .screen-chat .live-messages"
-      );
-
-    if (!messagesArea) return;
-
-    messagesArea.scrollTop = messagesArea.scrollHeight;
-  };
-
-  window.requestAnimationFrame(runScroll);
-  window.setTimeout(runScroll, 120);
-  window.setTimeout(runScroll, 450);
-}, []);
-
-useEffect(() => {
-  if (loading) return;
-
-  scrollToLatestMessage();
-}, [loading, messages.length, sending, scrollToLatestMessage]);
+// StickToBottom owns the real scroll viewport. Avoid writing scrollTop on
+// ConversationContent: it is the inner content node, not the scroll container.
+// The built-in ConversationScrollButton remains visible whenever the reader
+// is away from the latest message and returns them to the bottom on demand.
 
 useEffect(() => {
   if (loading || messages.length === 0) {
@@ -2992,82 +2974,59 @@ if (
         await loadChatMedia();
 
     if (!conversation) {
-  const standaloneMedia =
-    chatMedia.map(
-      (
-        media
-      ): ChatMessage => ({
-        id:
-          media.id,
+      // A conversation row can be missing or renamed while its messages still
+      // exist. Never let that hide the text history and leave only media.
+      const { data: orphanedMessages, error: orphanedMessagesError } = await supabase
+        .from("messages")
+        .select("id,role,content,created_at,reply_to_message_id")
+        .eq("user_id", session.user.id)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
 
-        role:
-          media.sender ??
-          "user",
+      if (orphanedMessagesError) {
+        console.error("Could not load chat messages without a conversation record:", orphanedMessagesError);
+      }
 
-        content:
-          media.transcript ??
-          "",
+      const textHistory: ChatMessage[] = (orphanedMessages ?? []).map((message) => ({
+        id: String(message.id),
+        role: message.role === "user" ? "user" : "assistant",
+        content: stripInternalReplyDirective(message.content ?? ""),
+        createdAt: message.created_at,
+        kind: "text",
+      }));
 
-        createdAt:
-          media.createdAt,
+      const standaloneMedia: ChatMessage[] = chatMedia.map((media) => ({
+        id: media.id,
+        role: media.sender ?? "user",
+        content: media.transcript ?? "",
+        createdAt: media.createdAt,
+        kind: media.type,
+        mediaUrl: media.url,
+        diaryItemId: media.type === "shared_item"
+          ? media.sharedItemId
+          : media.type === "agent_action"
+            ? media.actionTargetItemId
+            : media.id,
+        sharedTitle: media.sharedTitle,
+        sharedSubtitle: media.sharedSubtitle,
+        sharedKind: media.sharedKind,
+        actionTitle: media.actionTitle,
+        actionType: media.actionType,
+        giftImageUrl: media.giftImageUrl,
+        giftSaved: media.giftSaved,
+        giftArchived: media.giftArchived,
+        giftNote: media.giftNote,
+        giftOrigin: media.giftOrigin,
+      }));
 
-        kind:
-          media.type,
-
-        mediaUrl:
-          media.url,
-
-    diaryItemId:
-          media.type ===
-          "shared_item"
-            ? media
-                .sharedItemId
-            : media.type ===
-                "agent_action"
-              ? media
-                  .actionTargetItemId
-              : media.id,
-
-        sharedTitle:
-          media.sharedTitle,
-
-        sharedSubtitle:
-          media.sharedSubtitle,
-
-        sharedKind:
-          media.sharedKind,
-
-        actionTitle:
-          media.actionTitle,
-
-        actionType:
-          media.actionType,
-
-        giftImageUrl:
-          media.giftImageUrl,
-
-        giftSaved:
-          media.giftSaved,
-
-        giftArchived:
-          media.giftArchived,
-
-        giftNote:
-          media.giftNote,
-
-        giftOrigin:
-          media.giftOrigin,
-      })
-    );
-
-  setMessages(
-    standaloneMedia
-  );
-
-  setLoading(false);
-
-  return;
-}
+      const recoveredHistory = [...textHistory, ...standaloneMedia].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+      setMessages(recoveredHistory);
+      setLoading(false);
+      return;
+    }
       
       // Supabase/PostgREST caps each response (typically 1,000 rows).
       // Page through the entire conversation so newer messages never
