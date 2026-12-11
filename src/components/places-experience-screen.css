@@ -1122,3 +1122,46 @@
     transition: none;
   }
 }
+
+
+/* Location-aware Places map controls */
+.nyc-use-location {
+  position: absolute;
+  z-index: 520;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in oklab, var(--wine) 20%, var(--divider));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--paper) 94%, white);
+  color: var(--wine);
+  font: 10px var(--font-body);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--wine) 12%, transparent), inset 0 1px 0 white;
+  backdrop-filter: blur(12px);
+}
+.nyc-use-location:disabled {
+  opacity: .72;
+  cursor: wait;
+}
+.nyc-use-location svg {
+  width: 16px;
+  height: 16px;
+}
+.nyc-map-frame {
+  border-radius: 22px;
+  overflow: hidden;
+}
+.nyc-map-heading {
+  border-radius: 22px;
+}
+.nyc-map-search {
+  border-radius: 19px;
+}
+.nyc-map-search input {
+  min-width: 0;
+}
