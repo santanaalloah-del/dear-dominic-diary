@@ -670,7 +670,6 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
     { name: "Places", note: "saved places & places we've been", target: "places", icon: <MapPin />, kind: "map" },
     { name: "Keepsakes", note: "little things with a history", target: "keepsakes", icon: <BoxIcon />, kind: "keepsake" },
     { name: "Wardrobe", note: "looks for our days", target: "wardrobe", icon: <Shirt />, kind: "tag" },
-    { name: "Morning / Night", note: "the day changes with you", target: "night", icon: <Disc3 />, kind: "moon" },
     { name: "Settings", note: "make this place yours", target: "settings", icon: <Settings />, kind: "plain" },
   ];
 
@@ -7866,10 +7865,9 @@ const openConnectionManager =
       ) : visibleKeepsakes.length ===
         0 ? (
         <section className="keepsakes-empty">
-          <BoxIcon
-            size={27}
-            strokeWidth={1.3}
-          />
+          <div className="keepsakes-empty-art" aria-hidden="true">
+            <KeepsakeIllustration kind="gift" />
+          </div>
 
           <small>
             {keepsakeView === "archived"
@@ -7884,13 +7882,19 @@ const openConnectionManager =
           </small>
 
           <h2>
-            {keepsakeView === "archived" ? "Nothing tucked away." : "Nothing here yet."}
+            {keepsakeView === "archived"
+              ? "Nothing tucked away."
+              : keepsakeView === "all"
+                ? "A little box, waiting for its first surprise."
+                : "Nothing here yet."}
           </h2>
 
           <p>
             {keepsakeView === "archived"
               ? "Archived objects stay safe here until you want them back."
-              : "Keep a real object and connect it to the moment it belongs to."}
+              : keepsakeView === "all"
+                ? "Letters, small gifts and keepsakes Dominic chooses to leave for you will live here. You can also keep an object yourself."
+                : "Keep a real object and connect it to the moment it belongs to."}
           </p>
 
           {keepsakeView !== "archived" && (
