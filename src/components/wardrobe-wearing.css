@@ -1433,3 +1433,29 @@
 }
 .wardrobe-live button { border-radius:999px; }
 .wardrobe-live .wardrobe-add-button,.wardrobe-live .wardrobe-wear-button,.wardrobe-live .wardrobe-clear-wearing { min-height:42px; }
+
+/* Final selectors mapped to the actual Wardrobe markup. */
+.wardrobe-live .wardrobe-owner-tabs,
+.wardrobe-live .wardrobe-view-tabs,
+.wardrobe-live .wardrobe-category-tabs { gap:7px; }
+.wardrobe-live .wardrobe-owner-tabs button,
+.wardrobe-live .wardrobe-view-tabs button,
+.wardrobe-live .wardrobe-category-tabs button {
+  min-height:39px; border-radius:999px; padding:8px 14px;
+}
+.wardrobe-live .wardrobe-item-grid { gap:13px; padding-inline:16px; }
+.wardrobe-live .wardrobe-item {
+  overflow:hidden; border:1px solid color-mix(in oklab,var(--wine) 12%,var(--border));
+  border-radius:21px; background:color-mix(in oklab,var(--paper) 96%,white);
+  box-shadow:0 9px 22px color-mix(in oklab,var(--wine) 7%,transparent);
+}
+.wardrobe-live .wardrobe-item-image {
+  min-height:150px; border-radius:16px; background:linear-gradient(145deg,#f4e5d5,#e7d0c3 58%,#d7c4b0);
+}
+.wardrobe-live .wardrobe-item-image img { width:100%; height:100%; object-fit:contain; }
+.wardrobe-live .wardrobe-closet,
+.wardrobe-live .wardrobe-wearing-panel,
+.wardrobe-live .wardrobe-looks { border-radius:24px; }
+.wardrobe-live .wardrobe-wearing-piece { border-radius:18px; }
+.wardrobe-live .wardrobe-add-button,
+.wardrobe-live .wardrobe-clear-wearing { min-height:42px; }
