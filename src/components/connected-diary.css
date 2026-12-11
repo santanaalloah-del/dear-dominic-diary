@@ -1721,3 +1721,47 @@
   color: var(--muted-foreground);
   font: 10px/1.6 var(--font-body);
 }
+
+
+/* Text messages are first-class entries in the shared Timeline. */
+.connected-timeline-entry .chat-timeline-message-button {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in oklab, var(--wine) 15%, var(--border));
+  border-radius: 14px 14px 14px 5px;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--paper) 96%, white), color-mix(in oklab, var(--blush) 16%, var(--paper)));
+  color: var(--brown);
+  text-align: left;
+}
+.connected-timeline-entry .chat-timeline-message-button > small {
+  color: var(--cherry);
+  font: 8px var(--font-body);
+  letter-spacing: .13em;
+}
+.connected-timeline-entry .chat-timeline-message-button > strong {
+  color: var(--wine);
+  font: 18px/1.1 var(--font-display);
+  font-weight: 500;
+}
+.connected-timeline-entry .chat-timeline-message-button > p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin: 0;
+  color: var(--brown-soft);
+  font: 12px/1.5 var(--font-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.connected-timeline-entry .chat-timeline-message-button > p.is-expanded {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.connected-timeline-entry .chat-timeline-message-button > span {
+  color: var(--cherry);
+  font: 9px var(--font-body);
+}
