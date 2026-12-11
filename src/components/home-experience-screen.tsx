@@ -5,7 +5,7 @@ import { CozyApartmentIllustration } from "@/components/cozy-apartment-illustrat
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLocalDateKey, getSongs, getTimelineItems } from "@/lib/diario-world";
+import { getDates, getLocalDateKey, getSongs, getTimelineItems, type DiarioItem } from "@/lib/diario-world";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
