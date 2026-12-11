@@ -1152,7 +1152,8 @@
   width: 16px;
   height: 16px;
 }
-.nyc-map-frame {
+ .nyc-map-frame {
+  position: relative;
   border-radius: 22px;
   overflow: hidden;
 }
