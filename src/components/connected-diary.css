@@ -1765,3 +1765,14 @@
   color: var(--cherry);
   font: 9px var(--font-body);
 }
+
+/* A saved chat line becomes a keepsake in the shared Moments scrapbook. */
+.chat-timeline-actions { display:flex; justify-content:flex-end; margin:7px 0 2px 18px; }
+.chat-timeline-actions button {
+  min-height:34px; padding:7px 13px; border:1px solid color-mix(in oklab,var(--wine) 20%,var(--border));
+  border-radius:999px; background:color-mix(in oklab,var(--paper) 92%,var(--blush));
+  color:var(--wine); font:10px var(--font-body); cursor:pointer;
+}
+.chat-timeline-actions button.is-saved,.chat-timeline-actions button:disabled {
+  background:color-mix(in oklab,var(--rose) 22%,var(--paper)); color:var(--brown-soft); opacity:.9;
+}
