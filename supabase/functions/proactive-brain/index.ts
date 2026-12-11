@@ -545,7 +545,10 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     return { processed: true, decision: "cancel", cost_usd: 0 };
   }
 
-  const sourceUserMessageId = Number(context.source_user_message_id);
+  const sourceUserMessageId =
+    context.source_user_message_id == null
+      ? Number.NaN
+      : Number(context.source_user_message_id);
   if (Number.isSafeInteger(sourceUserMessageId)) {
     const { data: newerUserMessages, error: newerUserMessagesError } = await supabase
       .from("messages")
