@@ -930,7 +930,7 @@ Deno.serve(async (req) => {
 
       // Find an earlier committed message before any new paid model call.
       const { data: priorMessages, error: priorError } = await supabase
-        .from("messages").select("id,attachment_context,content").eq("user_id", userId)
+        .from("messages").select("id,attachment_context,content,created_at").eq("user_id", userId)
         .contains("attachment_context", {
           source: "proactive-brain",
           proactive_event_id: event.id,
