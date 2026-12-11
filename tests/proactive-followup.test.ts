@@ -97,11 +97,16 @@ describe("same-completion follow-up integration", () => {
     expect(dispatcher).not.toContain("proactiveSchedule");
     expect(dispatcher).not.toContain("openrouter.ai");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false;");
     expect(brain).toContain("only_prepared_followups");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    expect(brain).toContain("Background AI authoring is disabled");
+    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups)");
     const preparedFollowupDelivery = brain.indexOf('if (event.event_type === "chat_followup")');
     const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
-    expect(preparedFollowupDelivery).toBeGreaterThan(-1);
+    expect(backgroundGuard).toBeGreaterThan(-1);
+    expect(backgroundGuard).toBeLessThan(paidModelPath);
+    expect(preparedFollowupDelivery).toBeGreaterThan(backgroundGuard);
     expect(preparedFollowupDelivery).toBeLessThan(paidModelPath);
   });
 });
