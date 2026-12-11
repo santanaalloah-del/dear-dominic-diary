@@ -13,7 +13,7 @@ export type ConversationProps = ComponentProps<typeof StickToBottom>;
 export const Conversation = ({ className, ...props }: ConversationProps) => (
   <StickToBottom
     className={cn("relative flex-1 overflow-y-hidden", className)}
-    initial="smooth"
+    initial="instant"
     resize="smooth"
     role="log"
     {...props}
@@ -71,11 +71,12 @@ export const ConversationScrollButton = ({
     scrollToBottom();
   }, [scrollToBottom]);
 
+  if (isAtBottom) return null;
+
   return (
     <Button
       className={cn(
-        "absolute bottom-4 right-4 z-30 rounded-full shadow-lg",
-        isAtBottom ? "opacity-35" : "opacity-100",
+        "absolute bottom-4 right-4 z-30 rounded-full shadow-lg opacity-100",
         className,
       )}
       onClick={handleScrollToBottom}
