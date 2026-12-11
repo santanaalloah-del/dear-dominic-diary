@@ -2442,3 +2442,38 @@ button:active:not(:disabled) {
   background: color-mix(in oklab, var(--blush) 34%, var(--paper));
   color: var(--wine);
 }
+
+
+/* Spotify OAuth diagnostics — explain the exact callback instead of failing silently. */
+.spotify-connection-error {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--wine) 24%, var(--divider));
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--blush) 22%, var(--paper));
+  color: var(--wine);
+  font: 11px/1.5 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.spotify-connection-error small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.spotify-redirect-help {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font: 9px/1.5 var(--font-body);
+}
+.spotify-redirect-help code {
+  display: block;
+  margin-top: 5px;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in oklab, var(--wine) 14%, var(--divider));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--cream) 90%, white);
+  color: var(--wine);
+  overflow-wrap: anywhere;
+}
