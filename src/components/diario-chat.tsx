@@ -94,13 +94,10 @@ import {
 import { notifyDateVenueActionChanged } from "@/lib/date-live-events";
 import { readVenueWorldCatalog } from "@/lib/venue-world";
 import { useTimeMood } from "@/lib/time-mood";
-import { generateObjectVisual, signedObjectVisualUrl } from "@/lib/object-visual";
 import {
   createDate,
   createLetter,
   createKeepsake,
-  saveGiftToKeepsakes,
-  updateKeepsakeGeneratedVisual,
   createMemory,
   createPlace,
   createSong,
@@ -326,16 +323,6 @@ type ChatMedia = {
   actionType?:
     DominicActionType;
 
-  giftImageUrl?: string;
-
-  giftSaved?: boolean;
-
-  giftArchived?: boolean;
-
-  giftNote?: string;
-
-  giftOrigin?: string;
-
   physicalAction?:
     string;
 
@@ -385,20 +372,6 @@ type ChatMessage = {
 
   actionType?:
     DominicActionType;
-
-  giftImageUrl?: string;
-
-  giftSaved?: boolean;
-
-  giftArchived?: boolean;
-
-  giftNote?: string;
-
-  giftOrigin?: string;
-
-  giftSaving?: boolean;
-
-  giftError?: string;
 
   physicalAction?:
     string;
@@ -520,7 +493,7 @@ function dominicActionLabel(
   }
 
   if (type === "give_gift") {
-    return "A little gift from Dominic";
+    return "Dominic gave a Gift";
   }
 
   if (
@@ -1447,10 +1420,9 @@ const loadNearbyCommitmentsNow = useCallback(async () => {
     }));
 }, [session.user.id]);
 
-// StickToBottom owns the real scroll viewport. Avoid writing scrollTop on
-// ConversationContent: it is the inner content node, not the scroll container.
-// The built-in ConversationScrollButton remains visible whenever the reader
-// is away from the latest message and returns them to the bottom on demand.
+// StickToBottom owns the actual scroll viewport. Do not force scrollTop when
+// messages change: preserve the reader's position while sending mid-history.
+
 
 useEffect(() => {
   if (loading || messages.length === 0) {
@@ -2512,38 +2484,7 @@ async function applyDominicAction(
       origin: action.origin,
       note: action.note,
       givenBy: "dominic",
-      initialStatus: "pending_gift",
     });
-
-    try {
-      const visual = await generateObjectVisual({
-        userId: session.user.id,
-        name: action.title,
-        kind: action.keepsakeType,
-        description: action.note ?? `A thoughtful gift from Dominic: ${action.title}. Create a beautiful keepsake illustration.`,
-        placeName: action.origin,
-      });
-      await updateKeepsakeGeneratedVisual({
-        userId: session.user.id,
-        keepsakeId: created.id,
-        storageBucket: visual.storageBucket,
-        storagePath: visual.storagePath,
-        provider: visual.provider,
-        model: visual.model,
-      });
-      created = {
-        ...created,
-        data: {
-          ...(created.data ?? {}),
-          storage_bucket: visual.storageBucket,
-          storage_path: visual.storagePath,
-          generated_object_visual: true,
-          saved_to_box: false,
-        },
-      };
-    } catch (visualError) {
-      console.error("Gift artwork could not be generated; keeping the gift available in Chat:", visualError);
-    }
   } else if (
     action.type ===
     "create_memory"
@@ -2856,27 +2797,6 @@ if (
                   ? itemData
                       .target_title
                   : "Open",
-              ...(actionType === "give_gift" ? await (async () => {
-                const { data: gift } = await supabase
-                  .from("diario_items")
-                  .select("id,status,data,body")
-                  .eq("user_id", session.user.id)
-                  .eq("id", targetItemId)
-                  .eq("kind", "keepsake")
-                  .maybeSingle();
-                const giftData = (gift?.data ?? {}) as Record<string, unknown>;
-                const giftUrl = await signedObjectVisualUrl({
-                  storageBucket: typeof giftData.storage_bucket === "string" ? giftData.storage_bucket : null,
-                  storagePath: typeof giftData.storage_path === "string" ? giftData.storage_path : null,
-                });
-                return {
-                  giftImageUrl: giftUrl ?? undefined,
-                  giftSaved: giftData.saved_to_box === true && (gift?.status === "active" || gift?.status === "archived"),
-                  giftArchived: gift?.status === "archived" && giftData.saved_to_box === true,
-                  giftNote: typeof gift?.body === "string" ? gift.body : undefined,
-                  giftOrigin: typeof giftData.origin === "string" ? giftData.origin : undefined,
-                };
-              })() : {}),
             };
           }
 
@@ -3346,21 +3266,6 @@ const standaloneMedia =
 
         actionType:
           media.actionType,
-
-        giftImageUrl:
-          media.giftImageUrl,
-
-        giftSaved:
-          media.giftSaved,
-
-        giftArchived:
-          media.giftArchived,
-
-        giftNote:
-          media.giftNote,
-
-        giftOrigin:
-          media.giftOrigin,
       })
     );
 
@@ -5081,8 +4986,6 @@ const inviteToListenTogether = () => {
       "- Prefer one clear, well-lit face reference per person, ideally front-facing or three-quarter view. A second angle is helpful when available; more references are not automatically better.",
       "- Treat each person's primary identity reference as the source of truth for facial structure, eyes, nose, mouth, skin tone, hairline and recognizable identity. Never blend the two faces or transfer traits between them.",
       "- Current-look references are secondary and temporary: use them for the selected hairstyle, makeup, clothing, accessories or nails only when relevant. They must not override the person's facial identity.",
-      "- Download the exact Current Look image from References > Current Look using its Download for ChatGPT control, then attach it only when relevant to the requested scene.",
-      "- For exact garments, open the clothing item in Wardrobe and use Download for ChatGPT. Attach that garment reference when the scene needs the exact item; do not infer garment details from its title alone.",
       "- Scene, pose, mood and style references guide composition only; they must not change either person's face.",
       "- Preserve natural facial proportions and recognizable details. Do not beautify, average, redesign, age-shift or replace either identity.",
       "- If a person has no attached identity reference, do not invent precise permanent facial traits. Ask me for that person's reference if exact likeness is essential.",
@@ -5638,61 +5541,30 @@ const inviteToListenTogether = () => {
     </em>
   </div>
 ) : message.kind ===
-"agent_action" && message.actionType === "give_gift" ? (
-  <div className="chat-gift-reveal">
-    <div className="chat-gift-art">
-      {message.giftImageUrl ? (
-        <img src={message.giftImageUrl} alt={message.actionTitle ? `${message.actionTitle}, a gift from Dominic` : "Gift from Dominic"} loading="lazy" />
-      ) : (
-        <div className="chat-gift-art-placeholder" aria-label="A little gift"><Gift size={42} strokeWidth={1.1} /></div>
-      )}
-    </div>
-    <div className="chat-gift-copy">
-      <small>A LITTLE SOMETHING FOR YOU</small>
-      <strong>{message.actionTitle ?? "A gift from Dominic"}</strong>
-      <span>{message.giftArchived ? "Safely kept in your Keepsakes archive" : message.giftSaved ? "Safely tucked into your Keepsakes box" : "He wanted you to have this."}</span>
-      {message.giftNote && <p>{message.giftNote}</p>}
-      {message.giftOrigin && <small>From {message.giftOrigin}</small>}
-    </div>
-    {message.giftSaved ? (
-      <button type="button" className="chat-gift-saved" onClick={() => message.diaryItemId && setSelectedChatObjectId(message.diaryItemId)}>
-        <Heart size={15} fill="currentColor" /> {message.giftArchived ? "In your archive" : "In your Keepsakes"}
-      </button>
-    ) : (
-      <>
-      <button
-        type="button"
-        className="chat-gift-save"
-        onClick={async () => {
-          if (!message.diaryItemId) return;
-          setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: true, giftError: undefined } : entry));
-          try {
-            await saveGiftToKeepsakes({ userId: session.user.id, keepsakeId: message.diaryItemId });
-            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: false, giftSaved: true, giftError: undefined } : entry));
-          } catch (saveError) {
-            console.error("Could not save gift to Keepsakes:", saveError);
-            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: false, giftError: "This gift could not be saved yet. Please try again." } : entry));
-          }
-        }}
-        disabled={message.giftSaving}
-      >
-        <Gift size={15} /> {message.giftSaving ? "Guardando…" : "Guardar na minha caixinha"}
-      </button>
-      {message.giftError && <small className="chat-gift-error" role="alert">{message.giftError}</small>}
-      </>
-    )}
-  </div>
-) : message.kind ===
 "agent_action" ? (
   <button
     type="button"
     className="letter-connected-button"
     onClick={() => {
-      if (!message.diaryItemId) return;
-      setSelectedChatObjectId(message.diaryItemId);
+      if (
+        !message.diaryItemId
+      ) {
+        return;
+      }
+
+      setSelectedChatObjectId(
+        message.diaryItemId
+      );
     }}
   >
-    {dominicActionLabel(message.actionType)} · {message.actionTitle ?? "Open"}
+    {dominicActionLabel(
+      message.actionType
+    )}
+
+    {" · "}
+
+    {message.actionTitle ??
+      "Open"}
   </button>
 ) : message.kind ===
 "shared_item" ? (
