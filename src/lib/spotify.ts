@@ -1,7 +1,7 @@
 const SPOTIFY_CLIENT_ID =
   "39401033dc1a4636a9e49e37674c8967";
 
-const SPOTIFY_REDIRECT_URI =
+export const SPOTIFY_REDIRECT_URI =
   "https://dear-dominic-diary.vercel.app/";
 
 const SPOTIFY_TOKEN_KEY =
@@ -15,6 +15,33 @@ const SPOTIFY_STATE_KEY =
 
 const SPOTIFY_CREATED_AT_KEY =
   "diario_spotify_created_at";
+
+const SPOTIFY_CONNECTION_ERROR_KEY =
+  "diario_spotify_connection_error";
+
+export function storeSpotifyConnectionError(error: unknown) {
+  if (typeof window === "undefined") return;
+  const message = error instanceof Error
+    ? error.message
+    : "Spotify could not complete sign-in. Check the redirect URI and try again.";
+  try {
+    localStorage.setItem(SPOTIFY_CONNECTION_ERROR_KEY, message);
+    window.dispatchEvent(new CustomEvent("diario:spotify-connection-error"));
+  } catch {
+    // The sign-in error is still logged by the caller if storage is unavailable.
+  }
+}
+
+export function consumeSpotifyConnectionError() {
+  if (typeof window === "undefined") return null;
+  try {
+    const message = localStorage.getItem(SPOTIFY_CONNECTION_ERROR_KEY);
+    if (message) localStorage.removeItem(SPOTIFY_CONNECTION_ERROR_KEY);
+    return message;
+  } catch {
+    return null;
+  }
+}
 
 function clearSpotifyAuthAttempt() {
   localStorage.removeItem(SPOTIFY_VERIFIER_KEY);
