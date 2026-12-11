@@ -260,7 +260,7 @@ describe("meaningful song sharing is event-driven and verifiable", () => {
   test("Brain2 verifies a song before sending and recovers without another model call", () => {
     expect(brain).toContain("prepareMusicShare");
     expect(brain).toContain("persistMusicShare");
-    expect(brain).toContain("music_share_unverified_or_archived");
+    expect(brain).toContain("The selected song could not be verified; retry the same opportunity with fresh generation.");
     expect(brain).toContain("music_share_persistence_retry");
     expect(brain).toContain("music_share: preparedMusicShare");
     expect(brain).toContain("music_share_created: musicShareCreated");
