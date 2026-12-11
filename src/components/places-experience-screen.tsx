@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -64,8 +65,6 @@ import {
   isLiveDatePlaceSelection,
 } from "@/lib/date-live-place";
 import {
-  NYC_BOUNDS,
-  NYC_CENTER,
   PLACE_SHORTCUTS,
   discoveredPlaceFromPersisted,
   findSavedVersion,
@@ -178,14 +177,14 @@ function ensureLeaflet(): Promise<any> {
   return leafletPromise;
 }
 
-function boundsFromLeaflet(map: any): MapBounds {
+function boundsFromLeaflet(map: any): MapBounds | null {
+  if (map.getZoom() < 9) return null;
   const bounds = map.getBounds();
-
   return {
-    west: Math.max(NYC_BOUNDS.west, bounds.getWest()),
-    south: Math.max(NYC_BOUNDS.south, bounds.getSouth()),
-    east: Math.min(NYC_BOUNDS.east, bounds.getEast()),
-    north: Math.min(NYC_BOUNDS.north, bounds.getNorth()),
+    west: bounds.getWest(),
+    south: bounds.getSouth(),
+    east: bounds.getEast(),
+    north: bounds.getNorth(),
   };
 }
 
@@ -428,7 +427,8 @@ function NycMapWorld({
 
   const [mapReady, setMapReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [bounds, setBounds] = useState<MapBounds>(NYC_BOUNDS);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [bounds, setBounds] = useState<MapBounds | null>(null);
 
   const [query, setQuery] = useState("");
   const [activeShortcut, setActiveShortcut] =
@@ -446,6 +446,41 @@ function NycMapWorld({
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] =
     useState<string | null>(null);
+
+  const requestCurrentLocation = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setMapError("This browser can't share device location. Search for a city instead.");
+      return;
+    }
+
+    setLocationLoading(true);
+    setMapError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        const longitudeRadius = 0.065 / Math.max(Math.cos(latitude * Math.PI / 180), 0.2);
+        setBounds({
+          west: longitude - longitudeRadius,
+          east: longitude + longitudeRadius,
+          south: latitude - 0.045,
+          north: latitude + 0.045,
+        });
+        mapRef.current?.setView([latitude, longitude], 14);
+        setLocationLoading(false);
+        setFeedback("Showing real places near your location.");
+      },
+      (error) => {
+        setLocationLoading(false);
+        setMapError(
+          error.code === 1
+            ? "Location access is off. Allow location for Diário in your browser settings, or search for a city."
+            : "We couldn't get your location. Search for a city or try again."
+        );
+      },
+      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+    );
+  }, []);
 
   const [
     placeDateHistory,
@@ -726,16 +761,8 @@ const detailsCacheRef = useRef(
 
         const map = L.map(mapNodeRef.current, {
           zoomControl: true,
-          minZoom: 10,
-          maxBounds: [
-            [NYC_BOUNDS.south, NYC_BOUNDS.west],
-            [NYC_BOUNDS.north, NYC_BOUNDS.east],
-          ],
-          maxBoundsViscosity: 0.95,
-        }).setView(
-          [NYC_CENTER.latitude, NYC_CENTER.longitude],
-          11
-        );
+          minZoom: 2,
+        }).setView([20, 0], 2);
 
         const isRetina = Boolean(L.Browser?.retina);
         const tileUrl = isRetina
@@ -758,9 +785,10 @@ const detailsCacheRef = useRef(
         map.on("moveend", updateBounds);
         updateBounds();
         setMapReady(true);
+        requestCurrentLocation();
       })
       .catch((error) => {
-        console.error("Could not open NYC map:", error);
+        console.error("Could not open Places map:", error);
         setMapError("The map could not be opened.");
       });
 
@@ -773,7 +801,7 @@ const detailsCacheRef = useRef(
         markerLayerRef.current = null;
       }
     };
-  }, [apiKey]);
+  }, [apiKey, requestCurrentLocation]);
 
   useEffect(() => {
     if (!mapReady || !window.L || !markerLayerRef.current) return;
@@ -946,6 +974,10 @@ const detailsCacheRef = useRef(
 
   const searchShortcut = async (shortcut: PlaceShortcut) => {
     if (!apiKey) return;
+    if (!bounds) {
+      setFeedback("Use your location or search for a city before exploring nearby categories.");
+      return;
+    }
 
     setSearching(true);
     setFeedback(null);
@@ -957,7 +989,7 @@ const detailsCacheRef = useRef(
       const found = await searchPlacesByShortcut({
         apiKey,
         shortcut,
-        bounds,
+        bounds: bounds ?? undefined,
       });
 
       showPlaces(found);
@@ -968,8 +1000,8 @@ const detailsCacheRef = useRef(
         );
       }
     } catch (error) {
-      console.error("Could not search NYC places:", error);
-      setMapError("NYC places could not be searched.");
+      console.error("Could not search nearby places:", error);
+      setMapError("Nearby places could not be searched.");
     } finally {
       setSearching(false);
     }
@@ -996,12 +1028,12 @@ const detailsCacheRef = useRef(
 
       if (found.length === 0) {
         setFeedback(
-          `No places matched “${cleanQuery}” here. Try another idea or move around NYC.`
+          `No places matched “${cleanQuery}” here. Try another idea or move the map.`
         );
       }
     } catch (error) {
-      console.error("Could not search NYC by text:", error);
-      setMapError("That NYC search could not be completed.");
+      console.error("Could not search places by text:", error);
+      setMapError("That place search could not be completed.");
     } finally {
       setSearching(false);
     }
@@ -1018,6 +1050,10 @@ const detailsCacheRef = useRef(
       return;
     }
 
+    if (!bounds) {
+      setFeedback("Use your location or search for a city to choose an area first.");
+      return;
+    }
     const fallback = dynamicShortcuts[0] ?? PLACE_SHORTCUTS[0];
     await searchShortcut(fallback);
   };
@@ -1390,20 +1426,34 @@ const result =
         <div
           ref={mapNodeRef}
           className="nyc-map-canvas"
-          aria-label="Interactive map of New York City"
+          aria-label="Interactive map around your selected location"
         />
 
         {!mapReady && !mapError && (
           <div className="nyc-map-loading">
             <LoaderCircle className="spin" size={25} />
-            Opening New York…
+            Opening your map…
           </div>
         )}
 
         <button
           type="button"
+          className="nyc-use-location"
+          disabled={!mapReady || locationLoading}
+          onClick={requestCurrentLocation}
+        >
+          {locationLoading ? (
+            <LoaderCircle className="spin" size={15} />
+          ) : (
+            <MapPin size={15} />
+          )}
+          {locationLoading ? "Locating…" : "Use my location"}
+        </button>
+
+        <button
+          type="button"
           className="nyc-search-area"
-          disabled={!mapReady || searching}
+          disabled={!mapReady || searching || !bounds}
           onClick={() => void searchThisArea()}
         >
           {searching ? (
