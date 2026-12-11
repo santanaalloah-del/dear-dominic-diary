@@ -1311,7 +1311,7 @@ Deno.serve(async (req) => {
             status: "pending",
             scheduled_for: nextMorning.toISOString(),
             processed_at: null,
-            decision_reason: "daily_initiative_cadence_deferred_until_tomorrow",
+            decision_reason: "daily_initiative_rate_limit_retry",
           })
           .eq("id", event.id)
           .eq("status", "processing");
@@ -1319,8 +1319,8 @@ Deno.serve(async (req) => {
         return jsonResponse({
           ok: true,
           processed: false,
-          decision: "reschedule",
-          reason: "daily_initiative_cadence_deferred_until_tomorrow",
+          decision: "retry",
+          reason: "daily_initiative_rate_limit_retry",
           scheduled_for: nextMorning.toISOString(),
         });
       }
