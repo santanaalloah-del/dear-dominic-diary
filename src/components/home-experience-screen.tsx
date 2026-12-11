@@ -11,7 +11,7 @@ import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
 import "./home-world-photography.css";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat" | "timeline";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat" | "timeline" | "morning" | "night";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
@@ -54,13 +54,13 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         if (!active) return;
         const today = getLocalDateKey();
         const todaysItems = items.filter((item) => {
-          const value = item.event_at ?? item.planned_for ?? item.created_at;
+          const value = item.event_at ?? item.planned_for;
           if (!value) return false;
           const date = new Date(value);
           return !Number.isNaN(date.getTime()) && getLocalDateKey(date) === today;
         });
         const hourOf = (item: DiarioItem) => {
-          const value = item.event_at ?? item.planned_for ?? item.created_at;
+          const value = item.event_at ?? item.planned_for;
           return value ? new Date(value).getHours() : 12;
         };
         setDayParts({
@@ -121,12 +121,12 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           <Sparkles size={17} />
         </div>
         <div className="home-day-rhythm-grid">
-          <button type="button" className="home-daypart-card morning" onClick={() => onOpen("timeline")}>
+          <button type="button" className="home-daypart-card morning" onClick={() => onOpen("morning")}>
             <span className="home-daypart-art"><Sunrise size={24} /></span>
             <span className="home-daypart-copy"><small>THE DAY BEGINS</small><strong>Morning</strong><em>{dayParts.morning ? `${dayParts.morning} little moments` : "A gentle start"}</em></span>
             <ArrowUpRight size={16} />
           </button>
-          <button type="button" className="home-daypart-card night" onClick={() => onOpen("timeline")}>
+          <button type="button" className="home-daypart-card night" onClick={() => onOpen("night")}>
             <span className="home-daypart-art"><MoonStar size={23} /></span>
             <span className="home-daypart-copy"><small>WHEN THE LIGHT SOFTENS</small><strong>Night</strong><em>{dayParts.night ? `${dayParts.night} little moments` : "A quiet ending"}</em></span>
             <ArrowUpRight size={16} />
