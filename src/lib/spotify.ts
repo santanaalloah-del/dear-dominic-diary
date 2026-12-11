@@ -49,6 +49,13 @@ function clearSpotifyAuthAttempt() {
   localStorage.removeItem(SPOTIFY_CREATED_AT_KEY);
 }
 
+function cleanSpotifyCallbackUrl(url: URL) {
+  url.searchParams.delete("code");
+  url.searchParams.delete("state");
+  url.searchParams.delete("error");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
 const SPOTIFY_SCOPES = [
   "streaming",
   "user-read-private",
@@ -287,9 +294,7 @@ async function finishSpotifyConnectionOnce() {
 
   if (spotifyError) {
     clearSpotifyAuthAttempt();
-    url.searchParams.delete("error");
-    url.searchParams.delete("state");
-    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    cleanSpotifyCallbackUrl(url);
     throw new Error(`Spotify authorization failed: ${spotifyError}`);
   }
 
@@ -332,6 +337,7 @@ async function finishSpotifyConnectionOnce() {
     returnedState !== expectedState
   ) {
     clearSpotifyAuthAttempt();
+    cleanSpotifyCallbackUrl(url);
     throw new Error(
       "Spotify sign-in expired or could not be verified. Please tap Connect Spotify and try again."
     );
@@ -369,6 +375,8 @@ async function finishSpotifyConnectionOnce() {
 
   if (!response.ok) {
     const responseBody = await response.text();
+    clearSpotifyAuthAttempt();
+    cleanSpotifyCallbackUrl(url);
     throw new Error(
       `Spotify token exchange failed (${response.status}): ${responseBody.slice(0, 320)}`
     );
