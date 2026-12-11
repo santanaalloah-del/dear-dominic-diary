@@ -1233,25 +1233,24 @@ Reality and privacy rules:
       );
     }
 
-    const responseOutput = Array.isArray(openRouterData?.output)
-      ? openRouterData.output
-      : [];
-    const responseText = responseOutput
-      .filter((item: any) => item?.type === "message")
-      .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
-      .filter((part: any) => part?.type === "output_text" || part?.type === "text")
-      .map((part: any) => typeof part.text === "string" ? part.text : "")
-      .filter(Boolean)
-      .join("\\n")
-      .trim();
-    const legacyChoice = openRouterData?.choices?.[0];
-    const generatedReply =
-      typeof openRouterData?.output_text === "string"
-        ? openRouterData.output_text.trim()
-        : responseText ||
-          (typeof legacyChoice?.message?.content === "string"
-            ? legacyChoice.message.content.trim()
-            : "");
+    const extractOpenRouterResponseText = (data: any): string => {
+      const output = Array.isArray(data?.output) ? data.output : [];
+      const outputText = output
+        .filter((item: any) => item?.type === "message")
+        .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
+        .filter((part: any) => part?.type === "output_text" || part?.type === "text")
+        .map((part: any) => typeof part.text === "string" ? part.text : "")
+        .filter(Boolean)
+        .join("\n")
+        .trim();
+      if (typeof data?.output_text === "string" && data.output_text.trim()) {
+        return data.output_text.trim();
+      }
+      if (outputText) return outputText;
+      const legacyContent = data?.choices?.[0]?.message?.content;
+      return typeof legacyContent === "string" ? legacyContent.trim() : "";
+    };
+    const generatedReply = extractOpenRouterResponseText(openRouterData);
 
     let responseModality =
       /^<VOICE>\s*/i.test(generatedReply)
@@ -1313,7 +1312,7 @@ Reality and privacy rules:
       ];
 
       const repairResponse = await paidFetch(
-        "https://openrouter.ai/api/v1/chat/completions",
+        "https://openrouter.ai/api/v1/responses",
         {
           method: "POST",
           headers: {
@@ -1324,19 +1323,16 @@ Reality and privacy rules:
           },
           body: JSON.stringify({
             model: CHAT_MODEL,
-            messages: repairMessages,
-            temperature: 0.45,
+            input: repairMessages,
             reasoning: { effort: "low" },
-            max_tokens: 1200,
+            max_output_tokens: 1200,
+            store: false,
           }),
         }
       );
 
       const repairData = await repairResponse.json();
-      const repairedGeneratedReply =
-        typeof repairData?.choices?.[0]?.message?.content === "string"
-          ? repairData.choices[0].message.content.trim()
-          : "";
+      const repairedGeneratedReply = extractOpenRouterResponseText(repairData);
 
       if (repairResponse.ok && repairedGeneratedReply) {
         const repairedModality =
