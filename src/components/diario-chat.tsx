@@ -5031,6 +5031,7 @@ const inviteToListenTogether = () => {
 };
 
   const copyPhotoContextForChatGPT = async () => {
+    window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
     const recentConversation = messages
       .slice(-20)
       .map((message) => {
@@ -5125,7 +5126,7 @@ const inviteToListenTogether = () => {
         field.remove();
         if (!copied) throw new Error("Clipboard access unavailable");
       }
-      setVoiceNotice("Photo context copied. Paste it into ChatGPT, add your exact photo request, and attach any identity references you want used.");
+      setVoiceNotice("Your Photo Engine brief is copied and ChatGPT has been opened. Paste it there, describe the image, and attach the identity references you want used.");
       setChatActionsOpen(false);
     } catch (error) {
       console.error("Could not copy photo context:", error);
@@ -6030,14 +6031,11 @@ const inviteToListenTogether = () => {
   type="button"
   size="icon"
   variant="ghost"
-  aria-label="Choose a photo"
-  title="Photos"
-  disabled={uploadingMedia}
-  onClick={() =>
-    photoInputRef.current?.click()
-  }
+  aria-label="Photo Engine · ChatGPT"
+  title="Photo Engine · ChatGPT"
+  onClick={() => void copyPhotoContextForChatGPT()}
 >
-  <Image />
+  <Sparkles />
 </Button>
             <Button
   type="button"
@@ -7275,9 +7273,9 @@ const actions = [
     action: onDate,
   },
   {
-    label: "Prepare photo for ChatGPT",
-    note: "bring this chat and scene context here",
-    icon: <Image />,
+    label: "Photo Engine · ChatGPT",
+    note: "open ChatGPT with this chat and scene context",
+    icon: <Sparkles />,
     action: onPhotoContext,
   },
   {
@@ -7309,6 +7307,7 @@ const actions = [
             <button
               key={action.label}
               type="button"
+              className={action.label.startsWith("Photo Engine") ? "chat-action-featured" : ""}
               onClick={action.action}
             >
               <span>
