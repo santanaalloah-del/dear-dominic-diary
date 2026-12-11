@@ -1867,6 +1867,10 @@ export function WardrobeExperienceScreen() {
         </button>
       </div>
 
+      <p className="wardrobe-flow-hint">
+        First choose whose closet you're browsing. Then use the tabs below for clothing pieces, saved Looks, outfit building and what's being worn.
+      </p>
+
       {wardrobeOwner ===
         "dominic" && (
         <aside className="wardrobe-autonomy-note">
