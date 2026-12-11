@@ -216,7 +216,18 @@ export async function connectSpotify() {
   );
 }
 
-export async function finishSpotifyConnection() {
+let spotifyFinishPromise: Promise<boolean> | null = null;
+
+export function finishSpotifyConnection() {
+  if (!spotifyFinishPromise) {
+    spotifyFinishPromise = finishSpotifyConnectionOnce().finally(() => {
+      spotifyFinishPromise = null;
+    });
+  }
+  return spotifyFinishPromise;
+}
+
+async function finishSpotifyConnectionOnce() {
   if (
     typeof window === "undefined"
   ) {
@@ -234,9 +245,12 @@ export async function finishSpotifyConnection() {
     );
 
   if (spotifyError) {
-    throw new Error(
-      `Spotify authorization failed: ${spotifyError}`
-    );
+    sessionStorage.removeItem(SPOTIFY_VERIFIER_KEY);
+    sessionStorage.removeItem(SPOTIFY_STATE_KEY);
+    url.searchParams.delete("error");
+    url.searchParams.delete("state");
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    throw new Error(`Spotify authorization failed: ${spotifyError}`);
   }
 
   const code =
@@ -311,8 +325,9 @@ export async function finishSpotifyConnection() {
     );
 
   if (!response.ok) {
+    const responseBody = await response.text();
     throw new Error(
-      "Spotify connection could not be completed."
+      `Spotify token exchange failed (${response.status}): ${responseBody.slice(0, 320)}`
     );
   }
 
