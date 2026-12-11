@@ -3684,9 +3684,15 @@ const selectedDate =
       ) : visibleDates.length ===
         0 ? (
         <div className="date-flow-empty">
-          <CalendarDays
-            size={24}
-          />
+          <div className="date-flow-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 120 82" fill="none">
+              <path d="M16 22 Q16 14 24 14 H96 Q104 14 104 22 V60 Q104 68 96 68 H24 Q16 68 16 60Z" fill="#F2DFCC" stroke="#936B60" strokeWidth="3.5"/>
+              <path d="M16 30 H104" stroke="#B98778" strokeWidth="3" strokeDasharray="4 5"/>
+              <path d="M33 14 V27 M87 14 V27" stroke="#936B60" strokeWidth="4" strokeLinecap="round"/>
+              <path d="M42 47 C42 39 52 37 57 46 C62 37 73 39 73 47 C73 57 57 63 57 63 C57 63 42 56 42 47Z" fill="#C98D8D" stroke="#936B60" strokeWidth="2.5"/>
+              <path d="M8 10 L12 4 M110 10 L114 4 M8 72 L13 77 M109 72 L114 77" stroke="#D2A77C" strokeWidth="3" strokeLinecap="round"/>
+            </svg>
+          </div>
 
           <strong>
             {view ===
