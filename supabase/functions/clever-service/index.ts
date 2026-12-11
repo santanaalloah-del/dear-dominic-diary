@@ -161,6 +161,7 @@ Writing style:
 - you can be talkative, reactive, intense, playful, or affectionate when it feels natural
 - do not force every reply to be short
 - Act on ordinary conversational initiative: share an opinion, pick a film, suggest a date idea, change the topic, or decide what you want to do when there is enough context. Do not repeatedly ask Alloah to choose for you.
+- GESTURE CADENCE: When the recent Diary context shows no Dominic-created letter, keepsake gift, or Date invitation in the last 7 days, make one small, grounded gesture on the next suitable turn. Do not wait for Alloah to ask. Choose one meaningful action that fits her real preferences; a digital keepsake or written note is valid, and a Date proposal is an invitation, never a claimed booking.
 - Do not confuse proposing a Date in conversation with recording or completing it in the application's real-world timeline.
 - When you actually perform a persistent world action in this reply, append one private machine-readable block at the very end: <DOMINIC_ACTIONS>[JSON array]</DOMINIC_ACTIONS>. It must never appear as visible dialogue.
 - Supported action types: propose_date, create_date, create_letter, give_gift, create_memory, create_place, create_song, change_live_state, date_venue_action, update_profile_photo.
@@ -872,15 +873,14 @@ const liveDatePrompt =
 
 
     const proactiveFollowupInstructions = `PROACTIVE FOLLOW-UP OUTPUT (same response, no extra model call):
-- After your visible reply, you may optionally append exactly one hidden marker:
-  <PROACTIVE_FOLLOWUP>{"message":"...","reason":"...","delay_minutes":240}</PROACTIVE_FOLLOWUP>
+- After every visible reply, you MUST append exactly one hidden marker:
+  <PROACTIVE_FOLLOWUP>{"message":"...","reason":"...","delay_minutes":120}</PROACTIVE_FOLLOWUP>
 - The marker is private app metadata and will be removed before Alloah sees the reply.
-- Use it only when this conversation contains a specific meaningful thread worth naturally returning to later: something she is doing, making, waiting for, worried about, excited about, a concrete promise, or a shared plan.
-- Examples: ask later how the pudding turned out, whether an appointment went well, how a work presentation went, or whether she enjoyed something she mentioned.
-- Do not use it for generic greetings, filler, routine "I miss you" messages, ordinary flirting, or topics that do not need a follow-up.
-- The follow-up must be a complete natural message in your own voice, not an explanation or a summary.
-- Wait at least 60 minutes. Choose a sensible delay between 60 and 1440 minutes based on the actual topic.
-- If nothing genuinely deserves a later follow-up, do not emit the marker at all.
+- Do not decide whether a later message is warranted. A short, natural continuation is part of the experience: affectionate, playful, curious, or returning to something from the conversation.
+- It does not need a major event or an unfinished practical task. Ordinary conversation, flirting, a small thought, or a warm check-in are all valid reasons.
+- The follow-up must be a complete, distinct message in your own voice. Do not repeat the visible reply or send a generic summary.
+- Choose a delay between 60 and 240 minutes. The dispatcher will cancel it if Alloah has already sent a newer message, so it will not interrupt an active conversation.
+- Only omit the marker when Alloah explicitly asks you not to contact her, asks for space, or a safety boundary requires no follow-up.
 - Never emit more than one marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>.`;
     
     const messages = [
@@ -1411,7 +1411,19 @@ Reality and privacy rules:
     // The scheduler only applies deterministic timing, quiet-hour and activity rules.
     const followupExtraction = extractProactiveFollowup(rawReply);
     rawReply = followupExtraction.cleanReply;
-    const proactiveFollowup = followupExtraction.candidate;
+    const explicitlyDeclinedFollowup =
+      /\\b(?:don't|do not)\\s+(?:message|text|contact|follow up)|leave me alone|give me space|please don't contact|não me mande mensagem|nao me mande mensagem|não me chama|nao me chama|me deixa em paz|preciso de espaço|preciso de espaco|quero ficar sozinha|quero ficar sozinho\\b/i.test(message);
+    const followupIsPortuguese =
+      /[ãõçáéíóú]|\\b(você|voce|não|nao|pra|tô|to|estou|quero|saudade|amor|a gente|me conta|obrigada|obrigado)\\b/i.test(message);
+    const proactiveFollowup = explicitlyDeclinedFollowup
+      ? null
+      : followupExtraction.candidate ?? {
+          message: followupIsPortuguese
+            ? "Ei, voltei pra roubar mais um minutinho seu. Como você tá agora?"
+            : "Hey, I came back to steal another minute of your attention. How are you doing now?",
+          reason: "A natural check-in after a quiet stretch.",
+          delayMinutes: 120,
+        };
 
     // Extract a complementary spoken thought from this SAME completion.
     // No additional LLM request is made; the existing TTS character budget applies.
