@@ -82,4 +82,4 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 
 - Brain2 prompt audit (read-only): `get_brain2_prompt_pack(uuid)` aggregates active `character_prompt_modules`; the new migration adds an idempotent behavior module at priority 220 to make the meaningful-autonomy contract explicit without overwriting the existing character modules.
 
-- Latest full candidate validation: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48719130218 — run 1061 succeeded; 307 tests across 50 files, 0 failures. App build, focused lint and all Edge Function type checks passed.
+- Latest full candidate validation: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48719374124 — run 1064 succeeded; 307 tests across 50 files, 0 failures. App build, focused lint and all Edge Function type checks passed.
