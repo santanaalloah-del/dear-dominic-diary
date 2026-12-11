@@ -182,6 +182,7 @@ type Screen =
   | "keepsakes"
   | "wardrobe"
 | "references"
+| "morning"
 | "night"
   | "settings";
 
@@ -556,15 +557,11 @@ function DiarioApp() {
             <MusicScreen />
           )}
 
-          {screen ===
-            "night" && (
+          {(screen === "morning" || screen === "night") && (
             <MorningNightScreen
-              time={
-                time
-              }
-              onOpen={
-                openScreen
-              }
+              time={time}
+              onOpen={openScreen}
+              initialView={screen === "morning" ? "morning" : "night"}
             />
           )}
 
@@ -12081,22 +12078,22 @@ const visibleMemories =
 function MorningNightScreen({
   time,
   onOpen,
+  initialView,
 }: {
   time: TimeMoodState;
   onOpen: (screen: Screen) => void;
+  initialView?: "morning" | "night";
 }) {
   const { session } = usePrivateDiario();
 
   const currentHour =
     new Date().getHours();
 
-  const defaultView:
-    | "morning"
-    | "night" =
-    currentHour >= 6 &&
-    currentHour < 18
+  const defaultView: "morning" | "night" =
+    initialView ??
+    (currentHour >= 6 && currentHour < 18
       ? "morning"
-      : "night";
+      : "night");
 
   const [
     dayView,
