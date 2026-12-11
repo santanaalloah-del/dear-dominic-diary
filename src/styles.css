@@ -2492,3 +2492,12 @@ button:active:not(:disabled) {
   width: 112px;
   height: 82px;
 }
+
+/* Chat composer must reserve the bottom navigation only once.
+   The scroll surface already owns --app-content-bottom-space; a second
+   composer margin lifts the input into the middle of the conversation. */
+.screen-chat .messenger-composer-wrap,
+.screen-chat .live-composer-wrap {
+  margin-bottom: 0 !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+}
