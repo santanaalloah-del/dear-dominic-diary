@@ -803,3 +803,68 @@
 @media (prefers-reduced-motion: reduce) {
   .keepsakes-tabs button { transition: none; }
 }
+
+
+/* Final mobile shell alignment: keep all five destinations inside one pill
+   and reserve a real bottom lane for the chat composer above that pill. */
+.bottom-nav {
+  position: fixed !important;
+  left: 10px !important;
+  right: 10px !important;
+  bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  width: auto !important;
+  height: 72px !important;
+  min-height: 72px !important;
+  box-sizing: border-box !important;
+  align-items: stretch !important;
+  justify-items: stretch !important;
+  overflow: hidden !important;
+  z-index: 100 !important;
+}
+.bottom-nav > button {
+  display: flex !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: initial !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+.bottom-nav > button svg,
+.bottom-nav > button span {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.screen-scroll:has(.messenger-chat) {
+  height: calc(100dvh - 38px) !important;
+  max-height: calc(100dvh - 38px) !important;
+  overflow: hidden !important;
+  padding-bottom: 0 !important;
+}
+.screen-chat .live-chat-screen.messenger-chat,
+.screen-chat .messenger-chat {
+  height: calc(100dvh - 38px - 72px - max(10px, env(safe-area-inset-bottom, 0px)) - 8px) !important;
+  max-height: calc(100dvh - 38px - 72px - max(10px, env(safe-area-inset-bottom, 0px)) - 8px) !important;
+  min-height: 0 !important;
+  flex: 0 1 auto !important;
+  margin: 0 !important;
+}
+.screen-chat .messenger-composer-wrap,
+.screen-chat .live-composer-wrap {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  padding-bottom: 8px !important;
+}
+@media (max-height: 700px) {
+  .screen-chat .live-chat-screen.messenger-chat,
+  .screen-chat .messenger-chat {
+    height: calc(100dvh - 38px - 66px - max(8px, env(safe-area-inset-bottom, 0px)) - 6px) !important;
+    max-height: calc(100dvh - 38px - 66px - max(8px, env(safe-area-inset-bottom, 0px)) - 6px) !important;
+  }
+  .bottom-nav { height: 66px !important; min-height: 66px !important; }
+}
