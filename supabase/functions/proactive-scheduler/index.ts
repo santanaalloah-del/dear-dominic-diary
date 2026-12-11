@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // One optional daily opportunity; Brain2 may skip when nothing meaningful is grounded.
+const PROACTIVE_ENABLED = true; // One required daily message + fictional life event + private diary page.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -215,9 +215,8 @@ function createOpportunityTime(
 }
 
 /*
- * Schedule one optional generic opportunity per Brazil calendar day.
- * This is a chance for Brain2 to consider a meaningful initiative, not a
- * message quota. Brain2 may skip it without retrying.
+ * Schedule one required proactive opportunity per Brazil calendar day.
+ * Brain2 must create a new message, fictional life event, and private diary page.
  */
 function chooseOpportunityCount(_seed: string) {
   return 1;
@@ -336,7 +335,7 @@ Deno.serve(async (req) => {
 
     let created = 0;
     let alreadyExists = 0;
-    let quietDays = 0;
+    let deferredSlots = 0;
 
     /*
      * Only today + tomorrow.
@@ -442,80 +441,6 @@ Deno.serve(async (req) => {
         }
         alreadyExists += existing?.length ?? 0;
 
-        /*
-         * For TODAY only:
-         * avoid creating fresh proactive
-         * opportunities immediately after
-         * a real conversation.
-         *
-         * Scheduler doesn't interpret the
-         * conversation; it only respects
-         * recent activity.
-         */
-        if (offset === 0) {
-          const {
-            data:
-              recentMessage,
-            error:
-              recentMessageError,
-          } = await supabase
-            .from("messages")
-            .select(
-              "created_at",
-            )
-            .eq(
-              "user_id",
-              userId,
-            )
-            .order(
-              "created_at",
-              {
-                ascending:
-                  false,
-              },
-            )
-            .limit(1)
-            .maybeSingle();
-
-          if (
-            recentMessageError
-          ) {
-            throw recentMessageError;
-          }
-
-          if (
-            recentMessage
-              ?.created_at
-          ) {
-            const lastMessageAt =
-              new Date(
-                recentMessage
-                  .created_at,
-              );
-
-            const hoursSince =
-              (
-                now.getTime() -
-                lastMessageAt.getTime()
-              ) /
-              3_600_000;
-
-            /*
-             * If they talked within the
-             * last 90 minutes, don't
-             * manufacture a new opportunity
-             * for today.
-             */
-            if (
-              hoursSince >= 0 &&
-              hoursSince < 1.5
-            ) {
-              quietDays++;
-              continue;
-            }
-          }
-        }
-
         const dailySeed = `${userId}:${targetDateKey}`;
         const opportunityCount = chooseOpportunityCount(dailySeed);
         const remainingOpportunities = Math.max(
@@ -523,23 +448,7 @@ Deno.serve(async (req) => {
           opportunityCount - (existing?.length ?? 0),
         );
 
-        if (
-          remainingOpportunities === 0
-        ) {
-          /*
-           * Important:
-           * zero opportunities is not an
-           * error. Some days can simply
-           * stay quiet.
-           *
-           * We do not insert a fake marker.
-           * A future scheduler run may
-           * reconsider while still inside
-           * the short horizon.
-           */
-          quietDays++;
-          continue;
-        }
+        if (remainingOpportunities === 0) continue;
 
         const eligibleWindows =
           offset === 0
@@ -551,7 +460,7 @@ Deno.serve(async (req) => {
             : WINDOWS;
 
         if (!eligibleWindows.length) {
-          quietDays++;
+          deferredSlots++;
           continue;
         }
 
@@ -628,7 +537,7 @@ Deno.serve(async (req) => {
             );
 
         if (!rows.length) {
-          quietDays++;
+          deferredSlots++;
           continue;
         }
 
@@ -688,7 +597,7 @@ Deno.serve(async (req) => {
       universes: userIds.length,
       created,
       already_exists: alreadyExists,
-      quiet_days: quietDays,
+      quiet_days: deferredSlots,
       brain_handoff: brainHandoff,
       note: "Opportunities are scheduled and due opportunities are handed to the proactive brain.",
     }, brainHandoffOk ? 200 : 503);
