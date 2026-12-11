@@ -120,18 +120,19 @@ export const Route = createFileRoute("/api/object-visual")({
         const isPlaceScene = kind === "place_scene";
         const prompt = isPlaceScene
           ? [
-              "Create ONE photorealistic environmental photograph for a fictional cozy-life game city in a private romantic diary app.",
+              "Create ONE richly detailed, hand-painted 2D environment illustration for a fictional cozy life-simulation game city in a private romantic diary app.",
               `Venue: ${itemName}.`,
               placeName ? `Neighborhood: ${placeName}.` : null,
               section ? `District: ${section}.` : null,
               description ? `Grounded venue details: ${description}.` : null,
               "",
               "ART DIRECTION",
-              "The same visual world as a beautifully photographed intimate apartment: warm cream, muted burgundy, dusty rose, antique brass, honeyed wood, soft natural light, tactile lived-in details and gentle analog film grain.",
-              "A believable real-camera photograph, inviting and atmospheric, with thoughtful composition and natural materials. Romantic vintage, quiet cozy-game atmosphere, not fantasy architecture.",
-              "Show a wide establishing view of the actual venue interior or exterior, with enough context to understand the place. No readable signs, no logos, no captions, no watermarks.",
-              "This is a fictional place. Do not reproduce a real business, real address, famous landmark or recognizable real city location.",
-              "Landscape 3:2 composition. No UI, no map labels, no collage, no borders.",
+              "Match a sophisticated cozy life-simulation game art direction: painterly storybook environments, soft brush texture, carefully designed shapes, warm cream, muted burgundy, dusty rose, antique brass, honeyed wood, olive greens and gentle blue-green accents.",
+              "The mood is intimate, lived-in, romantic and quietly whimsical, like a beautifully art-directed indie cozy game. Charming but mature, never childish, toy-like, sugary or cartoon-babyish.",
+              "Show a wide establishing view of the venue interior or exterior with layered depth, inviting architecture, expressive windows, plants, small environmental storytelling details and warm natural light. Make the location feel like a place the player can enter and explore.",
+              "Use a consistent hand-painted 2D illustration style with subtle painterly texture, thoughtful composition, soft atmospheric perspective and detailed but uncluttered scenery. Not photorealistic, not a camera photograph, not 3D, not an icon, not a flat vector.",
+              "This is an entirely fictional place. Do not reproduce a real business, real address, famous landmark or recognizable real city location.",
+              "Landscape 3:2 composition. No UI, no map labels, no readable text, no logos, no captions, no watermark, no collage, no border."
             ]
               .filter(Boolean)
               .join("\n")
