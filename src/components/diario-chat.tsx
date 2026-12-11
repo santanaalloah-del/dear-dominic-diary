@@ -5380,6 +5380,9 @@ const inviteToListenTogether = () => {
 
           {(dominicState?.mood || dominicWearingLabel || dominicPresence?.chatActive) && (
             <div className="messenger-presence-meta">
+              {dominicState?.location && (
+                <span>{dominicState.location === "out" ? "away from home" : dominicState.location}</span>
+              )}
               {dominicState?.mood && (
                 <span>{dominicState.mood}</span>
               )}
