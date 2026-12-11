@@ -95,6 +95,17 @@ describe("Dear Dominic fictional world catalog", () => {
   });
 });
 
+
+  test("generates mature cozy-game city scenes as hand-painted 2D environments", () => {
+    const routeSource = read("../src/routes/api.object-visual.ts");
+    expect(routeSource).toContain("hand-painted 2D environment illustration");
+    expect(routeSource).toContain("sophisticated cozy life-simulation game art direction");
+    expect(routeSource).toContain("never childish");
+    expect(routeSource).toContain("Not photorealistic, not a camera photograph, not 3D");
+    expect(routeSource).toContain('aspect_ratio: isPlaceScene ? "3:2" : "1:1"');
+    expect(routeSource).toContain('background: isPlaceScene ? "auto" : "transparent"');
+  });
+
 describe("playable Date scenes", () => {
   test("uses the activities attached to the linked fictional World place", () => {
     const place = WORLD_PLACES.find((entry) => entry.id === "windowseat-cafe")!;
