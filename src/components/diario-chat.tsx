@@ -34,6 +34,7 @@ import {
   Conversation,
   ConversationContent,
   ConversationEmptyState,
+  ConversationRestoreLatest,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
@@ -5594,6 +5595,7 @@ const inviteToListenTogether = () => {
         </div>
       )}
       <Conversation key={loading ? "history-loading" : "history-ready"} className="live-conversation messenger-conversation">
+        <ConversationRestoreLatest enabled={!loading && messages.length > 0} />
         <ConversationContent className="live-messages messenger-messages">
           {loading ? (
             <div className="history-loading">
