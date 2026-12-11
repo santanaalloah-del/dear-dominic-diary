@@ -62,12 +62,6 @@ import { HomeExperienceScreen } from "@/components/home-experience-screen";
 import { WorldExperienceScreen } from "@/components/world-experience-screen";
 import "@/components/world-experience.css";
 import {
-  PLACE_LIST_OPEN_EVENT,
-  PlacesExperienceScreen,
-  requestPlaceOnMap,
-} from "@/components/places-experience-screen";
-
-import {
   connectSpotify,
   consumeSpotifyConnectionError,
   disconnectSpotify,
@@ -178,7 +172,6 @@ type Screen =
   | "timeline"
   | "music"
   | "dates"
-  | "places"
   | "keepsakes"
   | "wardrobe"
   | "references"
@@ -592,16 +585,6 @@ function DiarioApp() {
             />
           )}
 
-{screen ===
-  "places" && (
-  <PlacesExperienceScreen
-    listView={<PlacesScreen />}
-    onSelectionComplete={
-      goBack
-    }
-  />
-)}
-
           {screen ===
             "keepsakes" && (
             <KeepsakesScreen />
@@ -667,8 +650,7 @@ function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail />, kind: "envelope" },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon />, kind: "calendar" },
     { name: "Timeline", note: "our story in order", target: "timeline", icon: <Clock />, kind: "strip" },
-    { name: "Dates", note: "places, plans & memories", target: "dates", icon: <CalendarIcon />, kind: "ticket" },
-    { name: "Places", note: "saved places & places we've been", target: "places", icon: <MapPin />, kind: "map" },
+    { name: "Dates", note: "plans, little adventures & memories", target: "dates", icon: <CalendarIcon />, kind: "ticket" },
     { name: "Keepsakes", note: "little things with a history", target: "keepsakes", icon: <BoxIcon />, kind: "keepsake" },
     { name: "Wardrobe", note: "looks for our days", target: "wardrobe", icon: <Shirt />, kind: "tag" },
     { name: "Settings", note: "make this place yours", target: "settings", icon: <Settings />, kind: "plain" },
@@ -5143,14 +5125,15 @@ function PlacesScreen() {
       type="button"
       className="letter-connected-button"
       onClick={() =>
-        requestPlaceOnMap(
-          selectedPlace.id
+        openScreen(
+          "world",
+          selectedPlace.data?.world?.catalogId ?? undefined
         )
       }
     >
       <MapPin size={15} />
       {" "}
-      View on Map
+      Visit in Our City
     </button>
   )}
         
@@ -10461,7 +10444,7 @@ const openTimelineItem = (
   break;
 
 case "place":
-  onOpen("places");
+  onOpen("world");
   break;
 
 case "keepsake":
@@ -12307,7 +12290,7 @@ function MorningNightScreen({
       break;
 
     case "place":
-      onOpen("places");
+      onOpen("world");
       break;
 
     case "keepsake":
