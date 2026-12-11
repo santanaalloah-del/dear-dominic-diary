@@ -2650,3 +2650,98 @@ button:active:not(:disabled) {
 @media(prefers-reduced-motion:reduce) {
   .letters-live .letter-envelope-flap,.letters-live .letter-open-content { animation:none!important; transition:none!important; }
 }
+
+
+/* Chat layout — target the real chat root, not a route wrapper that may not exist. */
+.screen-scroll:has(.live-chat-screen) {
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.live-chat-screen.messenger-chat {
+  display:flex!important;
+  flex:1 1 0%!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+  padding-bottom:max(6px,env(safe-area-inset-bottom))!important;
+}
+.live-chat-screen .messenger-header,
+.live-chat-screen .chat-profile-inline-error,
+.live-chat-screen .chat-now-playing,
+.live-chat-screen .chat-floating-date { flex:0 0 auto!important; }
+.live-chat-screen .live-conversation.messenger-conversation {
+  position:relative!important;
+  flex:1 1 0%!important;
+  width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+.live-chat-screen .live-messages.messenger-messages {
+  min-height:100%!important;
+  padding-bottom:16px!important;
+  overscroll-behavior:contain!important;
+}
+.live-chat-screen .live-composer-wrap.messenger-composer-wrap {
+  position:relative!important;
+  inset:auto!important;
+  z-index:25!important;
+  flex:0 0 auto!important;
+  flex-shrink:0!important;
+  width:100%!important;
+  margin:0!important;
+  padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
+}
+.live-chat-screen .conversation-scroll {
+  position:absolute!important;
+  right:14px!important;
+  bottom:14px!important;
+  left:auto!important;
+  z-index:40!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  min-height:42px!important;
+  border:1px solid color-mix(in oklab,var(--chat-accent) 24%,transparent)!important;
+  border-radius:50%!important;
+  background:color-mix(in oklab,var(--chat-panel) 96%,white)!important;
+  color:var(--chat-accent)!important;
+  box-shadow:0 5px 18px color-mix(in oklab,var(--chat-ink) 15%,transparent)!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.live-chat-screen .messenger-message,
+.live-chat-screen .messenger-bubble {
+  touch-action:pan-y!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+.live-chat-screen .messenger-message { cursor:pointer; }
+
+/* Moments are an intentional scrapbook, not a feed of every asset. */
+.connected-memory-node,
+.connected-memory-create,
+.connected-object-picker,
+.connected-diary-object {
+  color:#5b3a3d!important;
+  background:linear-gradient(150deg,#fff8ee,#f2e3d6)!important;
+  border-color:rgba(111,61,66,.2)!important;
+}
+.connected-memory-node > strong,
+.connected-memory-node > p,
+.connected-memory-node > small,
+.connected-memory-node time,
+.connected-memory-month > header strong,
+.connected-screen-intro h1,
+.connected-screen-intro p {
+  color:#65464a!important;
+  -webkit-text-fill-color:#65464a!important;
+}
+.connected-memory-node > p { font:12px/1.5 var(--font-display)!important; }
+.connected-memory-node { border-radius:17px!important; box-shadow:0 8px 22px rgba(76,45,44,.07)!important; }
+.connected-memory-previews img { width:64px!important;height:64px!important; }
