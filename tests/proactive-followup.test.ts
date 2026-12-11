@@ -103,5 +103,5 @@ describe("same-completion follow-up integration", () => {
     const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
     expect(preparedFollowupDelivery).toBeGreaterThan(-1);
     expect(preparedFollowupDelivery).toBeLessThan(paidModelPath);
-  });;
+  });
 });
