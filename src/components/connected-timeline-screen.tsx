@@ -21,6 +21,8 @@ import {
 } from "@/components/connected-object-detail-screen";
 
 import {
+  createMemory,
+  getMemories,
   getTimelineItems,
 } from "@/lib/diario-world";
 
@@ -160,6 +162,8 @@ export function ConnectedTimelineScreen() {
     >([]);
 
   const [chatMessages, setChatMessages] = useState<ChatTimelineMessage[]>([]);
+  const [savedChatMessageIds, setSavedChatMessageIds] = useState<Set<string>>(new Set());
+  const [savingChatMessageId, setSavingChatMessageId] = useState<string | null>(null);
 
   const [
     connectionMap,
@@ -204,13 +208,14 @@ export function ConnectedTimelineScreen() {
 
     void Promise.all([
       getTimelineItems(session.user.id),
+      getMemories(session.user.id),
       supabase
         .from("messages")
         .select("id,role,content,created_at")
         .eq("user_id", session.user.id)
         .in("role", ["user", "assistant"])
         .order("created_at", { ascending: false })
-        .limit(100)
+        .limit(500)
         .then(({ data, error }) => {
           if (error) throw error;
           return (data ?? []) as ChatTimelineMessage[];
@@ -220,7 +225,7 @@ export function ConnectedTimelineScreen() {
           return [] as ChatTimelineMessage[];
         }),
     ])
-      .then(async ([loaded, loadedChatMessages]) => {
+      .then(async ([loaded, loadedMemories, loadedChatMessages]) => {
         const hydrated = await hydrateDiaryItems(loaded);
         const containerIds = hydrated
           .filter(({ item }) =>
@@ -237,14 +242,19 @@ export function ConnectedTimelineScreen() {
           loaded.filter((item) => item.kind === "date")
         );
 
-        return { hydrated, connections, moments, loadedChatMessages };
+        return { hydrated, connections, moments, loadedChatMessages, loadedMemories };
       })
-      .then(({ hydrated, connections, moments, loadedChatMessages }) => {
+      .then(({ hydrated, connections, moments, loadedChatMessages, loadedMemories }) => {
         if (!active) return;
         setItems(hydrated);
         setConnectionMap(connections);
         setDateMoments(moments);
         setChatMessages(loadedChatMessages);
+        setSavedChatMessageIds(new Set(
+          loadedMemories
+            .map((memory) => memory.data?.source_chat_message_id)
+            .filter((id): id is string => typeof id === "string")
+        ));
         setError(null);
       })
       .catch((nextError) => {
@@ -263,6 +273,27 @@ export function ConnectedTimelineScreen() {
       window.clearTimeout(loadTimeout);
     };
   }, [session.user.id, refreshKey]);
+
+  async function keepChatMessageAsMoment(message: ChatTimelineMessage) {
+    if (savedChatMessageIds.has(message.id) || savingChatMessageId) return;
+    setSavingChatMessageId(message.id);
+    setError(null);
+    try {
+      await createMemory({
+        userId: session.user.id,
+        title: message.role === "assistant" ? "A message from Dominic" : "A message from you",
+        body: message.content,
+        eventAt: message.created_at,
+        sourceChatMessageId: message.id,
+      });
+      setSavedChatMessageIds((current) => new Set([...current, message.id]));
+    } catch (saveError) {
+      console.error("Could not save chat message as a Moment:", saveError);
+      setError("This message could not be saved to Moments. Please try again.");
+    } finally {
+      setSavingChatMessageId(null);
+    }
+  }
 
   const visible =
     useMemo(
@@ -524,6 +555,20 @@ export function ConnectedTimelineScreen() {
                       <p className={messageExpanded ? "is-expanded" : ""}>{entry.message.content}</p>
                       <span>{messageExpanded ? "Show less" : "Read message"}</span>
                     </button>
+                    <div className="chat-timeline-actions">
+                      <button
+                        type="button"
+                        className={savedChatMessageIds.has(entry.message.id) ? "is-saved" : ""}
+                        disabled={savedChatMessageIds.has(entry.message.id) || savingChatMessageId !== null}
+                        onClick={() => void keepChatMessageAsMoment(entry.message)}
+                      >
+                        {savedChatMessageIds.has(entry.message.id)
+                          ? "Saved in Moments"
+                          : savingChatMessageId === entry.message.id
+                            ? "Saving…"
+                            : "Keep this message as a Moment"}
+                      </button>
+                    </div>
                   </article>
                 );
               }
