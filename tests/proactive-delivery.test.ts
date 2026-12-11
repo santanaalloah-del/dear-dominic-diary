@@ -216,7 +216,7 @@ describe("Dominic initiative decisions require action", () => {
     expect(brain).not.toContain('decision === "skip"');
     expect(brain).not.toContain('decision === "reschedule"');
     expect(brain).toContain("The only valid decision is \"send\".");
-    expect(brain).toContain("life_event is REQUIRED");
+    expect(brain).toContain("Required life_event:");
     expect(brain).toContain("diary_entry is REQUIRED");
     expect(brain).not.toContain('status: "skipped"');
   });
