@@ -1116,6 +1116,7 @@ type CreateMemoryInput = {
   title: string;
   body?: string;
   eventAt?: string;
+  sourceChatMessageId?: string;
 };
 
 export async function getMemories(
@@ -1147,6 +1148,7 @@ export async function createMemory({
   title,
   body,
   eventAt,
+  sourceChatMessageId,
 }: CreateMemoryInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
   const cleanBody =
@@ -1173,7 +1175,9 @@ export async function createMemory({
       event_at:
         eventAt ??
         new Date().toISOString(),
-      data: {},
+      data: sourceChatMessageId
+        ? { source_chat_message_id: sourceChatMessageId }
+        : {},
     })
     .select("*")
     .single();
