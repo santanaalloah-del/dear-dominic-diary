@@ -227,3 +227,18 @@
   .world-experience-screen .world-district-choice,
   .world-experience-screen .world-place-row{transition:none}
 }
+
+/* Cozy-game city cards: larger illustrated windows instead of tiny icon tiles. */
+.world-experience-screen .world-district-art { height:150px; min-height:150px; }
+.world-experience-screen .world-district-choice { border-radius:24px; }
+.world-experience-screen .world-district-copy { padding:13px 14px 15px; }
+.world-experience-screen .world-place-row { min-height:94px; padding:10px 12px; border-radius:19px; }
+.world-experience-screen .world-place-thumb { width:88px; height:88px; flex-basis:88px; border-radius:20px; }
+.world-experience-screen .world-place-illustration { border-radius:24px; }
+.world-experience-screen .world-map-card { overflow:hidden; border-radius:25px; }
+.world-experience-screen .world-map-canvas { border-radius:20px; }
+.world-experience-screen .world-place-detail { overflow:hidden; border-radius:26px; }
+@media(max-width:380px) {
+  .world-experience-screen .world-district-art { height:126px; min-height:126px; }
+  .world-experience-screen .world-place-thumb { width:76px; height:76px; flex-basis:76px; }
+}
