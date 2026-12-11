@@ -1799,3 +1799,23 @@
   font-size: 15px;
   line-height: 1.55;
 }
+
+
+.letters-live .letter-share-to-chat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin: 9px 0 0;
+  padding: 8px 13px;
+  border: 1px solid color-mix(in oklab, var(--wine) 22%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--blush) 28%, var(--paper));
+  color: var(--wine);
+  font: 10px var(--font-body);
+  cursor: pointer;
+}
+.letters-live .letter-share-to-chat:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 3px;
+}
