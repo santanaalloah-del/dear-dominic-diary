@@ -18,7 +18,7 @@ export function extractProactiveFollowup(reply: string): {
     const parsed = JSON.parse(matches[0][1]) as Record<string, unknown>;
     const message = typeof parsed.message === "string" ? parsed.message.trim() : "";
     const reason = typeof parsed.reason === "string" ? parsed.reason.trim() : "";
-    const delay = typeof parsed.delay_minutes === "number" ? parsed.delay_minutes : 240;
+    const delay = typeof parsed.delay_minutes === "number" ? parsed.delay_minutes : 120;
 
     if (!message || message.length > 220 || !reason || reason.length > 180) {
       return { cleanReply, candidate: null };
@@ -29,7 +29,7 @@ export function extractProactiveFollowup(reply: string): {
       candidate: {
         message,
         reason,
-        delayMinutes: Math.max(60, Math.min(1440, Math.round(delay))),
+        delayMinutes: Math.max(60, Math.min(240, Math.round(delay))),
       },
     };
   } catch {
