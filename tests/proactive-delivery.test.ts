@@ -129,10 +129,11 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(scheduler).not.toContain("return 3;");
   });
 
-  test("skipped generic opportunities still occupy the daily slot", () => {
+  test("processed generic opportunities occupy the daily slot and failures retry", () => {
     expect(scheduler.match(/\.neq\("status", "cancelled"\)/g)?.length).toBe(2);
     expect(scheduler).not.toContain('("cancelled","skipped")');
-    expect(brain).toContain('decision_reason: "generic_opportunity_expired"');
+    expect(brain).toContain('decision_reason: "opportunity_requeued_after_delay"');
+    expect(brain).not.toContain('decision_reason: "generic_opportunity_expired"');
   });
 
   test("merges legacy date-range opportunities even when new-format slots exist", () => {
@@ -209,7 +210,7 @@ describe("Dominic spontaneous opportunity scheduling", () => {
   });
 });
 
-describe("Dominic initiative decisions allow meaningful silence", () => {
+describe("Dominic initiative decisions require action", () => {
   test("Brain2 requires a send plus new life and diary artifacts", () => {
     expect(brain).toContain('if (parsed.decision !== "send")');
     expect(brain).not.toContain('decision === "skip"');
