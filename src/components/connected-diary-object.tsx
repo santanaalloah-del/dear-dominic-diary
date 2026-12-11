@@ -243,6 +243,7 @@ export function ConnectedDiaryObject({
             Sealed — open it from Letters first.
           </p>
         ) : (
+          !isPhotoObject &&
           !compact &&
           item.body && (
             <p className="connected-object-body">
@@ -251,7 +252,8 @@ export function ConnectedDiaryObject({
           )
         )}
 
-        {!compact &&
+        {!isPhotoObject &&
+          !compact &&
           item.kind === "chat_media" &&
           transcript &&
           transcript !== item.body && (
