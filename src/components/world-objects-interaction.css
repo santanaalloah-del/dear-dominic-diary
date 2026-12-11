@@ -457,3 +457,36 @@
     transition: none;
   }
 }
+
+/* Letters: keep the envelope flap petite so the paper stays the focus. */
+.letters-screen.letters-live .letters-empty-envelope {
+  width: min(210px, 76vw);
+  height: 126px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  transform: rotate(-.5deg);
+}
+.letters-screen.letters-live .letters-empty-envelope .letters-envelope-flap {
+  top: -48px;
+  width: 132px;
+  height: 132px;
+  background: color-mix(in srgb, var(--dd-sorbet, #f2d9d8) 24%, var(--dd-material-paper, #fbf4e8));
+}
+.letters-screen.letters-live .letters-empty-envelope .letters-envelope-mark {
+  width: 36px;
+  height: 36px;
+  bottom: 13px;
+}
+.letters-screen.letters-live .letters-saved-item {
+  overflow: hidden;
+  border-radius: 17px;
+}
+.letters-screen.letters-live .letter-envelope-visual {
+  border-radius: 13px;
+}
+.letters-screen.letters-live .letter-open-content {
+  border-radius: 16px;
+}
+.letters-screen.letters-live .letters-write-button {
+  border-radius: 999px;
+}
