@@ -215,7 +215,7 @@ function createOpportunityTime(
 }
 
 /*
- * Schedule one required proactive opportunity per Brazil calendar day.
+ * One required proactive opportunity per Brazil calendar day.
  * Brain2 must create a new message, fictional life event, and private diary page.
  */
 function chooseOpportunityCount(_seed: string) {
