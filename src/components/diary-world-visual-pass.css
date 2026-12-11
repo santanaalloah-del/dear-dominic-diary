@@ -1196,3 +1196,122 @@
   .world-experience-screen .world-place-thumb { width: 60px !important; height: 60px !important; min-width: 60px !important; flex-basis: 60px !important; }
   .keepsake-index-card { grid-template-columns: 82px minmax(0, 1fr) !important; }
 }
+
+
+/* Final fit refinements: keep every viewport within the phone frame. */
+.gallery-pinch-viewport {
+  height: 100% !important;
+  max-height: min(68dvh, 680px) !important;
+  min-height: 0 !important;
+}
+.gallery-pinch-viewport img {
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+}
+.gallery-lightbox-frame {
+  overflow: hidden !important;
+}
+.gallery-lightbox-frame > .gallery-pinch-viewport {
+  min-height: 0 !important;
+  align-self: stretch !important;
+}
+
+/* Memories: a connected scrapbook timeline, not a stack of identical tiles. */
+.connected-memory-timeline {
+  position: relative !important;
+  display: grid !important;
+  gap: 18px !important;
+  padding: 4px 14px 26px 22px !important;
+}
+.connected-memory-timeline::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 4px !important;
+  bottom: 28px !important;
+  left: 13px !important;
+  width: 2px !important;
+  background: linear-gradient(180deg, #b77a78, #d9bca7 76%, transparent) !important;
+}
+.connected-memory-month { position: relative !important; display: grid !important; gap: 10px !important; }
+.connected-memory-month > header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 0 0 2px !important;
+}
+.connected-memory-month > header > span {
+  width: 9px !important;
+  height: 9px !important;
+  border: 2px solid #f7eadc !important;
+  border-radius: 50% !important;
+  background: #8d4854 !important;
+  box-shadow: 0 0 0 1px #b9857d !important;
+}
+.connected-memory-month > header > strong {
+  color: #75434b !important;
+  font: 21px/1 var(--font-display) !important;
+}
+.connected-memory-node {
+  position: relative !important;
+  display: grid !important;
+  gap: 7px !important;
+  width: min(100%, 330px) !important;
+  margin-left: 7px !important;
+  padding: 13px !important;
+  border: 1px solid rgba(112, 73, 62, .16) !important;
+  border-radius: 4px 15px 6px 15px !important;
+  background: linear-gradient(145deg, #fffaf1, #f0e1d3) !important;
+  box-shadow: 0 8px 18px rgba(73, 44, 40, .08) !important;
+  color: #62434a !important;
+  text-align: left !important;
+}
+.connected-memory-node.memory-node-right { margin-left: auto !important; margin-right: 0 !important; transform: rotate(.35deg) !important; }
+.connected-memory-node.memory-node-important { border-color: rgba(143, 72, 84, .3) !important; background: linear-gradient(145deg, #fff8ee, #ead2c8) !important; }
+.connected-memory-node time { color: #98616a !important; font: 8px var(--font-body) !important; letter-spacing: .12em !important; text-transform: uppercase !important; }
+.connected-memory-node > strong { color: #633b45 !important; font: 23px/1.04 var(--font-display) !important; font-weight: 500 !important; }
+.connected-memory-node p { margin: 0 !important; color: #795c58 !important; font: 12px/1.45 var(--font-body) !important; }
+.connected-memory-previews { display: flex !important; align-items: center !important; gap: 7px !important; flex-wrap: wrap !important; }
+.connected-memory-previews img {
+  width: 58px !important;
+  height: 68px !important;
+  object-fit: cover !important;
+  border: 4px solid #fffaf1 !important;
+  box-shadow: 0 3px 8px rgba(55, 34, 31, .13) !important;
+}
+.connected-memory-previews span {
+  padding: 6px 9px !important;
+  border: 1px solid rgba(112, 73, 62, .12) !important;
+  border-radius: 999px !important;
+  background: rgba(255,255,255,.48) !important;
+  color: #80545a !important;
+  font: 9px var(--font-body) !important;
+}
+.connected-memory-node > small { color: #987875 !important; font: 8px var(--font-body) !important; }
+
+/* A single quiet visual language for diary pages, dates, calendar and wardrobe. */
+.diary-page-sheet,
+.diary-page-card,
+.date-card,
+.date-invitation-card,
+.wardrobe-item-card,
+.connected-calendar-day {
+  border-color: rgba(112, 73, 62, .15) !important;
+  border-radius: 15px !important;
+  background: linear-gradient(145deg, #fffaf2, #f0e2d5) !important;
+  box-shadow: 0 7px 18px rgba(73, 44, 40, .06) !important;
+}
+.connected-calendar-grid > button {
+  border-radius: 11px !important;
+  background: rgba(255, 250, 242, .86) !important;
+}
+.connected-calendar-grid > button.selected {
+  background: #713747 !important;
+  color: #fff7eb !important;
+}
+.connected-calendar-day > header strong { color: #6f3e48 !important; }
+@media (max-width: 380px) {
+  .connected-memory-node { width: 100% !important; margin-left: 0 !important; }
+  .connected-memory-node.memory-node-right { margin-left: 0 !important; }
+}
