@@ -1204,6 +1204,8 @@ Reality and privacy rules:
                 max_total_results: 3,
               },
             }],
+            max_tool_calls: 1,
+            include: ["web_search_call.action.sources"],
             reasoning: {
               effort: "medium",
             },
@@ -1254,20 +1256,25 @@ Reality and privacy rules:
       return typeof legacyContent === "string" ? legacyContent.trim() : "";
     };
     const responseOutput = Array.isArray(openRouterData?.output) ? openRouterData.output : [];
-    const responseCitations: { title: string; url: string }[] = responseOutput
-      .filter((item: any) => item?.type === "message")
-      .flatMap((item: any) => Array.isArray(item.content) ? item.content : [])
-      .flatMap((part: any) => Array.isArray(part.annotations) ? part.annotations : [])
-      .filter((annotation: any) =>
-        annotation?.type === "url_citation" &&
-        typeof annotation.url === "string" &&
-        /^https?:\/\//i.test(annotation.url)
+    const responseCitationCandidates = responseOutput.flatMap((item: any) => {
+      const messageAnnotations = item?.type === "message" && Array.isArray(item.content)
+        ? item.content.flatMap((part: any) => Array.isArray(part.annotations) ? part.annotations : [])
+        : [];
+      const searchSources = item?.type === "web_search_call" && Array.isArray(item.action?.sources)
+        ? item.action.sources
+        : [];
+      return [...messageAnnotations, ...searchSources];
+    });
+    const responseCitations: { title: string; url: string }[] = responseCitationCandidates
+      .filter((source: any) =>
+        typeof source?.url === "string" &&
+        /^https?:\/\//i.test(source.url)
       )
-      .map((annotation: any) => ({
-        title: typeof annotation.title === "string" && annotation.title.trim()
-          ? annotation.title.trim().replace(/[\[\]]/g, "")
-          : annotation.url,
-        url: annotation.url,
+      .map((source: any) => ({
+        title: typeof source.title === "string" && source.title.trim()
+          ? source.title.trim().replace(/[\[\]]/g, "")
+          : source.url,
+        url: source.url,
       }))
       .filter((citation: { title: string; url: string }, index: number, all: { title: string; url: string }[]) =>
         all.findIndex((item) => item.url === citation.url) === index
