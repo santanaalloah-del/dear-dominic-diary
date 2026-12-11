@@ -660,7 +660,7 @@ function ScreenIntro({
 function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const { preferredName, signOut } = usePrivateDiario();
   const entries: { name: string; note: string; target: Screen; icon: ReactNode; kind: string }[] = [
-    { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart />, kind: "note" },
+    { name: "Moments", note: "a little scrapbook of real moments", target: "memories", icon: <Heart />, kind: "note" },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon />, kind: "photo" },
     { name: "Music", note: "songs, playlists & the soundtrack of us", target: "music", icon: <Music2 />, kind: "music" },
     { name: "Photo references", note: "identity, poses & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
