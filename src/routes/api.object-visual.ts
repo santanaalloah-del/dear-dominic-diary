@@ -115,6 +115,7 @@ export const Route = createFileRoute("/api/object-visual")({
         const kind = body.item.kind?.trim().toLowerCase() || "object";
         const description = body.item.description?.trim() || "";
         const placeName = body.item.placeName?.trim() || "";
+        const section = body.item.section?.trim() || "";
 
         const isPlaceScene = kind === "place_scene";
         const prompt = isPlaceScene
