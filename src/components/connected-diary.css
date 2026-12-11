@@ -1572,3 +1572,152 @@
   place-items: center;
   color: color-mix(in oklab, var(--wine) 55%, var(--muted-foreground));
 }
+
+
+/* MOMENTS — a soft scrapbook rather than a plain records list. */
+.connected-screen-intro {
+  margin-bottom: 18px;
+}
+.connected-screen-intro h1 {
+  color: var(--wine);
+  font: 34px/1 var(--font-display);
+  font-weight: 500;
+  letter-spacing: -.025em;
+}
+.connected-screen-intro p {
+  max-width: 310px;
+  color: var(--muted-foreground);
+  font: 11px/1.6 var(--font-body);
+}
+.connected-memory-toolbar {
+  align-items: center;
+  gap: 9px;
+  margin: 12px 0 18px;
+}
+.connected-memory-toolbar > div {
+  display: flex;
+  min-width: 0;
+  gap: 4px;
+  padding: 5px;
+  overflow-x: auto;
+  border: 1px solid color-mix(in oklab, var(--wine) 13%, var(--border));
+  border-radius: 19px;
+  background: color-mix(in oklab, var(--cream) 88%, var(--blush));
+  scrollbar-width: none;
+}
+.connected-memory-toolbar > div::-webkit-scrollbar {
+  display: none;
+}
+.connected-memory-toolbar > div button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font: 10px var(--font-body);
+}
+.connected-memory-toolbar > div button.active {
+  border-color: color-mix(in oklab, var(--wine) 14%, var(--border));
+  background: var(--paper);
+  color: var(--wine);
+  box-shadow: 0 3px 10px color-mix(in oklab, var(--wine) 8%, transparent);
+}
+.connected-new-memory,
+.connected-add-objects {
+  border: 1px solid color-mix(in oklab, var(--wine) 20%, var(--border));
+  background: color-mix(in oklab, var(--blush) 24%, var(--paper));
+  color: var(--wine);
+}
+.connected-memory-create {
+  padding: 16px;
+  border: 1px solid color-mix(in oklab, var(--wine) 15%, var(--border));
+  border-radius: 22px;
+  background: linear-gradient(145deg, var(--paper), color-mix(in oklab, var(--blush) 18%, var(--paper)));
+  box-shadow: 0 10px 24px color-mix(in oklab, var(--wine) 6%, transparent);
+}
+.connected-memory-timeline {
+  gap: 16px;
+}
+.connected-memory-month > header strong {
+  color: var(--wine);
+  font: 18px var(--font-display);
+  font-weight: 500;
+}
+.connected-memory-node {
+  padding: 16px;
+  border: 1px solid color-mix(in oklab, var(--wine) 14%, var(--border));
+  border-radius: 20px;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--paper) 96%, white), color-mix(in oklab, var(--cream) 55%, var(--paper)));
+  box-shadow: 0 9px 20px color-mix(in oklab, var(--wine) 6%, transparent), inset 0 1px 0 white;
+}
+.connected-memory-node > strong {
+  color: var(--foreground);
+  font: 20px/1.12 var(--font-display);
+  font-weight: 500;
+}
+.connected-memory-node > p {
+  color: var(--muted-foreground);
+  font: 10px/1.55 var(--font-body);
+}
+.connected-memory-previews img {
+  width: 58px;
+  height: 58px;
+  border: 2px solid var(--paper);
+  border-radius: 13px;
+  object-fit: cover;
+  box-shadow: 0 4px 10px color-mix(in oklab, var(--wine) 10%, transparent);
+}
+.connected-real-moments {
+  padding: 15px;
+  border: 1px solid color-mix(in oklab, var(--wine) 12%, var(--border));
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--cream) 44%, var(--paper));
+}
+.connected-real-moments > header strong {
+  color: var(--wine);
+  font: 21px var(--font-display);
+  font-weight: 500;
+}
+.connected-moments-empty {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  padding: 25px 20px;
+  border: 1px solid color-mix(in oklab, var(--wine) 15%, var(--border));
+  border-radius: 25px;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in oklab, var(--blush) 32%, transparent), transparent 60%),
+    linear-gradient(145deg, color-mix(in oklab, var(--paper) 96%, white), color-mix(in oklab, var(--cream) 80%, var(--blush)));
+  text-align: center;
+  box-shadow: 0 12px 28px color-mix(in oklab, var(--wine) 7%, transparent);
+}
+.connected-empty-art {
+  width: 138px;
+  height: 102px;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+  background: color-mix(in oklab, var(--blush) 20%, var(--paper));
+}
+.connected-empty-art svg {
+  width: 132px;
+  height: 98px;
+}
+.connected-moments-empty > small {
+  color: var(--muted-foreground);
+  font: 8px var(--font-body);
+  letter-spacing: .14em;
+}
+.connected-moments-empty > strong {
+  color: var(--wine);
+  font: 25px/1.05 var(--font-display);
+  font-weight: 500;
+}
+.connected-moments-empty > p {
+  max-width: 290px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font: 10px/1.6 var(--font-body);
+}
