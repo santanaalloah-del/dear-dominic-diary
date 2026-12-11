@@ -120,9 +120,9 @@ export function ConnectedMemoriesScreen() {
         setConnectionMap(map);
       })
       .catch((nextError) => {
-        console.error("Could not open connected Memories:", nextError);
+        console.error("Could not open Moments:", nextError);
         if (active) {
-          setError("Memories could not be opened right now.");
+          setError("Moments could not be opened right now.");
         }
       })
       .finally(() => {
