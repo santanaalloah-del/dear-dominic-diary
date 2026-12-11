@@ -1,23 +1,24 @@
-import { ArrowUpRight, BookOpen, CalendarDays, Compass, Music2, Sparkles } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Compass, MoonStar, Music2, Sparkles, Sunrise } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
-import livingRoomPhoto from "@/assets/living-room.jpeg";
 import { usePrivateDiario } from "@/components/private-diario";
+import { CozyApartmentIllustration } from "@/components/cozy-apartment-illustration";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getSongs } from "@/lib/diario-world";
+import { getDates, getLocalDateKey, getSongs, getTimelineItems } from "@/lib/diario-world";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
 import "./home-world-photography.css";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat" | "timeline";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
+  const [dayParts, setDayParts] = useState({ morning: 0, night: 0 });
   const light = time.homeLight;
 
   useEffect(() => {
@@ -46,6 +47,31 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       });
     return () => { active = false; };
   }, [session.user.id]);
+  useEffect(() => {
+    let active = true;
+    getTimelineItems(session.user.id)
+      .then((items) => {
+        if (!active) return;
+        const today = getLocalDateKey();
+        const todaysItems = items.filter((item) => {
+          const value = item.event_at ?? item.planned_for ?? item.created_at;
+          if (!value) return false;
+          const date = new Date(value);
+          return !Number.isNaN(date.getTime()) && getLocalDateKey(date) === today;
+        });
+        const hourOf = (item: DiarioItem) => {
+          const value = item.event_at ?? item.planned_for ?? item.created_at;
+          return value ? new Date(value).getHours() : 12;
+        };
+        setDayParts({
+          morning: todaysItems.filter((item) => hourOf(item) >= 5 && hourOf(item) < 18).length,
+          night: todaysItems.filter((item) => hourOf(item) >= 18 || hourOf(item) < 5).length,
+        });
+      })
+      .catch((error) => console.warn("Home day rhythm could not be loaded:", error));
+    return () => { active = false; };
+  }, [session.user.id]);
+
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": String(light.naturalLight * 100) + "%",
@@ -65,14 +91,9 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       </header>
 
       <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
-        <img className="home-apartment-photo" src={livingRoomPhoto} alt="The cozy illustrated living room in our apartment" />
-        <div className="home-scene-sky" />
-        <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
+        <CozyApartmentIllustration className="home-apartment-photo" />
         <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
         <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
-        <div className="home-scene-shelf" aria-hidden="true"><i /><i /><i /></div>
-        <div className="home-scene-sofa" aria-hidden="true"><span /><i /></div>
-        <div className="home-scene-lamp" aria-hidden="true"><i /><span /></div>
         <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p></div>
 
       </div>
@@ -91,6 +112,25 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
             <ArrowUpRight size={15} />
           </button>
 
+        </div>
+      </section>
+
+      <section className="home-day-rhythm" aria-label="Morning and night moments">
+        <div className="home-section-heading">
+          <div><span className="type-overline">THE DAY AT HOME</span><h2>Morning & night</h2></div>
+          <Sparkles size={17} />
+        </div>
+        <div className="home-day-rhythm-grid">
+          <button type="button" className="home-daypart-card morning" onClick={() => onOpen("timeline")}>
+            <span className="home-daypart-art"><Sunrise size={24} /></span>
+            <span className="home-daypart-copy"><small>THE DAY BEGINS</small><strong>Morning</strong><em>{dayParts.morning ? `${dayParts.morning} little moments` : "A gentle start"}</em></span>
+            <ArrowUpRight size={16} />
+          </button>
+          <button type="button" className="home-daypart-card night" onClick={() => onOpen("timeline")}>
+            <span className="home-daypart-art"><MoonStar size={23} /></span>
+            <span className="home-daypart-copy"><small>WHEN THE LIGHT SOFTENS</small><strong>Night</strong><em>{dayParts.night ? `${dayParts.night} little moments` : "A quiet ending"}</em></span>
+            <ArrowUpRight size={16} />
+          </button>
         </div>
       </section>
 
