@@ -13,6 +13,15 @@ const SPOTIFY_VERIFIER_KEY =
 const SPOTIFY_STATE_KEY =
   "diario_spotify_state";
 
+const SPOTIFY_CREATED_AT_KEY =
+  "diario_spotify_created_at";
+
+function clearSpotifyAuthAttempt() {
+  localStorage.removeItem(SPOTIFY_VERIFIER_KEY);
+  localStorage.removeItem(SPOTIFY_STATE_KEY);
+  localStorage.removeItem(SPOTIFY_CREATED_AT_KEY);
+}
+
 const SPOTIFY_SCOPES = [
   "streaming",
   "user-read-private",
@@ -174,14 +183,19 @@ export async function connectSpotify() {
   const state =
     randomString(32);
 
-  sessionStorage.setItem(
+  localStorage.setItem(
     SPOTIFY_VERIFIER_KEY,
     verifier
   );
 
-  sessionStorage.setItem(
+  localStorage.setItem(
     SPOTIFY_STATE_KEY,
     state
+  );
+
+  localStorage.setItem(
+    SPOTIFY_CREATED_AT_KEY,
+    String(Date.now())
   );
 
   const authUrl =
@@ -245,8 +259,7 @@ async function finishSpotifyConnectionOnce() {
     );
 
   if (spotifyError) {
-    sessionStorage.removeItem(SPOTIFY_VERIFIER_KEY);
-    sessionStorage.removeItem(SPOTIFY_STATE_KEY);
+    clearSpotifyAuthAttempt();
     url.searchParams.delete("error");
     url.searchParams.delete("state");
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
@@ -268,29 +281,32 @@ async function finishSpotifyConnectionOnce() {
     );
 
   const expectedState =
-    sessionStorage.getItem(
+    localStorage.getItem(
       SPOTIFY_STATE_KEY
     );
+
+  const verifier =
+    localStorage.getItem(
+      SPOTIFY_VERIFIER_KEY
+    );
+
+  const createdAt = Number(
+    localStorage.getItem(
+      SPOTIFY_CREATED_AT_KEY
+    )
+  );
 
   if (
     !returnedState ||
     !expectedState ||
-    returnedState !==
-      expectedState
+    !verifier ||
+    !createdAt ||
+    Date.now() - createdAt > 15 * 60 * 1000 ||
+    returnedState !== expectedState
   ) {
+    clearSpotifyAuthAttempt();
     throw new Error(
-      "Spotify authorization state did not match."
-    );
-  }
-
-  const verifier =
-    sessionStorage.getItem(
-      SPOTIFY_VERIFIER_KEY
-    );
-
-  if (!verifier) {
-    throw new Error(
-      "Spotify authorization verifier was lost."
+      "Spotify sign-in expired or could not be verified. Please tap Connect Spotify and try again."
     );
   }
 
@@ -339,13 +355,7 @@ async function finishSpotifyConnectionOnce() {
 
   saveSpotifyToken(token);
 
-  sessionStorage.removeItem(
-    SPOTIFY_VERIFIER_KEY
-  );
-
-  sessionStorage.removeItem(
-    SPOTIFY_STATE_KEY
-  );
+  clearSpotifyAuthAttempt();
 
   url.searchParams.delete(
     "code"
