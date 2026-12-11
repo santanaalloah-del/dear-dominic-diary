@@ -1,22 +1,23 @@
-import { ArrowUpRight, BookOpen, CalendarDays, Compass, MoonStar, Music2, Sparkles, Sunrise } from "lucide-react";
+import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIcon, Mail, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { usePrivateDiario } from "@/components/private-diario";
-import { CozyApartmentIllustration } from "@/components/cozy-apartment-illustration";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLocalDateKey, getPlaces, getSongs, getTimelineItems, type DiarioItem } from "@/lib/diario-world";
+import { getDates, getLocalDateKey, getPlaces, getSongs, type DiarioItem } from "@/lib/diario-world";
+import { getRecentRealMoments, type ConnectedDiaryView } from "@/lib/connected-diary";
+import { HOME_SCENE_ASSETS } from "@/lib/home-scene-assets";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
 import "./home-world-photography.css";
 
-type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat" | "timeline" | "morning" | "night";
+type Destination = "world" | "dates" | "diary" | "letters" | "gallery" | "more" | "music" | "chat" | "timeline" | "memories" | "calendar";
 type Props = { time: TimeMoodState; onOpen: (screen: Destination) => void };
 
 export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
-  const [dayParts, setDayParts] = useState({ morning: 0, night: 0 });
+  const [recentMoments, setRecentMoments] = useState<ConnectedDiaryView[]>([]);
   const light = time.homeLight;
 
   useEffect(() => {
@@ -47,29 +48,34 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   }, [session.user.id]);
   useEffect(() => {
     let active = true;
-    getTimelineItems(session.user.id)
-      .then((items) => {
-        if (!active) return;
-        const today = getLocalDateKey();
-        const todaysItems = items.filter((item) => {
-          const value = item.event_at ?? item.planned_for;
-          if (!value) return false;
-          const date = new Date(value);
-          return !Number.isNaN(date.getTime()) && getLocalDateKey(date) === today;
-        });
-        const hourOf = (item: DiarioItem) => {
-          const value = item.event_at ?? item.planned_for;
-          return value ? new Date(value).getHours() : 12;
-        };
-        setDayParts({
-          morning: todaysItems.filter((item) => hourOf(item) >= 5 && hourOf(item) < 18).length,
-          night: todaysItems.filter((item) => hourOf(item) >= 18 || hourOf(item) < 5).length,
-        });
-      })
-      .catch((error) => console.warn("Home day rhythm could not be loaded:", error));
+    getRecentRealMoments(session.user.id)
+      .then((items) => { if (active) setRecentMoments(items.slice(0, 3)); })
+      .catch((error) => console.warn("Home moments could not be loaded:", error));
     return () => { active = false; };
   }, [session.user.id]);
 
+  const isNight = time.hour >= 18 || time.hour < 5;
+  const todayKey = getLocalDateKey();
+  const noteIndex = Array.from(todayKey).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 7;
+  const morningNotes = [
+    "I hope the day is kind to you. Take your time getting into it. I am already cheering for you.",
+    "Before everything gets busy, remember there is someone who feels lucky to share ordinary days with you.",
+    "I wish I could bring you coffee and steal a sleepy little smile. Until then, this note will have to do.",
+    "There is no rush to become anything today. Just be you. That is my favourite part.",
+    "I hope you find one small beautiful thing today, and remember to tell me about it later.",
+    "If the morning feels heavy, let it be slow. We have nowhere more important to be than here.",
+    "A little reminder from me: you are loved on the busy days, the quiet days, and all the in-between ones."
+  ];
+  const nightNotes = [
+    "You made it through another day. I hope you let yourself rest now. I am proud of you.",
+    "If I were there, I would pull the blanket up around you and ask for one last kiss. Sleep softly, love.",
+    "Leave the unfinished things for tomorrow. Tonight, you deserve a quiet mind and a warm bed.",
+    "I hope the last thing you feel today is how deeply you are cared for. Good night, sweetheart.",
+    "The world can wait until morning. Stay a little longer in this peaceful moment with me.",
+    "I am keeping the sweetest thought of you for tonight. Close your eyes; we will begin again tomorrow.",
+    "Rest your shoulders, unclench your jaw, and let the day go. I wish you the gentlest sleep."
+  ];
+  const dailyNote = isNight ? nightNotes[noteIndex] : morningNotes[noteIndex];
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": String(light.naturalLight * 100) + "%",
@@ -79,22 +85,35 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
   return (
     <section className="home-experience-screen visual-polished">
-      <header className="home-experience-heading">
+      <header className="home-experience-heading home-experience-heading-quiet">
         <p className="type-overline">OUR APARTMENT · {time.dateLabel}</p>
         <div className="home-heading-row">
-          <div><p className="home-greeting type-handwritten">{time.greeting}</p><h1>A place to come back to.</h1></div>
+          <p className="home-greeting type-handwritten">{time.greeting}</p>
           <span className="home-time-stamp">{time.timeLabel}</span>
         </div>
-        <p className="home-intro-copy">{time.homeLine}</p>
       </header>
 
-      <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
-        <CozyApartmentIllustration className="home-apartment-photo" />
+      <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle} aria-label="Our apartment living room">
+        <div className="home-apartment-photo-stack" aria-hidden="true">
+          <img src={HOME_SCENE_ASSETS.living[time.homeScene.from]} alt="" style={{ opacity: 1 - time.homeScene.amount }} />
+          <img src={HOME_SCENE_ASSETS.living[time.homeScene.to]} alt="" style={{ opacity: time.homeScene.amount }} />
+        </div>
         <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
         <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
-        <div className="home-scene-caption"><span className="type-overline">A QUIET MOMENT · {time.timeLabel}</span><p>The light changes. This place stays ours.</p></div>
-
       </div>
+
+      <section className="home-dominic-daily-note" aria-label={isNight ? "Good night note from Dominic" : "Good morning note from Dominic"}>
+        <div className="home-daily-note-topline">
+          <span className="type-overline">{isNight ? "A LITTLE GOOD NIGHT NOTE" : "A LITTLE GOOD MORNING NOTE"}</span>
+          <span>{time.dateLabel}</span>
+        </div>
+        <div className="home-daily-note-paper">
+          <p className="home-daily-note-greeting type-handwritten">{isNight ? "Good night, my love." : "Good morning, sweetheart."}</p>
+          <p className="home-daily-note-message type-handwritten">{dailyNote}</p>
+          <p className="home-daily-note-signature type-handwritten">Yours, Dominic <span aria-hidden="true">♡</span></p>
+        </div>
+        <button type="button" className="home-daily-note-reply" onClick={() => onOpen("chat")}>Write back to him <ArrowUpRight size={14} /></button>
+      </section>
 
       <section className="home-world-snapshot" aria-label="Our world right now">
         <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
@@ -113,23 +132,39 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </div>
       </section>
 
-      <section className="home-day-rhythm" aria-label="Morning and night moments">
+
+
+      <section className="home-moments-section" aria-label="Our recent moments">
         <div className="home-section-heading">
-          <div><span className="type-overline">THE DAY AT HOME</span><h2>Morning & night</h2></div>
-          <Sparkles size={17} />
+          <div><span className="type-overline">LITTLE PIECES OF US</span><h2>Moments</h2></div>
+          <button type="button" className="home-section-link" onClick={() => onOpen("memories")}>See all <ArrowUpRight size={14} /></button>
         </div>
-        <div className="home-day-rhythm-grid">
-          <button type="button" className="home-daypart-card morning" onClick={() => onOpen("morning")}>
-            <span className="home-daypart-art"><Sunrise size={24} /></span>
-            <span className="home-daypart-copy"><small>THE DAY BEGINS</small><strong>Morning</strong><em>{dayParts.morning ? `${dayParts.morning} little moments` : "A gentle start"}</em></span>
-            <ArrowUpRight size={16} />
+        {recentMoments.length > 0 ? (
+          <div className="home-moments-grid">
+            {recentMoments.map(({ item, mediaUrl }) => {
+              const momentDate = new Date(item.event_at ?? item.created_at);
+              const label = item.kind === "story_memory" ? "Memory" : item.kind === "photo" ? "Photo" : item.kind === "letter" ? "Letter" : item.kind === "date" ? "Date" : item.kind === "diary" ? "Diary" : item.kind === "song" ? "Song" : item.kind === "keepsake" ? "Keepsake" : "A moment";
+              return (
+                <button type="button" className="home-moment-card" key={item.id} onClick={() => onOpen("memories")}>
+                  <span className="home-moment-art">
+                    {mediaUrl ? <img src={mediaUrl} alt="" loading="lazy" /> : <Heart size={22} strokeWidth={1.4} />}
+                  </span>
+                  <span className="home-moment-copy">
+                    <small>{label}</small>
+                    <strong>{item.title || item.body?.slice(0, 54) || "A little piece of us"}</strong>
+                    <time>{Number.isNaN(momentDate.getTime()) ? "" : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(momentDate)}</time>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <button type="button" className="home-moments-empty" onClick={() => onOpen("memories")}>
+            <Heart size={19} strokeWidth={1.4} />
+            <span><strong>Our little scrapbook</strong><small>The moments you keep will find a home here.</small></span>
+            <ArrowUpRight size={15} />
           </button>
-          <button type="button" className="home-daypart-card night" onClick={() => onOpen("night")}>
-            <span className="home-daypart-art"><MoonStar size={23} /></span>
-            <span className="home-daypart-copy"><small>WHEN THE LIGHT SOFTENS</small><strong>Night</strong><em>{dayParts.night ? `${dayParts.night} little moments` : "A quiet ending"}</em></span>
-            <ArrowUpRight size={16} />
-          </button>
-        </div>
+        )}
       </section>
 
       {worldSnapshot.latestDominicSong && (
@@ -156,8 +191,11 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </button>
         <div className="home-quick-links">
           <button type="button" onClick={() => onOpen("dates")}><CalendarDays size={16} /> Dates</button>
+          <button type="button" onClick={() => onOpen("calendar")}><CalendarDays size={16} /> Calendar</button>
+          <button type="button" onClick={() => onOpen("memories")}><Heart size={16} /> Moments</button>
           <button type="button" onClick={() => onOpen("diary")}><BookOpen size={16} /> Diary</button>
-          <button type="button" onClick={() => onOpen("more")}><ArrowUpRight size={16} /> More of us</button>
+          <button type="button" onClick={() => onOpen("letters")}><Mail size={16} /> Letters</button>
+          <button type="button" onClick={() => onOpen("timeline")}><ImageIcon size={16} /> Timeline</button>
         </div>
       </section>
     </section>
