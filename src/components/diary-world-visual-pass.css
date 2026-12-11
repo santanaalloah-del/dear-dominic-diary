@@ -1768,3 +1768,34 @@
   .letters-screen .letter-photo-picker-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   .letters-screen .letter-open-content { margin-inline: 9px !important; padding-inline: 13px !important; }
 }
+
+
+/* Letter envelope refinement: keep the envelope compact and the flap subtle. */
+.letters-live .letter-envelope-button {
+  grid-template-columns: 68px minmax(0, 1fr) !important;
+  min-height: 94px;
+  gap: 10px !important;
+  padding: 11px 13px 11px 15px !important;
+}
+.letters-live .letter-envelope-visual {
+  width: 62px;
+  height: 52px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #f8eee3, #ead9c9);
+}
+.letters-live .letter-envelope-visual::after { inset: 5px; }
+.letters-live .letter-envelope-visual svg { width: 19px; height: 19px; }
+.letters-live .letter-envelope-flap {
+  top: -18px;
+  width: 40px;
+  height: 40px;
+  background: #f1e2d5;
+}
+.letters-live .letter-open-content {
+  margin: 0 12px 12px 82px;
+  padding: 12px 13px;
+}
+.letters-live .letter-open-content p {
+  font-size: 15px;
+  line-height: 1.55;
+}
