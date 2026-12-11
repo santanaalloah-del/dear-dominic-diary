@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { UIMessage } from "ai";
 import { ArrowDownIcon, DownloadIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;
@@ -19,6 +19,31 @@ export const Conversation = ({ className, ...props }: ConversationProps) => (
     {...props}
   />
 );
+
+
+
+/** Restore the newest messages after async history has mounted. The two
+ * animation frames let the scroll container measure its final content height
+ * before asking StickToBottom to move to the end. */
+export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => {
+  const { scrollToBottom } = useStickToBottomContext();
+
+  useEffect(() => {
+    if (!enabled) return;
+    let secondFrame = 0;
+    const firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        scrollToBottom();
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      if (secondFrame) window.cancelAnimationFrame(secondFrame);
+    };
+  }, [enabled, scrollToBottom]);
+
+  return null;
+};
 
 export type ConversationContentProps = ComponentProps<typeof StickToBottom.Content>;
 
