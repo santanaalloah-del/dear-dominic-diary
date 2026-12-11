@@ -21,12 +21,15 @@ describe("Dominic fictional life persistence", () => {
   test("the diary source is a newly generated Dominic event, never chat messages", () => {
     expect(brain).toContain('String(item.domain) !== "chat"');
     expect(brain).toContain('["dominic_fictional_life", "character_action"].includes(String(item.source_type))');
-    expect(brain).toContain("Conversation history is allowed only for voice and relationship continuity; it is NOT source material for the event or diary.");
+    expect(brain).toContain("The event itself must come from Dominic's independent fictional world, not from a chat exchange.");
+    expect(brain).toContain("The page may reflect his affection, longing, worries, hopes, emotional reactions, shared history");
+    expect(brain).toContain("It must NOT quote, copy, paraphrase, summarize, or retell any chat message or conversation.");
   });
 
   test("the stored prompt contract requires original letters and independent diary writing", () => {
     expect(migration).toContain("A letter must not reuse the current message, recent chat, or diary wording.");
-    expect(migration).toContain("The diary is Dominic's own life, not a transcript of his relationship chat.");
+    expect(migration).toContain("The diary is Dominic's own life, including his relationship, never a transcript of their chat.");
+    expect(migration).toContain("genuine emotional reflections");
     expect(migration).toContain("There is no model decision to stay quiet, skip, or defer.");
   });
 });
