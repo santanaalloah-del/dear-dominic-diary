@@ -2694,8 +2694,8 @@ const [selectedPhotoId, setSelectedPhotoId] =
                         aria-label={
                           photo.item.data
                             ?.favorite === true
-                            ? "Remove from favorites"
-                            : "Add to favorites"
+                            ? "Remove from Moments"
+                            : "Keep in Moments"
                         }
                         aria-pressed={
                           photo.item.data
