@@ -5,6 +5,7 @@ const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.
 const migration = readFileSync(new URL("../supabase/migrations/20261211230000_dominic_fictional_life_autonomy.sql", import.meta.url), "utf8");
 const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
+const chatBrain = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
 
 describe("Dominic fictional life persistence", () => {
   test("a proactive event has one canonical fictional life-event record", () => {
@@ -41,6 +42,8 @@ describe("Dominic fictional life persistence", () => {
     expect(chat).toContain("document.visibilityState === \"visible\"");
     expect(chat).toContain("chatActive:");
     expect(chat).not.toContain("setDominicChatInteraction(session.user.id, true, true)");
+    expect(chatBrain).toContain("chatActive means Alloah currently has the Chat open");
+    expect(chatBrain).toContain("Never infer that you arrived, teleported home, or are in the same room merely because chatActive is true.");
   });
 
   test("the stored prompt contract requires original letters and independent diary writing", () => {
