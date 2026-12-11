@@ -58,6 +58,7 @@ import {
   getCurrentDominicState,
   loadDominicState,
   resolveDominicPresence,
+  setDominicChatInteraction,
   type DominicPresence,
   type DominicState,
 } from "@/lib/dominic-state";
@@ -1306,6 +1307,13 @@ const activeListeningLabel =
 useEffect(() => {
   let cancelled = false;
 
+  void setDominicChatInteraction(session.user.id, true)
+    .catch((error) => console.error("Could not record active Dominic chat:", error));
+  const chatHeartbeat = window.setInterval(() => {
+    void setDominicChatInteraction(session.user.id, true)
+      .catch((error) => console.error("Could not refresh active Dominic chat:", error));
+  }, 2 * 60_000);
+
   const refreshDominicState =
     async () => {
       try {
@@ -1457,6 +1465,9 @@ useEffect(() => {
   return () => {
     cancelled = true;
     window.clearInterval(timer);
+    window.clearInterval(chatHeartbeat);
+    void setDominicChatInteraction(session.user.id, false)
+      .catch((error) => console.error("Could not close Dominic chat presence:", error));
     document.removeEventListener("visibilitychange", refreshOnVisible);
     window.removeEventListener("focus", refreshOnFocus);
   };
@@ -3945,6 +3956,9 @@ const liveDateContext =
                     dominicPresence?.togetherNow ??
                     false,
 
+                  chatActive:
+                    dominicPresence?.chatActive ?? false,
+
                   presenceReason:
                     dominicPresence?.reason ??
                     "separate",
@@ -4395,6 +4409,10 @@ async function sendMessage(
   if (!clean) {
     return;
   }
+
+  // Interaction state is separate from physical location and uses no AI call.
+  void setDominicChatInteraction(session.user.id, true)
+    .catch((error) => console.error("Could not refresh Dominic chat interaction:", error));
 
   // If the user pastes the SAME failed message instead of tapping Retry,
   // preserve its logical send ID. The server can then replay a confirmed
@@ -5347,6 +5365,9 @@ const inviteToListenTogether = () => {
             <div className="messenger-presence-meta">
               {dominicState?.mood && (
                 <span>{dominicState.mood}</span>
+              )}
+              {dominicPresence?.chatActive && (
+                <span className="messenger-chatting-status">talking with you</span>
               )}
               {dominicWearingLabel && (
                 <span
