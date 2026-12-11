@@ -1,85 +1,91 @@
 # Dear Dominic Diary — Implementation Phase Tracker
 
-This is the single source of truth for the ten project phases. Work in order. Close and validate one phase before advancing. Never repeat completed work or silently move scope between phases.
+This is the single source of truth for the ten project phases. Keep code, live deployment, backend state and device-level verification separate. Never mark a task complete just because it was discussed or written.
 
 ## Product rules
 
 - The app is a cozy shared relationship world, not a dashboard.
-- Dominic's autonomy means meaningful affectionate initiatives that reach Alloah: a personal message, song, memory, discovery, place, photo, note, letter, gift or diary entry.
-- Autonomy does **not** mean continuous mundane routine simulation, artificial moods/statuses, invented locations or filler history. Silence is valid when there is no meaningful reason to initiate.
-- No periodic model calls, simulated life activity or AI-credit usage while the app is closed. Background work may deliver messages already drafted during an active Chat completion; it must never invoke the opportunity scheduler or Brain2's paid authoring path.
-- Spontaneous messages are authored during an active user interaction or an explicitly foregrounded event, then persisted for deterministic delivery.
-- Do not reactivate the retired Life Loop or Photo Engine workers. Photo creation follows the current manual ChatGPT handoff and explicit Gallery approval flow.
+- Dominic's autonomy means meaningful, affectionate initiatives that reach Alloah: a personal message, song, memory, discovery, place, note, letter, gift or diary entry.
+- Autonomy does not mean continuous mundane routine simulation, artificial moods/statuses, invented locations or filler history.
+- No periodic model calls, simulated life activity or AI-credit usage while the app is closed. Background work may deliver only messages already drafted during an active Chat completion; it must never invoke the opportunity scheduler or Brain2's paid authoring path.
+- Spontaneous messages and persistent world actions are authored during an active user interaction or an explicitly foregrounded event, then persisted for deterministic delivery.
+- Do not reactivate the retired Life Loop or Photo Engine workers. Photo creation follows the manual ChatGPT handoff and explicit Gallery approval flow.
+- City/venue illustrations are a separate object-visual feature. The built-in hand-drawn scene is free and immediate; a richer image is generated only after an explicit user tap, stored in Supabase Storage and reused on future visits. Opening the city must never trigger image generation.
 - Real photos, memories and keepsakes retain provenance. Removing a Gallery item must not silently delete the original Storage object or related memories.
+
+## Live audit snapshot — 11 December 2026
+
+### Frontend production and integration branch
+
+- Current production deployment: `dpl_7gyS6BDXUL4CjT4Kp8QwJntu59aE`, READY, with the `dear-dominic-diary.vercel.app` alias.
+- Production frontend commit: `0eb3be8decc750219f629a109099285ce07a067f`, from `feat/full-app-cozy-visual-overhaul-20261211`.
+- Integration base branch: `feat/diario-cozy-chat-autonomy-20261211`, head `701658bf60f54bdc3cc9e750e024a4e504802202`. It is 91 commits ahead of production, 0 behind, with 33 changed files.
+- Prepared candidate branch: `feat/diario-final-integration-20261211`, one coordinated commit on top of that integration base. It contains the Spotify build fix, on-demand city art, disabled-worker parity, migration reconciliation, RLS optimization and regression tests. No Preview has been created for this candidate.
+- PRs #33–#37 are closed. PRs #100 and #101 are ancestors of the current integration branch. PR #99 is divergent; do not merge it or any older PR individually.
+- The most recent failed Preview exposed a real compiler error: `src/routes/index.tsx` imports `SPOTIFY_REDIRECT_URI`, but `src/lib/spotify.ts` did not export it. The candidate now exports the canonical production URI while preserving the dynamic OAuth callback. This is a code fix, not a build-rate-limit diagnosis. The candidate still needs a successful build. The canonical production redirect is `https://dear-dominic-diary.vercel.app/`.
+- No GitHub Actions run is associated with the current integration-base head or prepared candidate. The repository workflow supports manual dispatch; the historical run 1064 (307 tests across 50 files) belongs to an earlier candidate and is not validation of either current commit.
+- No Vercel deployment, merge, Supabase mutation, cron change or test push was performed while preparing the candidate.
+
+### Supabase production parity
+
+- Live migration history contains 30 migrations. Every migration name in the current branch is present remotely, but three local filenames used older timestamps than the live versions:
+  - `phase2_brain2_relationship_canon`: live `20261208193935`; local old timestamp `20261208170000`.
+  - `notification_preferences_and_quiet_hours`: live `20261211104536`; local old timestamp `20261210193000`.
+  - `brain2_meaningful_autonomy_contract`: live `20261211104539`; local old timestamp `20261210194500`.
+- The three files have been renamed in the candidate to match the already-applied live versions without changing their SQL contents. Do not apply them again as new migrations.
+- The live `notification_preferences` table exists with its three per-user policies. The active Brain2 prompt modules include relationship v2, initiative v2 and the meaningful-autonomy contract v1.
+- Live Edge Function versions and source parity with the integration branch:
+  - `clever-service` v131 — exact source match.
+  - `memory` v32 — exact source match.
+  - `proactive-brain` v66 — exact source match.
+  - `proactive-scheduler` v46 — exact source match; disabled behavior.
+  - `push-dispatcher` v32 — exact source match.
+  - `spotify-auth`, `spotify-refresh`, `spotify-sync` v24 each — exact source match.
+  - `openrouter-usage` v5 — exact source match.
+  - `dominic-life-loop` v42 and `dominic-photo-autonomy` v15 — exact disabled source match.
+  - `photo-background-worker` v21 — candidate source now matches the deployed HTTP 410 contract; no worker deployment is required.
+- Active cron jobs are only `proactive-brain-runner` (every 15 minutes) and `push-dispatcher-runner` (every 10 minutes). The proactive daily scheduler, Life Loop, photo autonomy, date-ready check and old push check are inactive.
+- The `source=cron` path in `proactive-brain` selects only persisted `chat_followup` events and returns through the delivery-only handler before any model call. It does not author a new message or spend AI credits while the app is closed.
+- Notification audit: 1 active device, 1 push-enabled preference, 4 outbox rows marked sent, 9 cancelled, 0 unresolved. A provider-accepted row is not proof of OS-level receipt; no test push was sent.
+
+### Security and performance review
+
+- Supabase advisors report 14 RLS-enabled tables without policies. These are service-managed tables; do not add broad client policies to silence the linter.
+- 19 SECURITY DEFINER functions are callable by authenticated users. Review their per-user checks and intended grants; do not blanket-revoke them.
+- Leaked-password protection is disabled in Supabase Auth and needs a dashboard-level security decision.
+- Performance advisors report 53 unindexed foreign keys, 43 unused indexes and 3 auth-RLS initplan warnings on `notification_preferences`. Do not add or remove dozens of indexes blindly. A narrow follow-up migration is prepared to wrap `auth.uid()` in a scalar subquery for those three preference policies.
 
 ## Phase status
 
-| Phase | Status | Scope and completion gate |
+| Phase | Status | Current evidence and remaining gate |
 |---|---|---|
-| 1. Audit and stabilization | **Concluído e testado no candidato** | Candidate frontend/backend audit, auth, persistence, messaging, push, RLS, migrations and deployed functions. Latest full CI run 1061 passed: app build, lint, Edge Function type checks and 307 tests across 50 files, 0 failures. |
-| 2. Dominic Brain 2.0 | **Código concluído e validado; paridade de produção pendente** | GPT-6.2 Astra is the primary chat model through OpenRouter Responses API; bounded on-demand web search includes source links and is mandatory when Alloah explicitly asks to search. Gemini is isolated for memory extraction/summarization. Semantic recall uses the recent conversational thread; the prompt rejects accusations and forbids claiming a search that did not run. Hosted Edge Function parity and first live model response remain release gates. |
-| 3. Meaningful autonomy | **Concluído e testado no candidato; background-AI guard corrected** | Meaningful initiatives are authored during active Chat/foreground actions and use persisted world records. The push dispatcher delivers only prewritten follow-ups; it never invokes the scheduler or paid Brain2 authoring. Retired Life Loop and timer-driven generic opportunities remain dormant. |
-| 4. Photo creation and approval | **Concluído e testado por automação** | Current Look and Wardrobe references can be downloaded for manual ChatGPT attachment. Gallery has an explicit ChatGPT import path and records user-declared source/approval provenance. No retired photo worker or internal generator was reactivated. |
-| 5. Letters, notes and gifts | **Concluído e testado por automação** | One calm correspondence drawer; envelopes, napkin notes, hand-delivered/left-at-home notes; optional Gallery photo inserts; paper texture and opening motion. Existing varied gift flow remains pending until explicit “Guardar na minha caixinha”. |
-| 6. Dates | **Concluído e testado por automação** | Mutual invitations, Date Mode, live notes/scenes, persisted moments, post-Date memory, connected items, venue actions, purchase artwork and idempotent Keepsakes materialization. |
-| 7. Module integration | **Concluído e testado** | Shared connected-diary relationships across Chat, Home, City/Places, Diary, Memories, Gallery, Music, Dates, Keepsakes, Letters, Wardrobe and Calendar. Real links and source IDs prevent duplicate records. |
-| 8. Design, animation and Gallery | **Concluído e testado por automação** | Romantic-vintage visual system, responsive layouts, reduced-motion support, swipe viewer, pinch/drag zoom, multi-select, add to existing/new albums, safe confirmed removal and album deletion without deleting originals. |
-| 9. Notifications | **Código concluído e testado; produção pendente** | Per-user push opt-out, quiet hours, timezone-aware deferral, silent registration refresh, retry/dedupe and contextual push titles/data for letters, gifts, Date ideas and shared songs. Live OneSignal receipt and hosted function sync remain release gates. |
-| 10. Final QA and single release | **Em andamento — preflight** | Security/RLS, data integrity, performance/accessibility, free/cost limits, final full regression, migration/function parity, visual/device verification and one coordinated production release. No production release without explicit approval. |
+| 1. Audit and stabilization | **Auditoria de produção concluída; build da candidata pendente** | Production and backend were checked read-only. The Spotify export fix is included in the candidate; a successful build is still required. |
+| 2. Dominic Brain 2.0 | **Código e paridade de Edge Function confirmados** | `clever-service` v131 and `memory` v32 match repository source. The first live end-to-end model response still needs an approved user-facing test. |
+| 3. Meaningful autonomy | **Entrega preparada ativa; comportamento em dispositivo pendente** | Active Chat completions create persistent actions and prepared follow-ups. The scheduled path only delivers prepared messages; the generic scheduler and retired workers remain disabled. |
+| 4. Photo creation and approval | **Fluxo manual implementado; teste de ponta a ponta pendente** | Identity and Current Look references are downloaded for manual ChatGPT attachment; Gallery import records source and user approval. The internal Photo Engine and spontaneous photo workers remain retired. |
+| 5. Letters, notes and gifts | **Código e automação concluídos; validação visual pendente** | Envelopes, notes, photo inserts, gifts and Keepsakes links exist. Physical-looking gift storage remains behind explicit user approval to keep it. |
+| 6. Dates | **Código e automação concluídos; teste em dispositivo pendente** | Mutual invitations, Date Mode, scenes, persisted moments, post-Date memory and connected venue actions exist. |
+| 7. Module integration | **Integrações implementadas; regressão final pendente** | Shared IDs and links connect Chat, Home, City, Diary, Memories, Gallery, Music, Dates, Keepsakes, Letters, Wardrobe and Calendar. |
+| 8. Design, animation and Gallery | **Base visual implementada; revisão visual móvel pendente** | Romantic-vintage design system, Gallery gestures, albums, confirmed removal and reduced-motion support exist. The candidate aligns city imagery to the apartment palette and generates only on explicit request. |
+| 9. Notifications | **Backend implantado; recebimento no aparelho não confirmado** | Preferences, quiet hours, delivery retries and dedupe are live and source-matched. OneSignal OS receipt, deep-link destination and quiet-hour behavior still need a controlled device test. |
+| 10. Final QA and single release | **Em andamento — candidata preparada, validação pendente** | Spotify export, on-demand city generation, disabled-worker parity, migration filenames and RLS optimization are included in the candidate. Current-head CI, visual/device QA and one coordinated release remain. |
 
 ## Validation record
 
-| Phase | CI run | Result |
-|---|---|---|
-| 1 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48638105295 | 268 tests / 42 files; build, focused lint and Edge Function type checks passed. |
-| 2 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48640852661 | 269 tests / 42 files; build, lint and Edge Function type checks passed. |
-| 3 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48643396489 | 278 tests / 43 files; build, lint, Chat and mirrored Edge Function type checks passed. |
-| 4 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48671066184 | 280 tests / 44 files; build, lint, Edge Function type checks and full suite passed. |
-| 5–6 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48671710430 | 283 tests / 45 files; build, lint, Edge Function type checks and full suite passed. |
-| 7 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48672071641 | 288 tests / 46 files; build, lint, Edge Function type checks and full suite passed. |
-| 8 | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48673263145 | 292 tests / 47 files; build, lint, Edge Function type checks and full suite passed. |
-| 9–10 preflight | https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48675327767 | 304 tests / 50 files; build, lint, all Edge Function type checks and full suite passed, including Brain2 autonomy migration and push preference tests. |
+- Historical full CI run 1064 succeeded with 307 tests across 50 files, app build, focused lint and Edge Function type checks. It belongs to an earlier candidate, not the current integration head.
+- The integration base and prepared candidate have no associated Actions run. The last Vercel Preview on the base branch failed because of the missing Spotify export; the subsequent attempt was cancelled. The candidate includes the fix but has not yet been built.
+- The current code changes must pass the full repository test suite, build, focused lint and Edge Function type checks before the branch is considered validated.
+- Visual approval of the city art and real-device notification receipt are separate gates; automated tests cannot replace them.
 
-## Phase 10 — release preflight
+## Phase 10 — single-release order
 
-### Confirmed release base and candidate
+1. Run the prepared candidate branch through current-head CI: full tests, app build, focused lint and Edge Function type checks.
+2. Review the new notification RLS optimization migration and confirm no duplicate migration remains pending.
+3. Perform visual QA on the apartment/city relationship, Gallery, Letters, Keepsakes, Dates, Wardrobe and mobile chat layout.
+4. After the Vercel daily quota is available, create **one** Preview for the complete candidate; do not create previews for individual fixes.
+5. Verify Spotify's production redirect URI in the Developer Dashboard and test OAuth on the actual production alias.
+6. Only after explicit approval, run one OneSignal test and verify device receipt, deep link and quiet hours.
+7. Only after explicit approval, merge into the verified production line and create one production deployment. Do not redeploy already source-matched Edge Functions or rerun already-applied migrations without a specific diff requiring it.
+8. Check production logs and confirm no duplicate records, unexpected AI spend, or activity from retired workers.
 
-- Current production deployment: `dpl_BjDsJNWUc39ZBsTZFt73UDqw8Eu4`.
-- Production URL: https://dear-dominic-diary-8rsuswdmw-diario3.vercel.app
-- Production commit/base: `4955cdb282f4d5345c2033c141c8a8c95aa9b322`, branch `fix/cozy-game-home-ui-20261210`.
-- Candidate branch: `fix/illustrated-correspondence-gallery-nav-20261210`.
-- Candidate is based directly on production base: 0 commits behind and 47 changed files in the current comparison. Latest code-validated candidate commit: `89f285629ec2a71b2f43203fb06ecdf0800e4425`; later commits only update this phase ledger.
-- Do **not** target `main`: it has diverged from the current production base. Use the verified production branch as the release base.
-- Latest successful Vercel Preview is `dpl_7yxjC22d5yL694z554A12pxkhZgf`, built from candidate commit `7a0a908ce61d41dc45e97951edfdd38c0d0a205b`; it is READY with no production target. The five changes since that preview are Supabase Edge Function, migration and test files; no frontend files changed after the preview.
-- Draft PRs #99, #100 and #101 remain open on separate stacked branches and have not been merged. Do not merge them individually; use this verified production-based candidate as the single release line. No production deployment, Supabase migration, Edge Function deployment, cron mutation or test push has been performed for this candidate.
-
-### Dominic model and search contract
-
-- Primary chat default: `openai/gpt-6.2-astra` through OpenRouter's Responses API; optional override: `DOMINIC_CHAT_MODEL`.
-- Memory summarization stays on `google/gemini-3.8-flash` by default (`DOMINIC_MEMORY_MODEL`); direct Google memory extraction uses `GEMINI_MEMORY_MODEL` and defaults to `gemini-3.8-flash`.
-- Web search uses `openrouter:web_search` with automatic provider selection, one tool call and at most three total results. Search source metadata is included and appended as compact links.
-- If Alloah explicitly asks Dominic to Google/search/look something up, he must invoke search. He must never claim to have searched unless the tool actually ran and returned usable results.
-- The model's documented knowledge cutoff is 2026-05-18; current events after that date still require web search.
-
-### Production Supabase drift — must reconcile in one release
-
-- Live Edge Functions differ from candidate: `clever-service` v128, `memory` v31, `proactive-brain` v63, `proactive-scheduler` v45 and `push-dispatcher` v31. All five must be synchronized in the coordinated release.
-- Live `clever-service` v128 does not contain the GPT-6.2 Responses API/web-search integration or the new recent-thread semantic recall. Live `memory` v31 still uses the old model variable; the candidate separates `GEMINI_MEMORY_MODEL` from Dominic's chat model.
-- New migrations `20261210193000_notification_preferences_and_quiet_hours.sql` and `20261210194500_brain2_meaningful_autonomy_contract.sql` are included in the candidate but not applied. The notification-preferences table is absent in production (read-only `to_regclass` check returned null). Do not edit an already-applied migration or mutate production directly.
-- Read-only database audit: `notification_preferences` is absent, the new autonomy contract module has 0 active rows, there is 1 active `onesignal_web` device and 1 active cron job. The active cron is the push-dispatcher runner every 10 minutes. Live `push-dispatcher` v31 only sends existing outbox rows and does not call the scheduler or OpenRouter. The candidate remains delivery-only: it may send prewritten follow-ups, never invoke the scheduler or paid Brain2 authoring. Candidate `proactive-scheduler` is disabled and `proactive-brain` rejects non-prepared requests before database reads or AI budget reservations. Separate scheduler/brain cron runners and retired Life Loop/Photo triggers are disabled. Retired Life Loop/Photo endpoints remain deployed ACTIVE but are not scheduled; do not invoke or reactivate them.
-- Read-only notification audit: one active `onesignal_web` device; the current outbox has 4 rows marked `sent` and 9 marked `cancelled`. A sent/provider-accepted row is not proof of OS-level receipt. No test push was sent.
-
-### Single coordinated release order
-
-1. Finish Phase 10 checks and review every candidate migration/function diff.
-2. Apply the reviewed database migrations, including notification preferences and Brain2 prompt alignment.
-3. Deploy the reviewed Edge Function set together: `clever-service`, `memory`, `proactive-brain`, `proactive-scheduler` and `push-dispatcher`. Keep retired Life Loop/Photo workers disabled.
-4. Merge the candidate into the verified production branch and create one Vercel production deployment.
-5. After explicit approval, send one manual OneSignal test and verify device receipt, deep-link opening and quiet-hour behavior.
-6. Scan production logs and confirm no regressions, duplicate records, unexpected AI spend or disabled-worker activity.
-
-**Release gate:** Do not merge or deploy until Phase 10 is complete and Alloah explicitly approves the single coordinated release.
-
-- Brain2 prompt audit (read-only): `get_brain2_prompt_pack(uuid)` aggregates active `character_prompt_modules`; the new migration adds an idempotent behavior module at priority 220 to make the meaningful-autonomy contract explicit without overwriting the existing character modules.
-
-- Latest full candidate validation: https://github.com/santanaalloah-del/dear-dominic-diary/actions/runs/48719374124 — run 1064 succeeded; 307 tests across 50 files, 0 failures. App build, focused lint and all Edge Function type checks passed.
+**Release gate:** No merge or production deployment without Alloah's explicit approval. Preserve the existing production deployment until the single candidate has passed its complete validation.

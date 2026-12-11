@@ -1,6 +1,6 @@
 # Cozy Diary release plan — 11 December 2026
 
-This branch stages one coordinated release. Nothing in this plan has been deployed to production or applied to Supabase yet.
+The frontend integration branch is not yet merged or deployed. The Supabase backend pieces described here are already live and source-matched; see `IMPLEMENTATION_PHASES.md` for the current read-only production audit. This release must not replay already-applied migrations or redeploy unchanged Edge Functions.
 
 ## Frontend
 
@@ -20,6 +20,7 @@ This branch stages one coordinated release. Nothing in this plan has been deploy
 - Remove the real-world Places screen and its entry from More.
 - Keep the existing fictional cozy-game city as the only city experience: Home “Explore the City” opens World Experience, with its illustrated map, fictional districts and fictional venues.
 - Home counts only saved catalog places from that fictional world.
+- The built-in hand-drawn scene is shown immediately without image credits. A richer place illustration is generated only after the user taps the explicit action, saved to that place in Supabase Storage and reused on future visits. Never generate on city entry or place selection.
 - Date place selections and timeline place links must remain inside the fictional city.
 
 ## Spotify and Photo Engine
@@ -27,7 +28,8 @@ This branch stages one coordinated release. Nothing in this plan has been deploy
 - Persist Spotify PKCE verifier/state in local storage so the OAuth return survives PWA/browser context changes.
 - Expire stale sign-in attempts and surface callback errors instead of silently swallowing them.
 - Show the exact production redirect URI that must be registered in the Spotify Developer Dashboard: https://dear-dominic-diary.vercel.app/
-- Add a direct Photo Engine entry in chat. It opens ChatGPT and copies the chat/scene brief; after generating, the image can be imported through Gallery.
+- The in-app Photo Engine and its internal photo-generation endpoint remain retired. Chat offers the manual ChatGPT handoff: it copies the current chat/scene brief and the user downloads and attaches identity/Current Look references herself. After generating in ChatGPT, the image is explicitly imported and approved through Gallery.
+- City, Date and Keepsakes object visuals are a separate user-triggered feature; they do not reactivate the retired Photo Engine or spontaneous photo workers.
 
 ## Spontaneous messages and gestures
 
@@ -40,15 +42,13 @@ This branch stages one coordinated release. Nothing in this plan has been deploy
 
 ## Supabase release switch
 
-The file `supabase/ops/activate-prepared-chat-followups.sql` is an operations script for the approved release. It enables the existing `proactive-brain-runner` cron job and explicitly keeps `proactive-scheduler-daily` inactive. It has not been executed.
-
-The Edge Functions `clever-service` and `proactive-brain` must be deployed before running that SQL switch.
+The live audit already shows `proactive-brain-runner` active and `proactive-scheduler-daily` inactive. The runner's `source=cron` path only delivers persisted `chat_followup` messages created during active Chat and returns before any model call. Do not rerun the cron switch or redeploy the source-matched `clever-service` / `proactive-brain` functions merely as a precaution.
 
 ## Validation and release boundary
 
-- The current production deployment remains untouched.
+- The current production frontend is READY at `dear-dominic-diary.vercel.app`, from commit `0eb3be8decc750219f629a109099285ce07a067f`. This audit made no production changes.
 - The user's final clarification is reflected: there is no real-world Places feature in this release; only the fictional Diary city remains.
-- GitHub reports no repository Actions workflow runs for this branch.
-- Vercel's automatic preview check is blocked by the account's `build-rate-limit`; this is not a compiler diagnostic, so the branch has not received a successful Vercel build validation.
-- Do not activate the Supabase cron job or deploy the frontend/functions until the owner approves the complete package.
-- The approved release should coordinate the Vercel frontend deployment, the two Supabase Edge Function deployments, and the cron activation script in one release window.
+- No GitHub Actions run is associated with the current integration-branch head. The workflow supports manual dispatch, but a current-head run is still required.
+- The last actual Vercel build failure was a missing `SPOTIFY_REDIRECT_URI` export in `src/lib/spotify.ts`, imported by `src/routes/index.tsx`; it was not a rate-limit diagnostic. The export fix is staged in the integration work.
+- Do not reapply the already-live migrations, mutate cron, redeploy source-matched Edge Functions or send a test push during this preflight.
+- The approved release should validate and deploy the frontend once; only apply the new RLS optimization migration if it passes review, and only perform a OneSignal device test after explicit approval.

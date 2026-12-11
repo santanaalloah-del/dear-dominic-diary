@@ -127,10 +127,11 @@ export const Route = createFileRoute("/api/object-visual")({
               description ? `Grounded venue details: ${description}.` : null,
               "",
               "ART DIRECTION",
-              "Match a sophisticated cozy life-simulation game art direction: painterly storybook environments, soft brush texture, carefully designed shapes, warm cream, muted burgundy, dusty rose, antique brass, honeyed wood, olive greens and gentle blue-green accents.",
-              "The mood is intimate, lived-in, romantic and quietly whimsical, like a beautifully art-directed indie cozy game. Charming but mature, never childish, toy-like, sugary or cartoon-babyish.",
-              "Show a wide establishing view of the venue interior or exterior with layered depth, inviting architecture, expressive windows, plants, small environmental storytelling details and warm natural light. Make the location feel like a place the player can enter and explore.",
-              "Use a consistent hand-painted 2D illustration style with subtle painterly texture, thoughtful composition, soft atmospheric perspective and detailed but uncluttered scenery. Not photorealistic, not a camera photograph, not 3D, not an icon, not a flat vector.",
+              "Match the shared apartment's established hand-drawn 2D visual language: rounded but carefully structured forms, warm-brown outlines, soft painted shading and subtle paper/brush texture.",
+              "Use the apartment palette rather than a generic fantasy palette: peach-cream (#f5e2d2, #e8c9b6), muted blue-green window tones (#c4d8d1), dusty rose and terracotta (#b77c83, #9b6b67), sage and olive (#a9bba2, #839b82), honey wood (#c99b7b, #a9785f), deep warm brown (#704c4b) and soft amber (#f2bf79).",
+              "The mood is intimate, lived-in, romantic and quietly whimsical, like the same world as the apartment. Charming but mature, never childish, toy-like, sugary or cartoon-babyish.",
+              "Show a wide establishing view of the venue interior or exterior with layered depth, inviting architecture, expressive windows, plants and a few meaningful environmental storytelling details. Keep one clear focal point and an uncluttered composition.",
+              "Avoid random decorative clutter, floating objects, repeated tiny props, glossy stock-art surfaces, perfect symmetry or generic AI-looking detail. Not photorealistic, not a camera photograph, not 3D, not an icon, not a flat vector diagram.",
               "This is an entirely fictional place. Do not reproduce a real business, real address, famous landmark or recognizable real city location.",
               "Landscape 3:2 composition. No UI, no map labels, no readable text, no logos, no captions, no watermark, no collage, no border."
             ]

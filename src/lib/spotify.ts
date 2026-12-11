@@ -1,9 +1,11 @@
 const SPOTIFY_CLIENT_ID =
   "39401033dc1a4636a9e49e37674c8967";
 
+export const SPOTIFY_REDIRECT_URI = "https://dear-dominic-diary.vercel.app/";
+
 export function getSpotifyRedirectUri() {
   if (typeof window !== "undefined") return `${window.location.origin}/`;
-  return "https://dear-dominic-diary.vercel.app/";
+  return SPOTIFY_REDIRECT_URI;
 }
 
 const SPOTIFY_TOKEN_KEY =

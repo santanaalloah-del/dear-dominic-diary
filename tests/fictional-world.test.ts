@@ -99,8 +99,12 @@ describe("Dear Dominic fictional world catalog", () => {
   test("generates mature cozy-game city scenes as hand-painted 2D environments", () => {
     const routeSource = read("../src/routes/api.object-visual.ts");
     expect(routeSource).toContain("hand-painted 2D environment illustration");
-    expect(routeSource).toContain("sophisticated cozy life-simulation game art direction");
+    expect(routeSource).toContain("shared apartment's established hand-drawn 2D visual language");
     expect(routeSource).toContain("never childish");
+    expect(routeSource).toContain("#f5e2d2");
+    expect(routeSource).toContain("#b77c83");
+    expect(routeSource).toContain("#839b82");
+    expect(routeSource).toContain("Avoid random decorative clutter");
     expect(routeSource).toContain("Not photorealistic, not a camera photograph, not 3D");
     expect(routeSource).toContain('aspect_ratio: isPlaceScene ? "3:2" : "1:1"');
     expect(routeSource).toContain('background: isPlaceScene ? "auto" : "transparent"');
@@ -193,4 +197,16 @@ describe("playable Date scenes", () => {
     expect(flowSource).toContain("That activity has already been saved.");
   });
 
+});
+
+test("generates city illustrations only on request and reuses saved artwork", () => {
+  const worldSource = read("../src/components/world-experience-screen.tsx");
+  const visualClient = read("../src/lib/object-visual.ts");
+  expect(worldSource).not.toContain("generatedPlaceIdsRef");
+  expect(worldSource).not.toContain("void generatePlacePhoto(selectedPlace);");
+  expect(worldSource).toContain('onClick={() => void generatePlacePhoto(selectedPlace)}');
+  expect(worldSource).toContain("The hand-drawn scene is always available.");
+  expect(worldSource).toContain("visualStoragePath");
+  expect(worldSource).toContain("signedObjectVisualUrl");
+  expect(visualClient).toContain('cacheControl: "31536000"');
 });

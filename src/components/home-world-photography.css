@@ -122,3 +122,11 @@
   background: linear-gradient(180deg, transparent 55%, rgba(55,37,37,.18));
   pointer-events: none;
 }
+
+.world-photo-note {
+  margin: 9px 2px 0;
+  color: rgba(112, 76, 69, 0.78);
+  font-size: 11px;
+  line-height: 1.5;
+  max-width: 52rem;
+}

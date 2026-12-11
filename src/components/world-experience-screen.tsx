@@ -26,7 +26,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [worldVisualsByPlace, setWorldVisualsByPlace] = useState<Record<string, string>>({});
-  const generatedPlaceIdsRef = useRef(new Set<string>());
+  const visualGenerationLockRef = useRef(new Set<string>());
 
   useEffect(() => {
     if (!initialPlaceId) return;
@@ -71,15 +71,6 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const savedCatalogIds = useMemo(() => new Set(savedPlaces.map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
   const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id) ?? null : null;
 
-  // Create the selected venue's illustrated scene once, on first visit.
-  // Each image is saved to the user's own fictional city and reused later.
-  useEffect(() => {
-    if (loading || !selectedPlace || worldVisualsByPlace[selectedPlace.id] || busyAction !== null) return;
-    if (generatedPlaceIdsRef.current.has(selectedPlace.id)) return;
-    generatedPlaceIdsRef.current.add(selectedPlace.id);
-    void generatePlacePhoto(selectedPlace);
-  }, [loading, selectedPlace?.id, worldVisualsByPlace, busyAction]);
-
   function chooseDistrict(nextId: WorldDistrictId) {
     setDistrictId(nextId);
     const firstPlace = getWorldPlacesInDistrict(nextId)[0];
@@ -120,6 +111,8 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   }
 
   async function generatePlacePhoto(place: WorldPlace) {
+    if (visualGenerationLockRef.current.has(place.id)) return;
+    visualGenerationLockRef.current.add(place.id);
     setBusyAction("visual"); setError(null); setNotice(null);
     try {
       let record = savedPlaces.find((item) => item.data?.world?.catalogId === place.id) ?? null;
@@ -164,6 +157,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       console.error("Could not create a fictional city photograph:", visualError);
       setError(visualError instanceof Error ? visualError.message : "This place photograph could not be created.");
     } finally {
+      visualGenerationLockRef.current.delete(place.id);
       setBusyAction(null);
     }
   }
@@ -233,7 +227,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
           <div className="world-place-actions">
             <button type="button" className="world-photo-button" onClick={() => void generatePlacePhoto(selectedPlace)} disabled={loading || busyAction !== null}>
               {busyAction === "visual" ? <LoaderCircle size={16} className="world-spinning" /> : <ImageIcon size={16} />}
-              {worldVisualsByPlace[selectedPlace.id] ? "Create another illustration" : "Create an illustration of this place"}
+              {worldVisualsByPlace[selectedPlace.id] ? "Create another illustration" : "Create a cozy illustration"}
             </button>
             <button type="button" className="world-save-button" onClick={() => void savePlace(selectedPlace)} disabled={loading || busyAction !== null || Boolean(selectedSavedRecord)}>
               {busyAction === "save" ? <LoaderCircle size={16} className="world-spinning" /> : selectedSavedRecord ? <Check size={16} /> : <Heart size={16} />}
@@ -244,6 +238,10 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
               Plan a date here <ArrowUpRight size={15} />
             </button>
           </div>
+          <p className="world-photo-note">
+            The hand-drawn scene is always available. A richer illustration is generated only when you tap, then saved and reused when you return. Creating another version uses image credits.
+            {!selectedSavedRecord && " Generating it also saves this place to your Places collection."}
+          </p>
           {loading && <p className="world-loading">Checking your saved places…</p>}
         </div>
       </section>}

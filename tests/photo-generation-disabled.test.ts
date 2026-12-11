@@ -5,6 +5,7 @@ const api = readFileSync(new URL("../src/routes/api.photo-engine.ts", import.met
 const photoIdeas = readFileSync(new URL("../src/routes/api.dominic-photo-ideas.ts", import.meta.url), "utf8");
 const objectVisualApi = readFileSync(new URL("../src/routes/api.object-visual.ts", import.meta.url), "utf8");
 const objectVisualClient = readFileSync(new URL("../src/lib/object-visual.ts", import.meta.url), "utf8");
+const photoWorker = readFileSync(new URL("../supabase/functions/photo-background-worker/index.ts", import.meta.url), "utf8");
 const root = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 const dates = readFileSync(new URL("../src/components/dates-screen.tsx", import.meta.url), "utf8");
 const vercel = readFileSync(new URL("../vercel.json", import.meta.url), "utf8");
@@ -64,6 +65,14 @@ describe("ChatGPT-based photo workflow", () => {
     expect(api).toContain("Photo Engine has been retired");
     expect(api).not.toContain("reserve_ai_budget");
     expect(api).not.toContain("providerResponse");
+  });
+
+  test("the retired photo background worker returns 410 without claiming jobs or spending credits", () => {
+    expect(photoWorker).toContain("status = 410");
+    expect(photoWorker).toContain("disabled: true");
+    expect(photoWorker).toContain("photo_generation_disabled_by_user");
+    expect(photoWorker).not.toContain("reserve_ai_budget");
+    expect(photoWorker).not.toContain("fetch(");
   });
 
   test("Dominic's spontaneous photo ideas and daily scheduler remain disabled", () => {
