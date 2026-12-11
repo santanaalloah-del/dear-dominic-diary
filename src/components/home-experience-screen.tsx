@@ -149,22 +149,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       </section>
 
 
-      <section className="home-world-snapshot" aria-label="Our world right now">
-        <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
-        <div className="home-snapshot-grid">
-          <button type="button" onClick={() => onOpen("dates")}>
-            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.activeDates}</span>
-            <span><strong>Dates in the making</strong><small>{worldSnapshot.nextDate?.title ?? "Room for a new plan"}</small></span>
-            <ArrowUpRight size={15} />
-          </button>
-          <button type="button" onClick={() => onOpen("world")}>
-            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.savedPlaces}</span>
-            <span><strong>Our city</strong><small>Little corners in our shared world</small></span>
-            <ArrowUpRight size={15} />
-          </button>
 
-        </div>
-      </section>
 
 
 
