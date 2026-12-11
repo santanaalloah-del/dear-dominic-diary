@@ -189,11 +189,11 @@ describe("Dominic spontaneous opportunity scheduling", () => {
 
   test("keeps the push dispatcher delivery-only while enabling scheduled fictional-life authoring", () => {
     expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
-    expect(brain).toContain("if (!onlyPreparedFollowups)");
+    expect(brain).toContain("if (!onlyPreparedFollowups && !onlyScheduledInitiatives)");
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).not.toContain("/functions/v1/proactive-scheduler");
     expect(dispatcher).not.toContain("only_scheduled_initiatives: true");
-    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups)");
+    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups && !onlyScheduledInitiatives)");
     const databaseRead = brain.indexOf('.from("proactive_events")', backgroundGuard);
     const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
     expect(backgroundGuard).toBeGreaterThan(-1);
