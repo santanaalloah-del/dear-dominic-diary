@@ -265,6 +265,12 @@ function DiarioApp() {
       screen
     );
 
+  useEffect(() => {
+    void finishSpotifyConnection().catch((error) => {
+      console.error("Could not finish Spotify connection:", error);
+    });
+  }, []);
+
   const saveCurrentScroll =
     () => {
       if (
