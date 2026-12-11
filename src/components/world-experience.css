@@ -242,3 +242,9 @@
   .world-experience-screen .world-district-art { height:126px; min-height:126px; }
   .world-experience-screen .world-place-thumb { width:76px; height:76px; flex-basis:76px; }
 }
+
+
+/* Generated fictional-city artwork: preserve the full 3:2 scene and fill venue thumbnails. */
+.world-place-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.world-place-generated-photo{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#e8d9c7}
+.world-place-actions .world-photo-button{grid-column:1/-1;background:var(--surface-raised);color:var(--interactive);border-color:var(--border)}

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldPlacesInDistrict } from "../src/lib/fictional-world";
 import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "../src/lib/date-scene";
+import { getTimelineDisposition } from "../src/lib/timeline-classification";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -104,6 +105,32 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(routeSource).toContain("Not photorealistic, not a camera photograph, not 3D");
     expect(routeSource).toContain('aspect_ratio: isPlaceScene ? "3:2" : "1:1"');
     expect(routeSource).toContain('background: isPlaceScene ? "auto" : "transparent"');
+  });
+
+
+  test("keeps generated city previews separate from places the user has kept", () => {
+    const worldSource = read("../src/components/world-experience-screen.tsx");
+    const diaryWorldSource = read("../src/lib/diario-world.ts");
+    expect(worldSource).toContain('placeStatus: "preview"');
+    expect(worldSource).toContain('worldContentState: "preview"');
+    expect(worldSource).toContain('contentState === "preview"');
+    expect(worldSource).toContain('contentState: "kept"');
+    expect(worldSource).toContain('contentState !== "preview"');
+    expect(diaryWorldSource).toContain('"saved" | "visited" | "preview"');
+    expect(diaryWorldSource).toContain('"kept" | "preview"');
+  });
+
+  test("does not show an unkept generated preview as a Timeline keepsake", () => {
+    expect(getTimelineDisposition({ kind: "place", data: { placeStatus: "preview" } })).toBeNull();
+    expect(getTimelineDisposition({ kind: "place", data: { placeStatus: "saved" } })).toBe("kept");
+  });
+
+  test("uses the active app origin for Spotify's displayed redirect URI", () => {
+    const spotifySource = read("../src/lib/spotify.ts");
+    const routeSource = read("../src/routes/index.tsx");
+    expect(spotifySource).toContain("export function getSpotifyRedirectUri()");
+    expect(routeSource).toContain("getSpotifyRedirectUri()");
+    expect(routeSource).not.toContain("SPOTIFY_REDIRECT_URI");
   });
 
 describe("playable Date scenes", () => {

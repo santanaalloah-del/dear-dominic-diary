@@ -2222,10 +2222,10 @@ type CreatePlaceInput = {
   title: string;
   neighborhood?: string;
   placeType?: string;
-  placeStatus: "saved" | "visited";
+  placeStatus: "saved" | "visited" | "preview";
   note?: string;
   worldPlaceId?: string;
-  worldContentState?: "kept";
+  worldContentState?: "kept" | "preview";
 };
 
 export async function getPlaces(

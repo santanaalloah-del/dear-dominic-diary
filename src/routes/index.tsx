@@ -67,7 +67,7 @@ import {
   disconnectSpotify,
   finishSpotifyConnection,
   isSpotifyConnected,
-  SPOTIFY_REDIRECT_URI,
+  getSpotifyRedirectUri,
   storeSpotifyConnectionError,
   searchSpotifyTracks,
   getSpotifyTopTracks,
@@ -9434,7 +9434,7 @@ setAddingSong(false);
       {spotifyConnectError && (
         <p className="spotify-connection-error" role="alert">
           {spotifyConnectError}
-          <small>Spotify must have this exact redirect URI registered: {SPOTIFY_REDIRECT_URI}</small>
+          <small>Spotify must have this exact redirect URI registered: {getSpotifyRedirectUri()}</small>
         </p>
       )}
 
@@ -12787,7 +12787,7 @@ const handleSpotifyDisconnect =
 )}
 <p className="spotify-redirect-help">
   Spotify Developer Dashboard must list this exact redirect URI:
-  <code>{SPOTIFY_REDIRECT_URI}</code>
+  <code>{getSpotifyRedirectUri()}</code>
 </p>
            <button
   type="button"

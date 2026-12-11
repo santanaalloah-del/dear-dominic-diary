@@ -68,8 +68,8 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const district = getWorldDistrict(districtId);
   const places = useMemo(() => getWorldPlacesInDistrict(districtId), [districtId]);
   const selectedPlace = places.find((place) => place.id === selectedPlaceId) ?? places[0] ?? null;
-  const savedCatalogIds = useMemo(() => new Set(savedPlaces.map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
-  const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id) ?? null : null;
+  const savedCatalogIds = useMemo(() => new Set(savedPlaces.filter((place) => place.data?.world?.contentState !== "preview").map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
+  const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id && place.data?.world?.contentState !== "preview") ?? null : null;
 
   // Create the selected venue's illustrated scene once, on first visit.
   // Each image is saved to the user's own fictional city and reused later.
@@ -102,6 +102,25 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       const latestPlaces = await getPlaces(session.user.id);
       const alreadySaved = latestPlaces.find((item) => item.data?.world?.catalogId === place.id);
       if (alreadySaved) {
+        const existingWorld = alreadySaved.data?.world ?? {};
+        if (existingWorld.contentState === "preview") {
+          const nextData = {
+            ...(alreadySaved.data ?? {}),
+            placeStatus: "saved",
+            world: { ...existingWorld, contentState: "kept" },
+          };
+          const { data: updated, error: updateError } = await supabase
+            .from("diario_items")
+            .update({ data: nextData })
+            .eq("user_id", session.user.id)
+            .eq("id", alreadySaved.id)
+            .select("*")
+            .single();
+          if (updateError) throw updateError;
+          setSavedPlaces((current) => current.map((item) => item.id === updated.id ? updated as DiarioItem : item));
+          setNotice("Saved to your Places collection. It is kept, not yet a lived memory.");
+          return;
+        }
         setSavedPlaces(latestPlaces.filter((item) => Boolean(item.data?.world?.catalogId)));
         setNotice("This place is already in your Places collection.");
         return;
@@ -126,8 +145,8 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       if (!record) {
         record = await createPlace({
           userId: session.user.id, title: place.name, neighborhood: district.name,
-          placeType: place.category, placeStatus: "saved", note: place.description,
-          worldPlaceId: place.id, worldContentState: "kept",
+          placeType: place.category, placeStatus: "preview", note: place.description,
+          worldPlaceId: place.id, worldContentState: "preview",
         });
         setSavedPlaces((current) => [record!, ...current]);
       }
