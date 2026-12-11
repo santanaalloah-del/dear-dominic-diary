@@ -1,5 +1,6 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Camera, Compass, Mail, Music2, Sparkles } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
+import livingRoomPhoto from "@/assets/living-room.jpeg";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getPlaces } from "@/lib/diario-world";
 import type { DiarioItem } from "@/lib/diario-world";
@@ -7,7 +8,6 @@ import { getDateFlowState } from "@/lib/date-flow";
 import { getDates, getLetters, getSongs } from "@/lib/diario-world";
 import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
-import { getCurrentDominicState, type DominicState } from "@/lib/dominic-state";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
 import "./home-world-photography.css";
@@ -26,7 +26,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ activeDates: number; savedPlaces: number; unreadLetters: number; latestDominicSong: DiarioItem | null; nextDate: DiarioItem | null }>({ activeDates: 0, savedPlaces: 0, unreadLetters: 0, latestDominicSong: null, nextDate: null });
   const [snapshotLoading, setSnapshotLoading] = useState(true);
-  const [dominicNow, setDominicNow] = useState<DominicState | null>(null);
   const light = time.homeLight;
 
   useEffect(() => {
@@ -56,31 +55,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       });
     return () => { active = false; };
   }, [session.user.id]);
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const current = await getCurrentDominicState(session.user.id);
-        if (active) setDominicNow(current);
-      } catch (error) {
-        console.warn("Dominic's current scene could not be refreshed:", error);
-      }
-    };
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 5 * 60_000);
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-    };
-  }, [session.user.id]);
-
   const sceneStyle = {
     "--home-shadow-position": String(light.shadowPosition * 100) + "%",
     "--home-natural-light": String(light.naturalLight * 100) + "%",
@@ -100,6 +74,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
       </header>
 
       <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle}>
+        <img className="home-apartment-photo" src={livingRoomPhoto} alt="The cozy illustrated living room in our apartment" />
         <div className="home-scene-sky" />
         <div className="home-scene-window" aria-hidden="true"><span /><span /><i /></div>
         <div className="home-scene-sunbeam" style={{ left: String(8 + light.shadowPosition * 62) + "%", opacity: light.naturalLight, filter: "blur(3px) saturate(.86) sepia(" + String(light.warmth * 0.22) + ")" }} />
@@ -127,18 +102,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </div>
       </section>
 
-      {dominicNow && (
-        <button type="button" className="home-dominic-now" onClick={() => onOpen("chat")} aria-label="Open chat with Dominic">
-          <span className="home-dominic-now-icon" aria-hidden="true"><Sparkles size={17} /></span>
-          <span className="home-dominic-now-copy">
-            <small className="type-overline">DOMINIC · RIGHT NOW</small>
-            <strong>{dominicNow.activity.replaceAll("_", " ")}</strong>
-            <span>{dominicNow.location === "out" ? "outside" : "in the " + dominicNow.location.replaceAll("_", " ")}</span>
-          </span>
-          <ArrowUpRight size={17} />
-        </button>
-      )}
-
       <section className="home-world-snapshot" aria-label="Our world right now">
         <div className="home-section-heading"><div><span className="type-overline">OUR WORLD RIGHT NOW</span><h2>Little things in motion</h2></div><Sparkles size={17} /></div>
         <div className="home-snapshot-grid">
@@ -152,11 +115,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
             <span><strong>Places we kept</strong><small>Little corners to return to</small></span>
             <ArrowUpRight size={15} />
           </button>
-          <button type="button" className={worldSnapshot.unreadLetters > 0 ? "has-unread-letters" : ""} onClick={() => onOpen("letters")}>
-            <span className="home-snapshot-count">{snapshotLoading ? "—" : worldSnapshot.unreadLetters}</span>
-            <span><strong>Unopened letters</strong><small>{worldSnapshot.unreadLetters > 0 ? "Something is waiting in the drawer" : "The letter drawer is quiet"}</small></span>
-            <ArrowUpRight size={15} />
-          </button>
+
         </div>
       </section>
 
