@@ -4,8 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const GEMINI_API_KEY =
   Deno.env.get("GEMINI_API_KEY");
 
-const CHAT_MODEL =
-  Deno.env.get("CHAT_MODEL") ||
+const GEMINI_MEMORY_MODEL =
+  Deno.env.get("GEMINI_MEMORY_MODEL") ||
   "gemini-3.8-flash";
 
 const EMBEDDING_MODEL =
@@ -237,7 +237,7 @@ async function generateText(
   }
 
   const url =
-    `https://generativelanguage.googleapis.com/v1beta/models/${CHAT_MODEL}:generateContent`;
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MEMORY_MODEL}:generateContent`;
 
   let lastError = "";
 
