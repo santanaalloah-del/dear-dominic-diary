@@ -116,27 +116,45 @@ export const Route = createFileRoute("/api/object-visual")({
         const description = body.item.description?.trim() || "";
         const placeName = body.item.placeName?.trim() || "";
 
-        const prompt = [
-          "Generate ONE clean, photorealistic isolated object image for a private scrapbook diary app.",
-          `Object: ${itemName}.`,
-          `Type: ${kind}.`,
-          `Visual interpretation: ${visualLanguage(kind)}.`,
-          description ? `Description: ${description}.` : null,
-          placeName ? `It came from: ${placeName}.` : null,
-          "",
-          "COMPOSITION",
-          "Show the item alone, centered, fully visible, with natural proportions and believable materials.",
-          "No people, no hands, no faces, no scene, no table, no room, no decorative props.",
-          "Use a transparent background. Keep a little breathing room around the object.",
-          "Do not add typography, labels, logos, captions, watermarks or readable text.",
-          "If the real item would normally contain branding or writing, simplify it into plausible generic details rather than inventing readable words.",
-          "",
-          "STYLE",
-          "Natural everyday realism, like a carefully cut-out phone photo of the actual thing from that day.",
-          "Not glossy ecommerce, not 3D render, not illustration, not iconography.",
-        ]
-          .filter(Boolean)
-          .join("\n");
+        const isPlaceScene = kind === "place_scene";
+        const prompt = isPlaceScene
+          ? [
+              "Create ONE photorealistic environmental photograph for a fictional cozy-life game city in a private romantic diary app.",
+              `Venue: ${itemName}.`,
+              placeName ? `Neighborhood: ${placeName}.` : null,
+              section ? `District: ${section}.` : null,
+              description ? `Grounded venue details: ${description}.` : null,
+              "",
+              "ART DIRECTION",
+              "The same visual world as a beautifully photographed intimate apartment: warm cream, muted burgundy, dusty rose, antique brass, honeyed wood, soft natural light, tactile lived-in details and gentle analog film grain.",
+              "A believable real-camera photograph, inviting and atmospheric, with thoughtful composition and natural materials. Romantic vintage, quiet cozy-game atmosphere, not fantasy architecture.",
+              "Show a wide establishing view of the actual venue interior or exterior, with enough context to understand the place. No readable signs, no logos, no captions, no watermarks.",
+              "This is a fictional place. Do not reproduce a real business, real address, famous landmark or recognizable real city location.",
+              "Landscape 3:2 composition. No UI, no map labels, no collage, no borders.",
+            ]
+              .filter(Boolean)
+              .join("\n")
+          : [
+              "Generate ONE clean, photorealistic isolated object image for a private scrapbook diary app.",
+              `Object: ${itemName}.`,
+              `Type: ${kind}.`,
+              `Visual interpretation: ${visualLanguage(kind)}.`,
+              description ? `Description: ${description}.` : null,
+              placeName ? `It came from: ${placeName}.` : null,
+              "",
+              "COMPOSITION",
+              "Show the item alone, centered, fully visible, with natural proportions and believable materials.",
+              "No people, no hands, no faces, no scene, no table, no room, no decorative props.",
+              "Use a transparent background. Keep a little breathing room around the object.",
+              "Do not add typography, labels, logos, captions, watermarks or readable text.",
+              "If the real item would normally contain branding or writing, simplify it into plausible generic details rather than inventing readable words.",
+              "",
+              "STYLE",
+              "Natural everyday realism, like a carefully cut-out phone photo of the actual thing from that day.",
+              "Not glossy ecommerce, not 3D render, not illustration, not iconography.",
+            ]
+              .filter(Boolean)
+              .join("\n");
 
         const budgetUrl = envValue("SUPABASE_URL") || import.meta.env.VITE_SUPABASE_URL;
         const budgetKey = envValue("SUPABASE_SERVICE_ROLE_KEY");
@@ -170,9 +188,9 @@ export const Route = createFileRoute("/api/object-visual")({
                 model: IMAGE_MODEL,
                 prompt,
                 n: 1,
-                aspect_ratio: "1:1",
+                aspect_ratio: isPlaceScene ? "3:2" : "1:1",
                 quality: "medium",
-                background: "transparent",
+                background: isPlaceScene ? "auto" : "transparent",
               }),
               signal: AbortSignal.timeout(180_000),
             }
