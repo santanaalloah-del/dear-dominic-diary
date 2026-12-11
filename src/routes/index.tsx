@@ -537,7 +537,7 @@ function DiarioApp() {
 
           {screen ===
             "letters" && (
-            <LettersScreen />
+            <LettersScreen onShare={shareToChat} />
           )}
 
           {screen ===
@@ -1101,7 +1101,7 @@ function DiaryScreen() {
     </section>
   );
 }
-function LettersScreen() {
+function LettersScreen({ onShare }: { onShare: (text: string, item: DiarioItem, subtitle?: string) => void }) {
   const { session } = usePrivateDiario();
 
   const [letters, setLetters] =
@@ -1632,6 +1632,18 @@ const handleOpenLetter = async (
         }
       >
         View connections
+      </button>
+
+      <button
+        type="button"
+        className="letter-share-to-chat"
+        onClick={() => onShare(
+          "I wrote you a letter, Dominic. Please read the attached letter and tell me what you think when you are ready.",
+          letter,
+          "A letter for Dominic"
+        )}
+      >
+        Send this letter to Dominic
       </button>
     </div>
   )}
