@@ -6432,7 +6432,7 @@ const inviteToListenTogether = () => {
             <time>{new Date(message.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" })} · {formatTime(message.createdAt)}</time>
           </button>
           <button type="button" className="diario-favorite-remove" aria-label="Unfavorite message"
-            onClick={() => toggleMessageFavorite(message.id)}><Star size={17} fill="currentColor" /></button>
+            onClick={() => void toggleMessageFavorite(message)}><Star size={17} fill="currentColor" /></button>
         </div>
       ))}
     </div>
