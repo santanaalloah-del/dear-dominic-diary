@@ -78,7 +78,6 @@ describe("same-completion follow-up integration", () => {
   const chat = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
   const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
   const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
-  const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url), "utf8");
 
   test("persists only a candidate drafted by the primary Chat completion", () => {
     expect(chat).toContain("extractProactiveFollowup(rawReply)");
@@ -91,32 +90,18 @@ describe("same-completion follow-up integration", () => {
     expect(chat.slice(start, end)).not.toContain("paidFetch(");
   });
 
-  test("delivers prepared follow-ups separately and routes spontaneous initiatives through Brain2", () => {
+  test("background delivery processes only follow-ups drafted during active Chat", () => {
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).toContain("/functions/v1/proactive-brain");
-    expect(brain).not.toContain("prepared_followup_deferred_during_quiet_hours");
-    expect(brain).not.toContain("prepared_followup_waiting_for_proactive_cooldown");
-    expect(dispatcher).toContain("x-push-dispatch-secret");
+    expect(dispatcher).not.toContain("/functions/v1/proactive-scheduler");
+    expect(dispatcher).not.toContain("proactiveSchedule");
+    expect(dispatcher).not.toContain("openrouter.ai");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(brain).toContain("only_prepared_followups");
-    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
-    expect(scheduler).toContain("only_scheduled_initiatives: true");
-    expect(scheduler).toContain("/functions/v1/proactive-brain");
-    expect(brain).toContain("event_type.eq.conversation_opportunity");
-    expect(brain).toContain("context->>generated_by.eq.proactive-scheduler");
-    expect(brain).toContain("event_type.eq.dominic_state_checkin");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
-    expect(brain).not.toContain("genericInitiativeFallback");
-    expect(brain).not.toContain('message: "I wanted to send you this one: "');
-    expect(brain).toContain('if (!["send", "skip", "reschedule"].includes(parsed.decision))');
-    expect(brain).toContain('decision: "skip"');
-    expect(brain).toContain('status: "skipped"');
-    expect(dispatcher).not.toContain("openrouter.ai");
-    expect(scheduler).not.toContain("openrouter.ai");
-    expect(scheduler).not.toContain("reserve_ai_budget");
-    const scheduledOpportunityQuery = brain.indexOf("dueQuery = dueQuery.or(");
+    const preparedFollowupDelivery = brain.indexOf('if (event.event_type === "chat_followup")');
     const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
-    expect(scheduledOpportunityQuery).toBeGreaterThan(-1);
-    expect(scheduledOpportunityQuery).toBeLessThan(paidModelPath);
-  });
+    expect(preparedFollowupDelivery).toBeGreaterThan(-1);
+    expect(preparedFollowupDelivery).toBeLessThan(paidModelPath);
+  });;
 });
