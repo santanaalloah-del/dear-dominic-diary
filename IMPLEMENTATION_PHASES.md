@@ -7,7 +7,8 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 - The app is a cozy shared relationship world, not a dashboard.
 - Dominic's autonomy means meaningful affectionate initiatives that reach Alloah: a personal message, song, memory, discovery, place, photo, note, letter, gift or diary entry.
 - Autonomy does **not** mean continuous mundane routine simulation, artificial moods/statuses, invented locations or filler history. Silence is valid when there is no meaningful reason to initiate.
-- Background work must be event-driven or limited to evaluating meaningful opportunities, with dedupe, cost accounting, quiet-hour safeguards and delivery controls.
+- No periodic model calls, simulated life activity or AI-credit usage while the app is closed. Background work may deliver messages already drafted during an active Chat completion; it must never invoke the opportunity scheduler or Brain2's paid authoring path.
+- Spontaneous messages are authored during an active user interaction or an explicitly foregrounded event, then persisted for deterministic delivery.
 - Do not reactivate the retired Life Loop or Photo Engine workers. Photo creation follows the current manual ChatGPT handoff and explicit Gallery approval flow.
 - Real photos, memories and keepsakes retain provenance. Removing a Gallery item must not silently delete the original Storage object or related memories.
 
@@ -17,7 +18,7 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 |---|---|---|
 | 1. Audit and stabilization | **Concluído e testado** | Candidate frontend/backend audit, auth, persistence, messaging, push, RLS, migrations and deployed functions. Build, lint, Edge Function type checks and regression suite passed. |
 | 2. Dominic Brain 2.0 | **Código e migração concluídos; paridade de produção pendente** | Canon/personality, prompt pack, episodic/semantic memory, provenance/confidence, relationship state, emotional context, consent, coherent Chat, cost accounting and proactive decision logic are in the candidate. The new idempotent meaningful-autonomy prompt module migration is included. Hosted Edge Function parity remains a release gate. |
-| 3. Meaningful autonomy | **Concluído e testado no candidato** | Event-driven meaningful initiatives only. Verified song sharing persists to Music and links to the Chat card; Date ideas and memories use real world records. Retired Life Loop remains disabled. The active push dispatcher invokes the deterministic scheduler, which hands due opportunities to Brain2. |
+| 3. Meaningful autonomy | **Concluído e testado no candidato; background-AI guard corrected** | Meaningful initiatives are authored during active Chat/foreground actions and use persisted world records. The push dispatcher delivers only prewritten follow-ups; it never invokes the scheduler or paid Brain2 authoring. Retired Life Loop and timer-driven generic opportunities remain dormant. |
 | 4. Photo creation and approval | **Concluído e testado por automação** | Current Look and Wardrobe references can be downloaded for manual ChatGPT attachment. Gallery has an explicit ChatGPT import path and records user-declared source/approval provenance. No retired photo worker or internal generator was reactivated. |
 | 5. Letters, notes and gifts | **Concluído e testado por automação** | One calm correspondence drawer; envelopes, napkin notes, hand-delivered/left-at-home notes; optional Gallery photo inserts; paper texture and opening motion. Existing varied gift flow remains pending until explicit “Guardar na minha caixinha”. |
 | 6. Dates | **Concluído e testado por automação** | Mutual invitations, Date Mode, live notes/scenes, persisted moments, post-Date memory, connected items, venue actions, purchase artwork and idempotent Keepsakes materialization. |
@@ -47,17 +48,17 @@ This is the single source of truth for the ten project phases. Work in order. Cl
 - Production URL: https://dear-dominic-diary-8rsuswdmw-diario3.vercel.app
 - Production commit/base: `4955cdb282f4d5345c2033c141c8a8c95aa9b322`, branch `fix/cozy-game-home-ui-20261210`.
 - Candidate branch: `fix/illustrated-correspondence-gallery-nav-20261210`.
-- Candidate is based directly on production base: 0 commits behind and 45 changed files in the last comparison.
+- Candidate is based directly on production base: 0 commits behind and 46 changed files in the current comparison.
 - Do **not** target `main`: it has diverged from the current production base (541 ahead / 6 behind in the last comparison).
-- Latest successful Vercel preview for the candidate is `dpl_DyjdbicGGodUVimi6pqShaT39tps`, built from commit `45ca4c45c0db29c977f6a9cb842d9e8b97cc5960` (Phase 8). Phase 9 and final Brain2 migration changes have GitHub Actions validation but no later Vercel preview; earlier preview attempts encountered the Vercel Hobby build-rate limit.
-- No PR, merge, production deployment, Supabase migration, Edge Function deployment, cron mutation or test push has been performed.
+- Latest successful Vercel Preview for the candidate is `dpl_F4G8SyyWyTwBSekEQEAuftziUkko`, built from candidate commit `838434b4b67bfce95a134b253430969c9c03161a`; it is READY with no production target.
+- Draft PRs #99, #100 and #101 remain open on separate stacked branches and have not been merged. Do not merge them individually; use this verified production-based candidate as the single release line. No production deployment, Supabase migration, Edge Function deployment, cron mutation or test push has been performed for this candidate.
 
 ### Production Supabase drift — must reconcile in one release
 
 - Live Edge Functions differ from candidate: `clever-service` v128, `proactive-brain` v63, `proactive-scheduler` v45 and `push-dispatcher` v31.
 - Live `memory` matches the candidate.
 - New migrations `20261210193000_notification_preferences_and_quiet_hours.sql` and `20261210194500_brain2_meaningful_autonomy_contract.sql` are included in the candidate but not applied. The notification-preferences table is absent in production (read-only `to_regclass` check returned null). Do not edit an already-applied migration or mutate production directly.
-- Read-only cron audit: `push-dispatcher-runner` is active every 10 minutes and invokes the deterministic scheduler; the scheduler hands due opportunities to Brain2. Separate scheduler/brain runners and retired Life Loop/Photo cron triggers are disabled. The retired Life Loop and Photo Edge Function endpoints are still deployed (Supabase reports ACTIVE) but are not scheduled; do not invoke or reactivate them.
+- Read-only cron audit: the push-dispatcher runner is active every 10 minutes. It may deliver existing push-outbox rows and follow-ups drafted during active Chat only; it must not invoke the scheduler or Brain2's paid authoring path. Separate scheduler/brain runners and retired Life Loop/Photo cron triggers are disabled. The retired Life Loop and Photo Edge Function endpoints are still deployed (Supabase reports ACTIVE) but are not scheduled; do not invoke or reactivate them.
 - Read-only OneSignal audit: one active `onesignal_web` device; 2 message notifications were accepted by OneSignal and 9 outbox rows are cancelled. Provider acceptance is not proof of OS-level receipt. No test push was sent.
 
 ### Single coordinated release order
