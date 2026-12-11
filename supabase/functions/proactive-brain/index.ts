@@ -782,10 +782,12 @@ Deno.serve(async (req) => {
 
     let requestBody: Record<string, unknown> = {};
     try { requestBody = await req.json(); } catch { /* empty scheduled request */ }
-    const onlyPreparedFollowups =
-      requestBody.only_prepared_followups === true ||
+    const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
+    // The 15-minute cron processes due scheduled initiatives and retries.
+    // The push dispatcher opts into prepared follow-ups explicitly.
+    const onlyScheduledInitiatives =
+      requestBody.only_scheduled_initiatives === true ||
       requestBody.source === "cron";
-    const onlyScheduledInitiatives = requestBody.only_scheduled_initiatives === true;
 
     if (!onlyPreparedFollowups && !onlyScheduledInitiatives) {
       return jsonResponse({
