@@ -848,21 +848,69 @@ export async function setGalleryPhotoFavorite({
     favorite,
   };
 
-  const {
-    data,
-    error,
-  } = await diarioSupabase
+  const { data, error } = await diarioSupabase
     .from("diario_items")
-    .update({
-      data: nextData,
-    })
+    .update({ data: nextData })
     .eq("id", photo.id)
     .eq("user_id", userId)
     .select("*")
     .single();
 
-  if (error) {
-    throw error;
+  if (error) throw error;
+
+  // Gallery uploads stay in Gallery. Only an explicit favorite creates a Moment.
+  const { data: existingMoment, error: momentLookupError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("kind", "story_memory")
+    .contains("data", { source_gallery_photo_id: photo.id })
+    .maybeSingle();
+
+  if (momentLookupError) throw momentLookupError;
+
+  if (favorite) {
+    let moment = existingMoment as DiarioItem | null;
+    if (moment?.status === "archived") {
+      const { data: restored, error: restoreError } = await diarioSupabase
+        .from("diario_items")
+        .update({ status: "active", data: { ...(moment.data ?? {}), favorite_removed_at: null } })
+        .eq("id", moment.id)
+        .eq("user_id", userId)
+        .select("*")
+        .single();
+      if (restoreError) throw restoreError;
+      moment = restored as DiarioItem;
+    }
+    if (!moment) {
+      const { data: created, error: createError } = await diarioSupabase
+        .from("diario_items")
+        .insert({
+          user_id: userId,
+          kind: "story_memory",
+          owner: "shared",
+          status: "active",
+          title: photo.title || "A photo we wanted to keep",
+          body: photo.body || "A photograph chosen from our Gallery.",
+          event_at: photo.event_at ?? photo.created_at,
+          data: { source_gallery_photo_id: photo.id },
+        })
+        .select("*")
+        .single();
+      if (createError) throw createError;
+      moment = created as DiarioItem;
+    }
+    await addItemToMemory({ userId, memoryId: moment.id, itemId: photo.id });
+  } else if (existingMoment?.status === "active") {
+    const { error: archiveError } = await diarioSupabase
+      .from("diario_items")
+      .update({
+        status: "archived",
+        data: { ...(existingMoment.data ?? {}), favorite_removed_at: new Date().toISOString() },
+      })
+      .eq("id", existingMoment.id)
+      .eq("user_id", userId);
+    if (archiveError) throw archiveError;
   }
 
   return data as DiarioItem;
