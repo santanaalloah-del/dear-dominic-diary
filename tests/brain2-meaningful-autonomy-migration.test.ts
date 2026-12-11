@@ -15,18 +15,17 @@ describe("Brain2 meaningful autonomy prompt migration", () => {
     expect(migration).toContain("220");
   });
 
-  test("forbids mundane filler while preserving meaningful initiatives when the app is closed", () => {
+  test("forbids mundane filler and any AI authoring while the app is closed", () => {
     expect(migration).toContain("Do not narrate, persist or push mundane routine/status updates");
-    expect(migration).toContain("When Alloah is away or the app is closed");
-    expect(migration).toContain("a verified song");
-    expect(migration).toContain("a letter or note");
-    expect(migration).toContain("a gift");
-    expect(migration).toContain("waiting is a valid autonomous choice");
+    expect(migration).toContain("do not call an AI model");
+    expect(migration).toContain("do not spend AI credits in the background");
+    expect(migration).toContain("already drafted as part of an active Chat completion");
+    expect(migration).toContain("delivery-only");
+    expect(migration).toContain("waiting until the next active interaction");
   });
 
-  test("keeps factual grounding, cost limits, push opt-in and quiet hours", () => {
+  test("keeps factual grounding, push opt-in and quiet hours", () => {
     expect(migration).toContain("Never claim a photo, song, place, memory, purchase or action exists");
-    expect(migration).toContain("budget-aware");
-    expect(migration).toContain("push opt-in and quiet-hours preferences");
+    expect(migration).toContain("push preferences and quiet hours");
   });
 });
