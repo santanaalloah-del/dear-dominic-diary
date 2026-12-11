@@ -660,6 +660,14 @@ Deno.serve(async (req) => {
     const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
     const onlyScheduledInitiatives = requestBody.only_scheduled_initiatives === true;
 
+    if (!onlyPreparedFollowups) {
+      return jsonResponse({
+        ok: true,
+        processed: false,
+        reason: "Background AI authoring is disabled; only follow-ups drafted during active Chat may be delivered.",
+      });
+    }
+
     const now = new Date();
 
     // Edge Functions can be terminated between claiming an event and saving
