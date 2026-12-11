@@ -874,12 +874,12 @@ const liveDatePrompt =
 
     const proactiveFollowupInstructions = `PROACTIVE FOLLOW-UP OUTPUT (same response, no extra model call):
 - After every visible reply, you MUST append exactly one hidden marker:
-  <PROACTIVE_FOLLOWUP>{"message":"...","reason":"...","delay_minutes":120}</PROACTIVE_FOLLOWUP>
+  <PROACTIVE_FOLLOWUP>{"message":"...","reason":"...","delay_minutes":90}</PROACTIVE_FOLLOWUP>
 - The marker is private app metadata and will be removed before Alloah sees the reply.
 - Do not decide whether a later message is warranted. A short, natural continuation is part of the experience: affectionate, playful, curious, or returning to something from the conversation.
 - It does not need a major event or an unfinished practical task. Ordinary conversation, flirting, a small thought, or a warm check-in are all valid reasons.
 - The follow-up must be a complete, distinct message in your own voice. Do not repeat the visible reply or send a generic summary.
-- Choose a delay between 60 and 240 minutes. The dispatcher will cancel it if Alloah has already sent a newer message, so it will not interrupt an active conversation.
+- Choose a delay between 60 and 180 minutes. The dispatcher will cancel it if Alloah has already sent a newer message, so it will not interrupt an active conversation.
 - Only omit the marker when Alloah explicitly asks you not to contact her, asks for space, or a safety boundary requires no follow-up.
 - Never emit more than one marker. Never include the marker inside a quoted message or inside <VOICE_NOTE>.`;
     
@@ -1422,7 +1422,7 @@ Reality and privacy rules:
             ? "Ei, voltei pra roubar mais um minutinho seu. Como você tá agora?"
             : "Hey, I came back to steal another minute of your attention. How are you doing now?",
           reason: "A natural check-in after a quiet stretch.",
-          delayMinutes: 120,
+          delayMinutes: 90,
         };
 
     // Extract a complementary spoken thought from this SAME completion.
