@@ -2,10 +2,8 @@ import { ArrowUpRight, BookOpen, CalendarDays, Compass, MoonStar, Music2, Sparkl
 import { useEffect, useState, type CSSProperties } from "react";
 import { usePrivateDiario } from "@/components/private-diario";
 import { CozyApartmentIllustration } from "@/components/cozy-apartment-illustration";
-import { getPlaces } from "@/lib/diario-world";
-import type { DiarioItem } from "@/lib/diario-world";
 import { getDateFlowState } from "@/lib/date-flow";
-import { getDates, getLocalDateKey, getSongs, getTimelineItems, type DiarioItem } from "@/lib/diario-world";
+import { getDates, getLocalDateKey, getPlaces, getSongs, getTimelineItems, type DiarioItem } from "@/lib/diario-world";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
