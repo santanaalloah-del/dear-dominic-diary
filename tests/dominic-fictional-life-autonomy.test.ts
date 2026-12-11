@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 
 const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261211230000_dominic_fictional_life_autonomy.sql", import.meta.url), "utf8");
+const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
+const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 
 describe("Dominic fictional life persistence", () => {
   test("a proactive event has one canonical fictional life-event record", () => {
@@ -24,6 +26,17 @@ describe("Dominic fictional life persistence", () => {
     expect(brain).toContain("The event itself must come from Dominic's independent fictional world, not from a chat exchange.");
     expect(brain).toContain("The page may reflect his affection, longing, worries, hopes, emotional reactions, shared history");
     expect(brain).toContain("It must NOT quote, copy, paraphrase, summarize, or retell any chat message or conversation.");
+  });
+
+  test("chat presence is tracked separately and never changes physical co-presence", () => {
+    expect(state).toContain('context_type: "dominic_chat_interaction"');
+    expect(state).toContain('activity: active ? "talking_to_alloah" : "not_in_chat"');
+    expect(state).toContain("DOMINIC_CHAT_ACTIVE_WINDOW_MS = 8 * 60_000");
+    expect(state).toContain("chatActive,");
+    expect(chat).toContain("setDominicChatInteraction(session.user.id, true)");
+    expect(chat).toContain('className="messenger-chatting-status">talking with you');
+    expect(chat).toContain("chatActive:");
+    expect(chat).not.toContain("setDominicChatInteraction(session.user.id, true, true)");
   });
 
   test("the stored prompt contract requires original letters and independent diary writing", () => {
