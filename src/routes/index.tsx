@@ -69,9 +69,12 @@ import {
 
 import {
   connectSpotify,
+  consumeSpotifyConnectionError,
   disconnectSpotify,
   finishSpotifyConnection,
   isSpotifyConnected,
+  SPOTIFY_REDIRECT_URI,
+  storeSpotifyConnectionError,
   searchSpotifyTracks,
   getSpotifyTopTracks,
   getSpotifyPlaylists,
@@ -268,6 +271,7 @@ function DiarioApp() {
   useEffect(() => {
     void finishSpotifyConnection().catch((error) => {
       console.error("Could not finish Spotify connection:", error);
+      storeSpotifyConnectionError(error);
     });
   }, []);
 
@@ -8755,6 +8759,19 @@ function MusicScreen({
   const [musicError, setMusicError] =
     useState<string | null>(null);
 
+  const [spotifyConnectError, setSpotifyConnectError] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    const consumePendingSpotifyError = () => {
+      const pending = consumeSpotifyConnectionError();
+      if (pending) setSpotifyConnectError(pending);
+    };
+    consumePendingSpotifyError();
+    window.addEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+    return () => window.removeEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+  }, []);
+
   const [spotifyPlayerState, setSpotifyPlayerState] =
   useState<DiarioSpotifyState | null>(null);
 
@@ -9443,10 +9460,27 @@ setAddingSong(false);
           <div className="spotify-idle-state">
             <div className="spotify-idle-record"><Disc3 size={30} strokeWidth={1.1} /></div>
             <div><small>SPOTIFY · DIÁRIO PLAYER</small><strong>Your music, right here.</strong><span>Play a track below and it will stay here while you wander through the Diário.</span></div>
-            <button type="button" onClick={() => void connectSpotify()}>{isSpotifyConnected() ? "Reconnect Spotify" : "Connect Spotify"}</button>
+            <button
+              type="button"
+              onClick={() => {
+                setSpotifyConnectError(null);
+                void connectSpotify().catch((error) => {
+                  setSpotifyConnectError(error instanceof Error ? error.message : "Spotify login could not be started.");
+                });
+              }}
+            >
+              {isSpotifyConnected() ? "Reconnect Spotify" : "Connect Spotify"}
+            </button>
           </div>
         )}
       </section>
+
+      {spotifyConnectError && (
+        <p className="spotify-connection-error" role="alert">
+          {spotifyConnectError}
+          <small>Spotify must have this exact redirect URI registered: {SPOTIFY_REDIRECT_URI}</small>
+        </p>
+      )}
 
       {spotifyQueueOpen && (
   <section className="spotify-queue-panel">
@@ -12652,6 +12686,16 @@ const [
 ] = useState<string | null>(
   null
 );
+
+useEffect(() => {
+  const consumePendingSpotifyError = () => {
+    const pending = consumeSpotifyConnectionError();
+    if (pending) setSpotifyError(pending);
+  };
+  consumePendingSpotifyError();
+  window.addEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+  return () => window.removeEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+}, []);
   
   const [
     voiceEnabled,
@@ -12871,7 +12915,9 @@ useEffect(() => {
       );
 
       setSpotifyError(
-        "Spotify login could not be started."
+        error instanceof Error
+          ? `Spotify login could not be started: ${error.message}`
+          : "Spotify login could not be started. Check the redirect URI and try again."
       );
 
       setSpotifyConnecting(false);
@@ -13332,10 +13378,14 @@ const handleSpotifyDisconnect =
 </button>
 
 {spotifyError && (
-  <p role="alert">
+  <p role="alert" className="spotify-connection-error">
     {spotifyError}
   </p>
 )}
+<p className="spotify-redirect-help">
+  Spotify Developer Dashboard must list this exact redirect URI:
+  <code>{SPOTIFY_REDIRECT_URI}</code>
+</p>
            <button
   type="button"
   className="settings-row"
