@@ -386,9 +386,9 @@ Deno.serve(async (req) => {
           );
 
         /*
-         * The selected daily window occupies the day's single optional slot.
+         * The selected daily window occupies the day's required slot.
          * Scheduler retries remain idempotent; legacy rows are mapped by their
-         * stored window, and a skipped generic opportunity still consumes the slot.
+         * stored window, and a processed opportunity still consumes the slot.
          */
         let {
           data: existing,
@@ -597,7 +597,7 @@ Deno.serve(async (req) => {
       universes: userIds.length,
       created,
       already_exists: alreadyExists,
-      quiet_days: deferredSlots,
+      deferred_slots: deferredSlots,
       brain_handoff: brainHandoff,
       note: "Opportunities are scheduled and due opportunities are handed to the proactive brain.",
     }, brainHandoffOk ? 200 : 503);
