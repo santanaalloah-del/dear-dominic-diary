@@ -250,6 +250,7 @@ describe("Dominic initiative decisions allow natural silence", () => {
 });
 
 
+describe("meaningful song sharing is event-driven and verifiable", () => {
   test("Brain2 verifies a song before sending and recovers without another model call", () => {
     expect(brain).toContain("prepareMusicShare");
     expect(brain).toContain("persistMusicShare");
