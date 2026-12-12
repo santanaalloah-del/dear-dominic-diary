@@ -29,92 +29,28 @@ export const Conversation = ({ className, ...props }: ConversationProps) => (
  * Use the exact viewport/content refs provided by use-stick-to-bottom.
  * This avoids selecting the wrong nested scroller on mobile Safari. */
 export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => {
-  const { scrollToBottom, scrollRef, contentRef } = useStickToBottomContext();
+  const { scrollToBottom } = useStickToBottomContext();
 
   useEffect(() => {
     if (!enabled) return;
-
     let cancelled = false;
-    let userHasTakenControl = false;
-    let frames: number[] = [];
-    let timers: number[] = [];
-    const viewport = scrollRef.current;
-    const content = contentRef.current;
+    let firstFrame = 0;
+    let secondFrame = 0;
 
-    const restore = () => {
-      if (cancelled || userHasTakenControl || !viewport) return;
-      // The library keeps its internal lock in sync; the direct assignment is
-      // the deterministic fallback for a remounted, already-hydrated history.
-      void scrollToBottom();
-      viewport.scrollTop = viewport.scrollHeight;
-    };
-
-    const scheduleRestore = () => {
-      if (cancelled || userHasTakenControl) return;
-      frames.push(window.requestAnimationFrame(() => {
-        frames.push(window.requestAnimationFrame(restore));
-      }));
-    };
-
-    const settle = () => {
-      scheduleRestore();
-      [60, 160, 320, 650, 1100].forEach((delay) => {
-        timers.push(window.setTimeout(restore, delay));
+    firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          void scrollToBottom({ animation: "instant", ignoreEscapes: true });
+        }
       });
-    };
-
-    const takeControl = () => {
-      userHasTakenControl = true;
-      timers.forEach(window.clearTimeout);
-      timers = [];
-    };
-
-    const releaseForReentry = () => {
-      userHasTakenControl = false;
-      settle();
-    };
-
-    viewport?.addEventListener("wheel", takeControl, { passive: true });
-    viewport?.addEventListener("touchmove", takeControl, { passive: true });
-    viewport?.addEventListener("pointerdown", takeControl, { passive: true });
-
-    const resizeObserver = content && typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(() => {
-          if (!userHasTakenControl) scheduleRestore();
-        })
-      : null;
-    if (content) resizeObserver?.observe(content);
-
-    const mutationObserver = content && typeof MutationObserver !== "undefined"
-      ? new MutationObserver(() => {
-          if (!userHasTakenControl) scheduleRestore();
-        })
-      : null;
-    if (content) mutationObserver?.observe(content, { childList: true, subtree: true });
-
-    const onReturn = () => {
-      if (document.visibilityState === "visible") releaseForReentry();
-    };
-    window.addEventListener("focus", onReturn);
-    window.addEventListener("pageshow", onReturn);
-    document.addEventListener("visibilitychange", onReturn);
-
-    settle();
+    });
 
     return () => {
       cancelled = true;
-      frames.forEach(window.cancelAnimationFrame);
-      timers.forEach(window.clearTimeout);
-      resizeObserver?.disconnect();
-      mutationObserver?.disconnect();
-      viewport?.removeEventListener("wheel", takeControl);
-      viewport?.removeEventListener("touchmove", takeControl);
-      viewport?.removeEventListener("pointerdown", takeControl);
-      window.removeEventListener("focus", onReturn);
-      window.removeEventListener("pageshow", onReturn);
-      document.removeEventListener("visibilitychange", onReturn);
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
     };
-  }, [enabled, scrollToBottom, scrollRef, contentRef]);
+  }, [enabled, scrollToBottom]);
 
   return null;
 };
@@ -179,7 +115,9 @@ export const ConversationScrollButton = ({
         "absolute bottom-4 right-4 z-30 rounded-full shadow-lg opacity-100",
         className,
       )}
-      onClick={handleScrollToBottom}
+      onClick={() => {
+        void scrollToBottom({ animation: "instant", ignoreEscapes: true });
+      }}
       size="icon"
       type="button"
       variant="outline"
@@ -187,7 +125,6 @@ export const ConversationScrollButton = ({
       title="Go to newest message"
     >
       <ArrowDownIcon className="size-4" />
-      <span className="conversation-scroll-label">Mais recentes</span>
     </Button>
   );
 };
