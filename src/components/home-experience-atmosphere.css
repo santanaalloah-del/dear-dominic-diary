@@ -323,9 +323,11 @@ section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-gri
   display:grid!important;
   position:relative!important;
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  grid-auto-rows:minmax(0,1fr)!important;
+  grid-auto-rows:auto!important;
+  align-content:start!important;
   align-items:stretch!important;
   justify-items:stretch!important;
+  align-content:start!important;
   gap:8px!important;
   width:100%!important;
   height:auto!important;
@@ -341,6 +343,8 @@ section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-gri
   min-width:0!important;
   min-height:0!important;
   aspect-ratio:1/1!important;
+  min-height:0!important;
+  contain:layout paint!important;
   margin:0!important;
   padding:0!important;
   overflow:hidden!important;
