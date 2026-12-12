@@ -6014,7 +6014,7 @@ const inviteToListenTogether = () => {
           )}
   
         </ConversationContent>
-        <ConversationScrollButton className="conversation-scroll" aria-label="Go to newest message" />
+        <ConversationScrollButton className="conversation-scroll" aria-label="Go to newest message" title="Go to newest message" alwaysVisible />
       </Conversation>
 
       <div className="live-composer-wrap messenger-composer-wrap">
