@@ -39,7 +39,7 @@ describe("ChatGPT-based photo workflow", () => {
 
   test("Chat offers a general photo context prompt without calling an image provider", () => {
     expect(chat).toContain("copyPhotoContextForChatGPT");
-    expect(chat).toContain("Prepare photo for ChatGPT");
+    expect(chat).toContain("Photo Engine · ChatGPT");
     expect(chat).toContain("navigator.clipboard");
     expect(chat).toContain("recentConversation");
     expect(chat).toContain("dominicWearingLabel");
@@ -87,7 +87,9 @@ describe("ChatGPT-based photo workflow", () => {
   test("Gallery, visual references and real chat photo attachments remain available", () => {
     expect(root).toContain('target: "gallery"');
     expect(root).toContain('target: "references"');
-    expect(chat).toContain("Choose a photo");
+    expect(chat).toContain("onPhotos");
+    expect(chat).toContain("photoInputRef");
+    expect(chat).toContain("sendPhoto");
     expect(chat).toContain("cameraInputRef");
   });
 });
