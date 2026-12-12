@@ -810,70 +810,12 @@ export async function loadDominicWorldContext(
 }
 
 export async function scheduleDominicStateCheckIn(
-  userId: string,
-  state: DominicState
+  _userId: string,
+  _state: DominicState,
 ) {
-  const now = Date.now();
-
-  // Every meaningful state transition gets a future evaluation.
-  // Busy states lower availability when the event is evaluated instead
-  // of making Dominic categorically incapable of initiating.
-  const nextChange = new Date(state.nextChangeAt).getTime();
-  const delayMinutes =
-    state.location === "out" ? 18 : 28;
-  const nextChangeOrFallback = Number.isFinite(nextChange)
-    ? nextChange
-    : now + 45 * 60_000;
-  const scheduledAt = new Date(
-    Math.max(
-      now + 8 * 60_000,
-      Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)
-    )
-  ).toISOString();
-
-  const { data: pending, error: pendingError } = await supabase
-    .from("proactive_events")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("event_type", "dominic_state_checkin")
-    .eq("status", "pending")
-    .gte(
-      "scheduled_for",
-      new Date(now - 10 * 60_000).toISOString()
-    )
-    .limit(1);
-
-  if (pendingError) throw pendingError;
-  if ((pending?.length ?? 0) > 0) {
-    return;
-  }
-
-  const { error: insertError } = await supabase
-    .from("proactive_events")
-    .insert({
-      user_id: userId,
-      event_type: "dominic_state_checkin",
-      status: "pending",
-      scheduled_for: scheduledAt,
-      decision_reason:
-        "Dominic changed state; evaluate later whether this deserves contact, silence, or another world action.",
-      context: {
-        source: "dominic_autonomy",
-        activity: state.activity,
-        location: state.location,
-        mood: state.mood ?? null,
-        energy: state.energy ?? null,
-        startedAt: state.startedAt,
-        nextChangeAt: state.nextChangeAt,
-        policy: {
-          silence_is_valid: true,
-          avoid_generic_checkins: true,
-          respect_live_presence: true,
-          respect_commitments: true,
-        },
-      },
-    });
-  if (insertError) throw insertError;
+  // Background AI authoring is disabled; state transitions do not enqueue
+  // check-ins or create future paid model opportunities.
+  return;
 }
 
 export type DominicInteractionDecision = {
@@ -1075,82 +1017,12 @@ export function decideDominicStateCheckIn(input: {
   };
 }
 
-export async function processDominicStateCheckIns(userId: string) {
-  const now = new Date();
-  const { data: events, error } = await supabase
-    .from("proactive_events")
-    .select("id,context,scheduled_for")
-    .eq("user_id", userId)
-    .eq("event_type", "dominic_state_checkin")
-    .eq("status", "pending")
-    .lte("scheduled_for", now.toISOString())
-    .order("scheduled_for", { ascending: true })
-    .limit(4);
-  if (error) throw error;
-  if (!events?.length) return [];
-
-  const state = await getCurrentDominicState(userId);
-  const presence = await resolveDominicPresence(userId);
-
-  const { data: conversations } = await supabase
-    .from("conversations")
-    .select("id")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .limit(1);
-
-  const conversationId = conversations?.[0]?.id ?? null;
-  let lastUserMessageAt: string | null = null;
-  let lastDominicMessageAt: string | null = null;
-
-  if (conversationId) {
-    const { data: recentMessages } = await supabase
-      .from("messages")
-      .select("role,speaker_name,created_at")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: false })
-      .limit(30);
-
-    for (const message of recentMessages ?? []) {
-      const speaker = (message.speaker_name ?? "").toLowerCase();
-      if (!lastUserMessageAt && (message.role === "user" || speaker === "alloah")) lastUserMessageAt = message.created_at;
-      if (!lastDominicMessageAt && (message.role === "assistant" || speaker === "dominic")) lastDominicMessageAt = message.created_at;
-      if (lastUserMessageAt && lastDominicMessageAt) break;
-    }
-  }
-
-  const decision = decideDominicStateCheckIn({ state, presence, lastUserMessageAt, lastDominicMessageAt, now });
-  const results = [];
-
-  for (const event of events) {
-    if (decision.decision === "reschedule" && decision.rescheduleFor) {
-      await supabase.from("proactive_events").update({
-        scheduled_for: decision.rescheduleFor,
-        decision_reason: decision.reason,
-      }).eq("id", event.id);
-      results.push({ id: event.id, ...decision });
-      continue;
-    }
-
-    await supabase.from("proactive_events").update({
-      status: "pending",
-      processed_at: null,
-      decision_reason: decision.reason,
-      context: {
-        ...(event.context && typeof event.context === "object" && !Array.isArray(event.context) ? event.context : {}),
-        decision: decision.decision,
-        resolved_state: { activity: state.activity, location: state.location, mood: state.mood ?? null, energy: state.energy ?? null },
-        presence,
-        last_user_message_at: lastUserMessageAt,
-        last_dominic_message_at: lastDominicMessageAt,
-      },
-    }).eq("id", event.id);
-
-    results.push({ id: event.id, ...decision });
-  }
-
-  return results;
+export async function processDominicStateCheckIns(_userId: string) {
+  // Legacy state-check-in events are retired. Only prewritten Chat follow-ups
+  // may be processed by the background delivery pipeline.
+  return [];
 }
+
 export async function recordDominicAction(
   userId: string,
   state: DominicState
