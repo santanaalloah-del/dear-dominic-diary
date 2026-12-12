@@ -818,7 +818,9 @@ function DiarioVoiceNote({
 
 export function DiarioChat({
   onOpen,
+  active = true,
 }: {
+  active?: boolean;
 onOpen: (
   screen:
     | "letters"
@@ -3489,6 +3491,25 @@ const combined = [
     void loadHistory();
   }, [loadHistory]);
 
+  // Re-entering Chat must restore the real newest bubble, not the first
+  // historical message. scrollIntoView targets the library's actual viewport.
+  useEffect(() => {
+    if (!active || loading || messages.length === 0) return;
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        const conversation = chatSurfaceRef.current?.querySelector(".messenger-conversation");
+        const bubbles = conversation?.querySelectorAll<HTMLElement>(".messenger-message");
+        bubbles?.[bubbles.length - 1]?.scrollIntoView({ block: "end", behavior: "auto" });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [active, loading, messages.length]);
+
   useEffect(() => {
     const refreshGeneratedChatPhoto = () => {
       void loadHistory(false);
@@ -5584,7 +5605,7 @@ const inviteToListenTogether = () => {
           <span>{chatDayHeading(visibleChatTimestamp ?? messages[0].createdAt)}</span>
         </div>
       )}
-      <Conversation key={loading ? "history-loading" : "history-ready"} className="live-conversation messenger-conversation">
+      <Conversation className="live-conversation messenger-conversation">
         <ConversationRestoreLatest enabled={!loading && messages.length > 0} />
         <ConversationContent className="live-messages messenger-messages">
           {loading ? (
