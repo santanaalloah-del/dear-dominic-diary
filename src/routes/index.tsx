@@ -225,6 +225,8 @@ function Index() {
 function DiarioApp() {
   const [screen, setScreen] =
     useState<Screen>("home");
+  // Keep chat mounted after first visit so its message viewport survives tab changes.
+  const [chatMounted, setChatMounted] = useState(false);
 
   const [worldDateToOpen, setWorldDateToOpen] =
     useState<string | null>(null);
@@ -288,6 +290,7 @@ function DiarioApp() {
     ) => {
       setWorldDateToOpen(nextScreen === "dates" ? targetId ?? null : null);
       setWorldPlaceToOpen(nextScreen === "world" ? targetId ?? null : null);
+      if (nextScreen === "chat") setChatMounted(true);
       if (
         nextScreen ===
         screen
@@ -494,17 +497,15 @@ function DiarioApp() {
             scrollRef
           }
           className={`screen-scroll app-shell-content screen-${screen}`}
-          key={
-            screen
-          }
         >
-          {screen ===
-            "chat" && (
-            <DiarioChat
-              onOpen={
-                openScreen
-              }
-            />
+          {chatMounted && (
+            <div
+              className="chat-screen-persistent"
+              style={{ display: screen === "chat" ? "contents" : "none" }}
+              aria-hidden={screen !== "chat"}
+            >
+              <DiarioChat onOpen={openScreen} />
+            </div>
           )}
 
           {screen === "home" && (
