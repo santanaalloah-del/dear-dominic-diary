@@ -207,7 +207,7 @@ export const ConversationScrollButton = ({
       title="Go to newest message"
     >
       <ArrowDownIcon className="size-4" />
-      <span className="conversation-scroll-label">Latest</span>
+      <span className="conversation-scroll-label">Mais recentes</span>
     </Button>
   );
 };
