@@ -1,5 +1,5 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIcon, Mail, Music2, Sparkles } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getSongs, getMemories, getGalleryPhotos, type DiarioItem, type GalleryPhoto } from "@/lib/diario-world";
@@ -20,7 +20,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const [photoFrame, setPhotoFrame] = useState({ photoId: "", x: 50, y: 50, zoom: 1 });
   const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
   const [photoAdjustOpen, setPhotoAdjustOpen] = useState(false);
-  const light = time.homeLight;
   const selectedHomePhoto = galleryPhotos.find((photo) => photo.item.id === photoFrame.photoId) ?? null;
 
   useEffect(() => {
@@ -155,13 +154,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         ?.focus({ preventScroll: true });
     }, 280);
   };
-  const sceneStyle = {
-    "--home-shadow-position": String(light.shadowPosition * 100) + "%",
-    "--home-natural-light": String(light.naturalLight * 100) + "%",
-    "--home-warmth": String(light.warmth * 100) + "%",
-    "--home-night-depth": String(light.nightDepth * 100) + "%",
-  } as CSSProperties;
-
   return (
     <section className="home-experience-screen visual-polished">
       <header className="home-experience-heading home-experience-heading-quiet">
