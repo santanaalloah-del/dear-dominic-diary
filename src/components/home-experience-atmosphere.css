@@ -253,3 +253,66 @@
 .home-photo-picker-grid img{width:100%;height:100%;display:block;object-fit:cover}
 .home-photo-picker-empty{margin:0;color:var(--muted-foreground);font:12px/1.5 var(--font-body)}
 @media(max-width:380px){.home-photo-frame-heading h2{font-size:22px}.home-photo-frame{border-radius:17px}}
+
+
+/* Mobile-safe Home photo frame and deterministic Gallery thumbnail layout. */
+.home-photo-frame-section{
+  box-sizing:border-box;
+  width:calc(100% - 32px);
+  max-width:520px;
+  min-width:0;
+  margin:12px auto 24px;
+  grid-template-columns:minmax(0,1fr);
+}
+.home-photo-frame{
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+.home-photo-frame>img{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  object-fit:cover;
+}
+.home-photo-picker{
+  position:relative;
+  box-sizing:border-box;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+.home-photo-picker-grid{
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-auto-rows:auto;
+  align-items:start;
+  width:100%;
+  min-width:0;
+}
+.home-photo-picker-grid button{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  aspect-ratio:1/1!important;
+  padding:0!important;
+  margin:0!important;
+  transform:none!important;
+  overflow:hidden!important;
+}
+.home-photo-picker-grid img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:cover!important;
+}
