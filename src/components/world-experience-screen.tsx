@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import "./home-world-photography.css";
 import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, Clapperboard, Coffee, Heart, LoaderCircle, MapPin, Music2, Store, Trees, Waves } from "lucide-react";
@@ -7,7 +7,7 @@ import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-
 import { createContextualDate } from "@/lib/date-flow";
 import { WORLD_DISTRICTS, WORLD_PLACES, getWorldDistrict, getWorldPlacesInDistrict, type WorldPlace, type WorldDistrictId } from "@/lib/fictional-world";
 import { WorldMapIllustration } from "@/components/world-map-illustration";
-import { WorldPlaceScene, districtPhotographs } from "@/components/world-place-scene";
+import { WorldPlaceScene } from "@/components/world-place-scene";
 
 type Destination = "dates";
 const categoryIcons: Record<string, typeof Coffee> = {
@@ -24,6 +24,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const [busyAction, setBusyAction] = useState<"save" | "date" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const placesSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!initialPlaceId) return;
@@ -57,6 +58,9 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
     const firstPlace = getWorldPlacesInDistrict(nextId)[0];
     if (firstPlace) setSelectedPlaceId(firstPlace.id);
     setNotice(null);
+    window.requestAnimationFrame(() => {
+      placesSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function choosePlaceFromMap(placeId: string) {
@@ -143,7 +147,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
             return (
             <button key={item.id} type="button" className={"world-district-choice" + (districtId === item.id ? " is-active" : "")} onClick={() => chooseDistrict(item.id)} aria-pressed={districtId === item.id}>
               <div className={"world-district-art district-art-" + item.scene}>
-                {districtScene ? <WorldPlaceScene place={districtScene} showCaption={false} imageSrc={districtPhotographs[item.id]} /> : <><i /><i /><i /></>}
+                {districtScene ? <WorldPlaceScene place={districtScene} showCaption={false} /> : <><i /><i /><i /></>}
               </div>
               <span className="world-district-copy"><small>{String(index + 1).padStart(2, "0")} · DISTRICT</small><strong>{item.name}</strong><em>{item.subtitle}</em></span><ChevronRight size={16} />
             </button>
@@ -151,7 +155,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
         </div>
       </section>
       <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
-      <section className="world-places-section">
+      <section className="world-places-section" ref={placesSectionRef}>
         <div className="world-section-heading"><div><span className="type-overline">{district.name.toUpperCase()}</span><h2>Places to discover</h2></div><span>{places.length} places</span></div>
         <p className="world-district-atmosphere">{district.atmosphere}</p>
         <div className="world-place-list">
