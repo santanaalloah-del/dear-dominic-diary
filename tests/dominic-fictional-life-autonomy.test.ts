@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
-const migration = readFileSync(new URL("../supabase/migrations/20261211230000_dominic_fictional_life_autonomy.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261212213403_align_dominic_autonomy_and_emoji_defaults.sql", import.meta.url), "utf8");
 const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 const chatBrain = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
@@ -46,10 +46,10 @@ describe("Dominic fictional life persistence", () => {
     expect(chatBrain).toContain("Never infer that you arrived, teleported home, or are in the same room merely because chatActive is true.");
   });
 
-  test("the stored prompt contract requires original letters and independent diary writing", () => {
-    expect(migration).toContain("A letter must not reuse the current message, recent chat, or diary wording.");
-    expect(migration).toContain("The diary is Dominic's own life, including his relationship, never a transcript of their chat.");
-    expect(migration).toContain("genuine emotional reflections");
-    expect(migration).toContain("There is no model decision to stay quiet, skip, or defer.");
+  test("the stored prompt contract allows silence and forbids quota-driven diary entries", () => {
+    expect(migration).toContain("Silence is valid.");
+    expect(migration).toContain("A private diary entry is optional, never quota-driven");
+    expect(migration).toContain("must never invoke the opportunity scheduler");
+    expect(migration).not.toContain("There is no model decision to stay quiet, skip, or defer.");
   });
 });
