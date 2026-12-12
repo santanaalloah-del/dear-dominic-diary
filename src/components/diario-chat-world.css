@@ -1218,3 +1218,35 @@
   -webkit-overflow-scrolling:touch;
   padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important;
 }
+
+
+/* Mobile header polish: keep the user's profile photo fully inside its tap target. */
+.screen-chat .messenger-header-actions {
+  align-items: center !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.screen-chat .messenger-self-avatar {
+  display: grid !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 1px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid color-mix(in oklab, var(--chat-accent) 58%, var(--chat-ink)) !important;
+  border-radius: 50% !important;
+  clip-path: circle(50%) !important;
+}
+.screen-chat .messenger-self-avatar img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 28% !important;
+  border-radius: 50% !important;
+}

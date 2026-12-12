@@ -2764,3 +2764,51 @@ button:active:not(:disabled) {
 .preview-rounded { border-radius:20px!important;background:#dfb5b4!important; }
 .preview-postcard { border-radius:3px 12px 3px 12px!important;border:1px solid #c6a89a;background:repeating-linear-gradient(180deg,#fff8ef 0 17px,#eadfd3 18px 19px)!important; }
 .preview-outline { border:1.5px solid #9b6570!important;background:transparent!important;border-radius:15px!important; }
+
+
+/* Keep a continuous, visible upper edge on the floating main navigation. */
+.bottom-nav {
+  position: absolute !important;
+  isolation: isolate !important;
+  border-top: 1px solid color-mix(in oklab, var(--wine-deep, var(--wine)) 24%, var(--divider)) !important;
+  box-shadow: 0 -8px 24px rgb(53 29 25 / 7%) !important;
+}
+.bottom-nav::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 1px !important;
+  pointer-events: none !important;
+  background: color-mix(in oklab, var(--wine) 28%, transparent) !important;
+  opacity: 1 !important;
+}
+.bottom-nav button {
+  position: relative !important;
+}
+
+
+/* Make the jump-to-latest control unmistakable and reachable above the composer. */
+.live-chat-screen .conversation-scroll {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  min-width: 42px !important;
+  max-width: calc(100% - 28px) !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.live-chat-screen .conversation-scroll-label {
+  display: inline !important;
+  font: 600 11px/1 var(--font-body) !important;
+  letter-spacing: .01em !important;
+}
