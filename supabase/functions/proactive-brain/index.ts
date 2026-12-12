@@ -24,7 +24,7 @@ const corsHeaders = {
 };
 
 type ProactiveWorldAction =
-  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"; delivery_location?: string | null }
+  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" }
   | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null }
   | { type: "date_idea"; title: string; place: string | null; note: string };
 
@@ -277,13 +277,12 @@ async function callGemini(
   if (rawAction?.type === "letter" &&
       typeof rawAction.title === "string" && rawAction.title.trim() &&
       typeof rawAction.body === "string" && rawAction.body.trim()) {
-    const allowed = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
+    const allowed = ["envelope", "napkin_note"];
     parsed.world_action = {
       type: "letter",
       title: rawAction.title.trim().slice(0, 120),
       body: rawAction.body.trim().slice(0, 6000),
       presentation: allowed.includes(rawAction.presentation) ? rawAction.presentation : "envelope",
-      delivery_location: typeof rawAction.delivery_location === "string" ? rawAction.delivery_location.trim().slice(0, 180) || null : null,
     };
   } else if (rawAction?.type === "gift" &&
       typeof rawAction.title === "string" && rawAction.title.trim() &&
@@ -371,7 +370,7 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
       user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
       body: action.body, event_at: now, planned_for: null,
       data: { state: "written", opened: false, presentation: action.presentation,
-        delivery_location: action.delivery_location ?? null, written_by: "dominic",
+        delivery_location: null, written_by: "dominic",
         source: "proactive-brain", proactive_event_id: eventId },
     } : {
       user_id: userId, kind: "keepsake", owner: "shared", status: "active", title: action.title,

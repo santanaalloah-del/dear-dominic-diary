@@ -32,11 +32,14 @@ describe("Dominic letter and gift world actions", () => {
     expect(world).toContain("given_by:");
   });
 
-  test("keeps letter presentation and delivery context", () => {
+  test("Dominic's AI letters stay in-app and cannot create physical delivery", () => {
     expect(chat).toContain("presentation: action.presentation");
-    expect(chat).toContain("deliveryLocation: action.deliveryLocation");
-    expect(world).toContain("presentation?:");
-    expect(world).toContain("deliveryLocation?:");
+    expect(chat).not.toContain("deliveryLocation: action.deliveryLocation");
+    expect(chat).not.toContain("hand_delivered_note");
+    expect(chat).not.toContain("left_at_home");
+    expect(actions).toContain('enum: ["envelope", "napkin_note"]');
+    expect(actions).not.toContain("deliveryLocation");
+    expect(world).toContain("deliveryLocation?:"); // legacy saved letters remain readable
   });
 
   test("requires grounded completed actions and rejects future promises as artifacts", () => {

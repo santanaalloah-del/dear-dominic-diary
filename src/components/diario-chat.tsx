@@ -52,15 +52,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
 import { ConnectedObjectDetailScreen } from "@/components/connected-object-detail-screen";
-import {
-  applyDominicWorldStateAction,
-  getCurrentDominicState,
-  loadDominicState,
-  resolveDominicPresence,
-  setDominicChatInteraction,
-  type DominicPresence,
-  type DominicState,
-} from "@/lib/dominic-state";
+import { syncDominicWardrobeAutonomy } from "@/lib/dominic-wardrobe-autonomy";
 import {
   getWearingSelection,
 } from "@/lib/wardrobe-context";
@@ -126,8 +118,7 @@ type DominicActionType =
   | "create_place"
   | "create_song"
   | "date_venue_action"
-  | "update_profile_photo"
-  | "change_live_state";
+  | "update_profile_photo";
 
 type DominicWorldAction =
   | {
@@ -156,9 +147,7 @@ type DominicWorldAction =
       body:
         string;
 
-      presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
-
-      deliveryLocation?: string;
+      presentation?: "envelope" | "napkin_note";
     }
   | {
       type: "give_gift";
@@ -239,20 +228,6 @@ type DominicWorldAction =
       photoId:
         string;
     }
-  | {
-      type:
-        "change_live_state";
-
-      location:
-        DominicState["location"];
-
-      activity:
-        DominicState["activity"];
-
-      detail?:
-        string;
-    };
-
 type MessageKind =
   | "text"
   | "physical_action"
@@ -500,9 +475,7 @@ function isDominicActionType(
     value ===
       "date_venue_action" ||
     value ===
-      "update_profile_photo" ||
-    value ===
-      "change_live_state"
+      "update_profile_photo"
   );
 }
 
@@ -561,13 +534,6 @@ function dominicActionLabel(
     "update_profile_photo"
   ) {
     return "Dominic changed his profile photo";
-  }
-
-  if (
-    type ===
-    "change_live_state"
-  ) {
-    return "Dominic changed what he is doing";
   }
 
   return "Dominic added something";
@@ -1253,19 +1219,12 @@ const activeListeningLabel =
       ? "DOMINIC IS LISTENING"
       : "ALLOAH IS LISTENING";
 
-  const [dominicState, setDominicState] =
-  useState<DominicState | null>(null);
-
-  const [dominicPresence, setDominicPresence] =
-    useState<DominicPresence | null>(null);
-
-  type AlloahLocation = "home" | "work" | "on_my_way" | "out";
+  type AlloahLocation = "home" | "work" | "out";
   const [alloahLocation, setAlloahLocation] = useState<AlloahLocation | null>(null);
   const [alloahPresenceOpen, setAlloahPresenceOpen] = useState(false);
   const alloahLocationOptions: { value: AlloahLocation; label: string }[] = [
     { value: "home", label: "Home" },
     { value: "work", label: "Work" },
-    { value: "on_my_way", label: "On my way" },
     { value: "out", label: "Out" },
   ];
 
@@ -1276,7 +1235,8 @@ const activeListeningLabel =
       .then(({ data, error }) => {
         if (error) throw error;
         const value = data?.alloah_location;
-        if (!cancelled && ["home","work","on_my_way","out"].includes(value ?? "")) setAlloahLocation(value as AlloahLocation);
+        const normalized = value === "on_my_way" ? "out" : value;
+        if (!cancelled && ["home","work","out"].includes(normalized ?? "")) setAlloahLocation(normalized as AlloahLocation);
       })
       .catch((error) => console.error("Could not load Alloah presence:", error));
     return () => { cancelled = true; };
@@ -1310,185 +1270,55 @@ const activeListeningLabel =
   >([]);
 
 useEffect(() => {
+  if (!active) return;
   let cancelled = false;
 
-  const refreshChatPresence = () => {
-    const chatIsVisible = active && document.visibilityState === "visible";
-    setDominicPresence((current) => ({
-      togetherNow: current?.togetherNow ?? false,
-      reason: current?.reason ?? "separate",
-      place: current?.place ?? null,
-      dateId: current?.dateId ?? null,
-      chatActive: chatIsVisible,
-    }));
-    void setDominicChatInteraction(session.user.id, chatIsVisible)
-      .catch((error) => console.error("Could not refresh active Dominic chat:", error));
-  };
-  if (!active) {
-    void setDominicChatInteraction(session.user.id, false)
-      .catch((error) => console.error("Could not close Dominic chat presence:", error));
-    return;
-  }
-  refreshChatPresence();
-  const chatHeartbeat = window.setInterval(refreshChatPresence, 2 * 60_000);
-  document.addEventListener("visibilitychange", refreshChatPresence);
+  const refreshDominicOutfit = async () => {
+    if (document.visibilityState !== "visible") return;
+    try {
+      await syncDominicWardrobeAutonomy({ userId: session.user.id });
+    } catch (error) {
+      console.error("Could not refresh Dominic's daily outfit:", error);
+    }
 
-  const refreshDominicState =
-    async () => {
-      if (!active || document.visibilityState !== "visible") return;
-      try {
-        // Advance Dominic from the persisted state when its planned transition
-        // is due. This is deterministic local state work, not an AI generation call.
-        const state =
-          await getCurrentDominicState(
-            session.user.id
-          );
+    try {
+      const [wearing, looks, clothing] = await Promise.all([
+        getWearingSelection({ userId: session.user.id, owner: "dominic" }),
+        getLooks(session.user.id),
+        getWardrobeItems(session.user.id),
+      ]);
+      if (cancelled) return;
 
-        if (!cancelled && state) {
-          setDominicState(state);
-        }
-      } catch (error) {
-        console.error(
-          "Could not refresh Dominic live state:",
-          error
-        );
-
-        // Keep the last confirmed presence instead of inventing a room/activity.
-      }
-
-      try {
-        const presence =
-          await resolveDominicPresence(
-            session.user.id
-          );
-
-        if (!cancelled) {
-          setDominicPresence(
-            presence
-          );
-        }
-      } catch (error) {
-        console.error(
-          "Could not resolve Dominic presence:",
-          error
-        );
-      }
-
-      try {
-        const [
-          wearing,
-          looks,
-          clothing,
-        ] = await Promise.all([
-          getWearingSelection({
-            userId:
-              session.user.id,
-            owner:
-              "dominic",
-          }),
-          getLooks(
-            session.user.id
-          ),
-          getWardrobeItems(
-            session.user.id
-          ),
-        ]);
-
-        if (cancelled) return;
-
-        if (
-          wearing?.lookId
-        ) {
-          const look =
-            looks.find(
-              (item) =>
-                item.id ===
-                wearing.lookId &&
-                item.owner ===
-                  "dominic"
-            );
-
-          if (look) {
-            setDominicWearingLabel(
-              look.title ??
-                "a saved look"
-            );
-            return;
-          }
-        }
-
-        const pieces =
-          clothing
-            .filter(
-              (item) =>
-                item.owner ===
-                  "dominic" &&
-                wearing?.clothingIds
-                  .includes(
-                    item.id
-                  )
-            )
-            .map(
-              (item) =>
-                item.title ??
-                "piece"
-            )
-            .slice(
-              0,
-              3
-            );
-
-        setDominicWearingLabel(
-          pieces.length
-            ? pieces.join(
-                " · "
-              )
-            : null
-        );
-      } catch (
-        error
-      ) {
-        console.error(
-          "Could not load Dominic's current outfit:",
-          error
-        );
-
-        if (!cancelled) {
-          setDominicWearingLabel(
-            null
-          );
+      if (wearing?.lookId) {
+        const look = looks.find((item) => item.id === wearing.lookId && item.owner === "dominic");
+        if (look) {
+          setDominicWearingLabel(look.title ?? "a saved look");
+          return;
         }
       }
-    };
 
-  void refreshDominicState();
-
-  const refreshOnVisible = () => {
-    if (document.visibilityState === "visible") {
-      void refreshDominicState();
+      const pieces = clothing
+        .filter((item) => item.owner === "dominic" && wearing?.clothingIds.includes(item.id))
+        .map((item) => item.title ?? "piece")
+        .slice(0, 3);
+      setDominicWearingLabel(pieces.length ? pieces.join(" · ") : null);
+    } catch (error) {
+      console.error("Could not load Dominic's current outfit:", error);
+      if (!cancelled) setDominicWearingLabel(null);
     }
   };
 
-  const refreshOnFocus = () => {
-    void refreshDominicState();
+  void refreshDominicOutfit();
+  const refreshOnVisible = () => {
+    if (document.visibilityState === "visible") void refreshDominicOutfit();
   };
+  const refreshOnFocus = () => void refreshDominicOutfit();
 
   document.addEventListener("visibilitychange", refreshOnVisible);
   window.addEventListener("focus", refreshOnFocus);
 
-  const timer =
-    window.setInterval(
-      refreshDominicState,
-      5 * 60_000
-    );
-
   return () => {
     cancelled = true;
-    window.clearInterval(timer);
-    window.clearInterval(chatHeartbeat);
-    void setDominicChatInteraction(session.user.id, false)
-      .catch((error) => console.error("Could not close Dominic chat presence:", error));
-    document.removeEventListener("visibilitychange", refreshChatPresence);
     document.removeEventListener("visibilitychange", refreshOnVisible);
     window.removeEventListener("focus", refreshOnFocus);
   };
@@ -1992,41 +1822,6 @@ async function extractDominicActions({
 
               liveDateContext,
 
-              dominicContext:
-                dominicState
-                  ? {
-                      activity: dominicState.activity,
-                      location: dominicState.location,
-                      mood: dominicState.mood ?? null,
-                      energy: dominicState.energy ?? null,
-                      detail: dominicState.detail ?? null,
-                      wearing: dominicWearingLabel,
-                      listening: activeListeningTrack
-                        ? {
-                            title: activeListeningTrack.title,
-                            artist: activeListeningTrack.artist ?? null,
-                            owner: activeListeningTrack.owner,
-                          }
-                        : null,
-                      togetherNow:
-                        dominicPresence?.togetherNow ??
-                        false,
-                      presenceReason:
-                        dominicPresence?.reason ??
-                        "separate",
-                      sharedPlace:
-                        dominicPresence?.place ??
-                        null,
-                      interactionMode:
-                        dominicPresence?.togetherNow
-                          ? "co_present"
-                          : "remote",
-                      physicalActionsAllowed:
-                        dominicPresence?.togetherNow ??
-                        false,
-                    }
-                  : null,
-
               nearbyCommitments,
 
               profilePhotoCandidates,
@@ -2306,41 +2101,6 @@ async function applyDominicAction(
 > {
   if (
     action.type ===
-      "change_live_state"
-  ) {
-    const nextState =
-      await applyDominicWorldStateAction({
-        userId:
-          session.user.id,
-        location:
-          action.location,
-        activity:
-          action.activity,
-        detail:
-          action.detail ??
-          null,
-      });
-
-    setDominicState(
-      nextState
-    );
-
-    const presence =
-      await resolveDominicPresence(
-        session.user.id
-      ).catch(() => null);
-
-    if (presence) {
-      setDominicPresence(
-        presence
-      );
-    }
-
-    return null;
-  }
-
-  if (
-    action.type ===
     "update_profile_photo"
   ) {
     const duplicate =
@@ -2588,7 +2348,6 @@ async function applyDominicAction(
         body:
           action.body,
         presentation: action.presentation,
-        deliveryLocation: action.deliveryLocation,
       });
   } else if (action.type === "give_gift") {
     created = await createKeepsake({
@@ -3644,242 +3403,6 @@ useEffect(() => {
     [],
   );
 
-async function generateReadyDominicInitiative() {
-  const { data: readyEvents } =
-    await supabase
-      .from("proactive_events")
-      .select("id,context,decision_reason")
-      .eq("user_id", session.user.id)
-      .eq("event_type", "dominic_state_checkin")
-      .eq("status", "ready")
-      .order("scheduled_for", { ascending: true })
-      .limit(1);
-
-  const event = readyEvents?.[0];
-  if (!event) return false;
-
-  const state =
-    await loadDominicState(
-      session.user.id
-    );
-  if (!state) {
-    await supabase.from("proactive_events").update({
-      status: "pending",
-      processed_at: null,
-      scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
-      decision_reason: "Dominic state unavailable; retry after context refresh.",
-    }).eq("id", event.id);
-    return false;
-  }
-  const presence =
-    await resolveDominicPresence(
-      session.user.id
-    );
-
-  const prompt = presence.togetherNow
-    ? "You are physically with Alloah right now. Initiate one natural in-person beat from your current state. You may use one brief physical/body-language action in single asterisks when natural. Do not talk like a distant text message. Do not invent events. Avoid generic check-ins."
-    : "Initiate one natural message to Alloah from your actual current state. Do not invent events. Avoid generic check-ins and do not narrate physical contact with her while you are apart.";
-
-  const { data, error } =
-    await supabase.functions.invoke(
-      "clever-service",
-      {
-        body: {
-          message: prompt,
-          proactive: true,
-          proactiveEventId: event.id,
-          proactiveContext: event.context,
-          alloahPresence: { location: alloahLocation },
-          dominicContext: {
-            activity: state.activity,
-            location: state.location,
-            mood: state.mood ?? null,
-            energy: state.energy ?? null,
-            detail: state.detail ?? null,
-            startedAt: state.startedAt,
-            nextChangeAt: state.nextChangeAt,
-            togetherNow: presence.togetherNow,
-            presenceReason: presence.reason,
-            sharedPlace: presence.place,
-            interactionMode:
-              presence.togetherNow
-                ? "co_present"
-                : "remote",
-          },
-        },
-      }
-    );
-
-  if (error) {
-    throw error;
-  }
-
-  const replies =
-    Array.isArray(data?.replies)
-      ? data.replies.filter(
-          (value: unknown): value is string =>
-            typeof value === "string" &&
-            Boolean(value.trim())
-        )
-      : typeof data?.reply === "string" &&
-          data.reply.trim()
-        ? [data.reply.trim()]
-        : [];
-
-  if (!replies.length) {
-    await supabase
-      .from("proactive_events")
-      .update({
-        status: "pending",
-        processed_at: null,
-        scheduled_for: new Date(Date.now() + 20 * 60_000).toISOString(),
-        decision_reason:
-          "The proactive generator returned no message; retry with refreshed context.",
-      })
-      .eq("id", event.id);
-
-    return false;
-  }
-
-  const { data: conversations } =
-    await supabase
-      .from("conversations")
-      .select("id,title,updated_at")
-      .eq("user_id", session.user.id)
-      .order("updated_at", { ascending: false });
-
-  const conversation =
-    conversations?.find((item) =>
-      item.title
-        ?.toLowerCase()
-        .includes("dominic")
-    ) ??
-    conversations?.[0];
-
-  if (!conversation) {
-    await supabase
-      .from("proactive_events")
-      .update({
-        status: "pending",
-        processed_at: null,
-        scheduled_for:
-          new Date(
-            Date.now() + 15 * 60_000
-          ).toISOString(),
-        decision_reason:
-          "No Dominic conversation exists yet; retry after Chat has one.",
-      })
-      .eq("id", event.id);
-
-    return false;
-  }
-
-  const now =
-    new Date().toISOString();
-
-  const rows =
-    replies.map((content) => ({
-      user_id: session.user.id,
-      conversation_id:
-        conversation.id,
-      role: "assistant",
-      speaker_name: "Dominic",
-      content,
-      created_at: now,
-    }));
-
-  const { data: inserted, error: insertError } =
-    await supabase
-      .from("messages")
-      .insert(rows)
-      .select("id");
-
-  if (insertError) {
-    throw insertError;
-  }
-
-  const messageId =
-    inserted?.[0]?.id ?? null;
-
-  await supabase
-    .from("proactive_events")
-    .update({
-      status: "sent",
-      processed_at: now,
-      message_id: messageId,
-      decision_reason:
-        event.decision_reason ??
-        "Dominic initiated from live context.",
-      context: {
-        ...(event.context &&
-        typeof event.context === "object" &&
-        !Array.isArray(event.context)
-          ? event.context
-          : {}),
-        delivered_at: now,
-        delivery_mode:
-          presence.togetherNow
-            ? "co_present"
-            : "remote",
-      },
-    })
-    .eq("id", event.id);
-
-  if (
-    !presence.togetherNow &&
-    messageId
-  ) {
-    const preview =
-      replies.join(" ").slice(0, 180);
-
-    const { error: pushError } =
-      await supabase
-        .from("push_outbox")
-        .insert({
-          user_id:
-            session.user.id,
-          message_id:
-            messageId,
-          title:
-            "Dominic",
-          body:
-            preview,
-          notification_type:
-            "dominic_proactive",
-          target_route:
-            "/?screen=chat",
-          status:
-            "pending",
-          metadata: {
-            source:
-              "dominic_proactive",
-            proactive_event_id:
-              event.id,
-            interaction_mode:
-              "remote",
-          },
-        });
-
-    if (pushError) {
-      console.error(
-        "Dominic proactive message was saved, but push could not be queued:",
-        pushError
-      );
-    }
-  }
-
-  await supabase
-    .from("conversations")
-    .update({
-      updated_at: now,
-    })
-    .eq("id", conversation.id)
-    .eq("user_id", session.user.id);
-
-  await loadHistory(false);
-  return true;
-}
-
 async function requestDominicReply(
   combinedMessage: string,
   photoContext?: {
@@ -3942,130 +3465,11 @@ const liveDateContext =
           replyTo:
             replyTo ?? null,
 
-          interactionGuidance:
-            dominicPresence?.togetherNow
-              ? "Alloah and Dominic are physically together. Treat text wrapped in single asterisks from either side as real-time body language or physical action in the shared scene. Respond with grounded continuity; affectionate touch is possible when natural."
-              : "Alloah and Dominic are physically separate. Do not treat physical touch as currently possible unless the conversation explicitly changes the physical context.",
+          interactionGuidance: "Dominic is relationally present with Alloah in their shared conversational experience. Do not track a separate physical location, room, distance, arrival, departure, or movement between rooms. Natural affectionate gestures may appear when the conversation and mutual consent support them. An active Date may provide its own specific shared scene.",
 
                     liveDateContext,
 
           liveDatePrompt,
-
-          dominicContext:
-            dominicState
-              ? {
-                  activity:
-                    dominicState.activity,
-
-                  location:
-                    dominicState.location,
-
-                  mood:
-                    dominicState.mood ??
-                    null,
-
-                  energy:
-                    dominicState.energy ??
-                    null,
-
-                  startedAt:
-                    dominicState.startedAt,
-
-                  nextChangeAt:
-                    dominicState.nextChangeAt,
-
-                  detail:
-                    dominicState.detail ??
-                    null,
-
-                  wearing:
-                    dominicWearingLabel,
-
-                  listening:
-                    activeListeningTrack
-                      ? {
-                          title:
-                            activeListeningTrack.title,
-                          artist:
-                            activeListeningTrack.artist ??
-                            null,
-                          owner:
-                            activeListeningTrack.owner,
-                        }
-                      : null,
-
-                  isHome:
-                    dominicState.location !== "out",
-
-                  togetherNow:
-                    dominicPresence?.togetherNow ??
-                    false,
-
-                  chatActive:
-                    dominicPresence?.chatActive ?? false,
-
-                  presenceReason:
-                    dominicPresence?.reason ??
-                    "separate",
-
-                  sharedPlace:
-                    dominicPresence?.place ??
-                    null,
-
-                  availability:
-                    [
-                      "sleeping",
-                      "showering",
-                      "performing",
-                      "rehearsing",
-                      "recording",
-                      "driving",
-                    ].includes(
-                      dominicState.activity
-                    )
-                      ? "low"
-                      : [
-                          "with_friends",
-                          "working",
-                          "at_the_studio",
-                          "traveling",
-                        ].includes(
-                          dominicState.activity
-                        )
-                        ? "medium"
-                        : "high",
-
-                  interactionMode:
-                    dominicPresence?.togetherNow
-                      ? "co_present"
-                      : "remote",
-
-                  physicalActionPolicy:
-                    dominicPresence?.togetherNow
-                      ? {
-                          allowed: true,
-                          syntax:
-                            "Wrap brief physical/body-language actions in single asterisks, e.g. *wraps an arm around her waist*. Keep spoken words outside the asterisks.",
-                          naturalExamples: [
-                            "hug",
-                            "kiss forehead",
-                            "hold hands",
-                            "lean closer",
-                            "play with her hair",
-                            "sit beside her",
-                            "hand her something",
-                            "walk to another room",
-                          ],
-                          continuity:
-                            "Actions must respect current room, activity, live Date context and what just happened. Small affectionate gestures are transient and should not become diary objects by default.",
-                        }
-                      : {
-                          allowed: false,
-                          syntax:
-                            "Do not narrate impossible touch or co-present physical contact while separate. Use remote speech, intention or longing instead.",
-                        },
-                }
-              : null,
 
           alloahPresence: { location: alloahLocation },
 
@@ -4454,17 +3858,6 @@ async function sendMessage(
   if (!clean) {
     return;
   }
-
-  // Interaction state is separate from physical location and uses no AI call.
-  setDominicPresence((current) => ({
-    togetherNow: current?.togetherNow ?? false,
-    reason: current?.reason ?? "separate",
-    place: current?.place ?? null,
-    dateId: current?.dateId ?? null,
-    chatActive: true,
-  }));
-  void setDominicChatInteraction(session.user.id, true)
-    .catch((error) => console.error("Could not refresh Dominic chat interaction:", error));
 
   // If the user pastes the SAME failed message instead of tapping Retry,
   // preserve its logical send ID. The server can then replay a confirmed
@@ -5166,16 +4559,9 @@ const inviteToListenTogether = () => {
       .filter((line) => line.trim().length > 0)
       .join("\n");
 
-    const currentState = dominicState
-      ? [
-          `Activity: ${dominicState.activity || "not recorded"}`,
-          `In-app location: ${dominicState.location || "not recorded"}`,
-          `Mood: ${dominicState.mood || "not recorded"}`,
-          `Energy: ${dominicState.energy || "not recorded"}`,
-          dominicState.detail ? `Current detail: ${dominicState.detail}` : null,
-          dominicWearingLabel ? `Clothing: ${dominicWearingLabel}` : null,
-        ].filter(Boolean).join("\n")
-      : "No current in-app state is available. Do not invent a specific activity or location.";
+    const currentState = dominicWearingLabel
+      ? `Clothing: ${dominicWearingLabel}`
+      : "No physical location, room, activity, or movement is tracked for Dominic. Use the scene described in my request.";
 
     const sceneCommitments = nearbyCommitments
       .slice(0, 8)
@@ -5396,12 +4782,7 @@ const inviteToListenTogether = () => {
             fallbackPhoto={
               dominic
             }
-            liveDetails={[
-              dominicState?.location ? (dominicState.location === "out" ? "Away from home" : dominicState.location) : null,
-              dominicState?.mood ?? null,
-              dominicWearingLabel ? `Wearing · ${dominicWearingLabel}` : null,
-              dominicPresence?.chatActive ? "Here in the conversation" : null,
-            ].filter((detail): detail is string => Boolean(detail))}
+            liveDetails={dominicWearingLabel ? [`Wearing · ${dominicWearingLabel}`] : []}
             onSaved={
               updateProfile
             }
@@ -5419,25 +4800,11 @@ const inviteToListenTogether = () => {
             <span className="messenger-person-heart" aria-hidden="true">♡</span>
           </h1>
 
-          {(dominicState?.mood || dominicWearingLabel || dominicPresence?.chatActive) && (
-            <div className="messenger-presence-meta">
-              {dominicState?.location && (
-                <span>{dominicState.location === "out" ? "away from home" : dominicState.location}</span>
-              )}
-              {dominicState?.mood && (
-                <span>{dominicState.mood}</span>
-              )}
-              {dominicPresence?.chatActive && (
-                <span className="messenger-chatting-status">talking with you</span>
-              )}
-              {dominicWearingLabel && (
-                <span
-                  className="messenger-wearing"
-                  title={dominicWearingLabel}
-                >
-                  wearing · {dominicWearingLabel}
-                </span>
-              )}
+          {dominicWearingLabel && (
+            <div className="messenger-person-meta">
+              <span className="messenger-wearing" title={dominicWearingLabel}>
+                wearing · {dominicWearingLabel}
+              </span>
             </div>
           )}
         </div>
@@ -7281,10 +6648,10 @@ function ChatProfileSheet({
       {owner ===
         "dominic" && (
         <p className="chat-profile-ownership-note">
-          This is Dominic's profile state.
+          This is Dominic's profile.
           His autonomy can update the same
-          photo, bio and presence instead of
-          creating a separate fake profile.
+          photo and bio instead of creating
+          a separate fake profile.
         </p>
       )}
 

@@ -157,4 +157,12 @@ describe("Dominic conversational chemistry and emotional context", () => {
     expect(source).toContain("Do not reflexively switch into a clinical checklist");
     expect(source).toContain("concrete, credible immediate danger");
   });
+  test("keeps initiative natural without a weekly quota or physical presence simulation", () => {
+    expect(source).toContain("NATURAL INITIATIVE");
+    expect(source).toContain("There is no weekly quota");
+    expect(source).not.toContain("GESTURE CADENCE");
+    expect(source).not.toContain("MUST make one small, grounded gesture");
+    expect(source).toContain("Dominic has no app-tracked physical location");
+  });
+
 });

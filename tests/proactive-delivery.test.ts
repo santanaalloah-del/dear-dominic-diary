@@ -5,7 +5,6 @@ const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.
 const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url), "utf8");
 const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
 const heartbeat = readFileSync(new URL("../src/routes/api.dominic-heartbeat.ts", import.meta.url), "utf8");
-const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 const service = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
 const music = readFileSync(new URL("../supabase/functions/_shared/music-autonomy.ts", import.meta.url), "utf8");
@@ -210,8 +209,8 @@ describe("Dominic spontaneous opportunity scheduling", () => {
 
 });
 
-describe("Dominic initiative decisions require action", () => {
-  test("background Brain2 authoring has no message, event, or diary quota", () => {
+describe("Dominic initiative and presence boundaries", () => {
+  test("background Brain2 authoring remains disabled and never creates quota-driven messages", () => {
     expect(brain).toContain("Background AI authoring is disabled");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
     expect(brain).not.toContain("There is no silent outcome");
@@ -219,42 +218,39 @@ describe("Dominic initiative decisions require action", () => {
     expect(brain).not.toContain("diary_entry is REQUIRED");
   });
 
-  test("legacy heartbeat is retired instead of running a second personality pipeline", () => {
-    expect(heartbeat).toContain("legacy heartbeat is retired");
-    expect(heartbeat).toContain("Brain2 proactive-brain pipeline");
-    expect(heartbeat).not.toContain('status: "skipped"');
+  test("legacy heartbeat and physical Life Loop are retired", () => {
+    expect(heartbeat).toContain("410");
+    expect(heartbeat).not.toContain("dominicState");
+    const lifeLoop = readFileSync(new URL("../supabase/functions/dominic-life-loop/index.ts", import.meta.url), "utf8");
+    expect(lifeLoop).toContain("status: 410");
+    expect(lifeLoop).toContain("physical location and movement simulation have been retired");
   });
 
-  test("state transitions do not enqueue background check-ins", () => {
-    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("Background AI authoring is disabled");
-    expect(schedulerBody).not.toContain('.from("proactive_events")');
+  test("Dominic has no tracked location, room, movement, or chat-presence state", () => {
+    expect(chat).not.toContain("@/lib/dominic-state");
+    expect(chat).not.toContain("dominicState");
+    expect(chat).not.toContain("dominicPresence");
+    expect(chat).not.toContain("change_live_state");
+    expect(chat).not.toContain("setDominicChatInteraction");
+    expect(service).toContain("Dominic has no app-tracked physical location");
+    expect(service).not.toContain("dominicContext");
+    expect(service).not.toContain("togetherNow");
   });
 
-  test("legacy state-check-in processing is retired", () => {
-    const processorBody = state.slice(state.indexOf("export async function processDominicStateCheckIns"), state.indexOf("export async function recordDominicAction"));
-    expect(processorBody).toContain("Legacy state-check-in events are retired");
-    expect(processorBody).not.toContain('.from("proactive_events")');
-  });
-
-  test("the legacy state helper and chat delivery helper retain their retry safeguards", () => {
-    expect(state).toContain('decision: "send" | "reschedule"');
-    expect(state).not.toContain('decision: "skip"');
-    expect(state).not.toContain('status: "skipped"');
-    expect(state).toContain('status: "pending"');
-    expect(chat).not.toContain('status: "skipped"');
-    expect(chat).toContain("The proactive generator returned no message; retry with refreshed context.");
-    expect(chat).toContain("Dominic state unavailable; retry after context refresh.");
+  test("Alloah keeps her own Home, Work, and Out status", () => {
+    expect(chat).toContain('type AlloahLocation = "home" | "work" | "out"');
+    expect(chat).toContain('{ value: "home", label: "Home" }');
+    expect(chat).toContain('{ value: "work", label: "Work" }');
+    expect(chat).toContain('{ value: "out", label: "Out" }');
   });
 
   test("ordinary Chat may prepare an optional follow-up without background authoring", () => {
     expect(service).toContain("AUTONOMY AND BACKGROUND ACTIVITY BOUNDARY:");
-    expect(service).toContain("separate proactive-brain system");
+    expect(service).toContain("proactive delivery worker may deliver a meaningful follow-up");
     expect(service).toContain("extractProactiveFollowup(rawReply)");
     expect(brain).toContain("only_prepared_followups");
     expect(brain).toContain("Background AI authoring is disabled");
   });
-
 });
 
 describe("meaningful song sharing is event-driven and verifiable", () => {
