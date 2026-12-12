@@ -10,7 +10,7 @@ const memorySource = readFileSync(
   "utf8",
 );
 const relationshipMigration = readFileSync(
-  new URL("../supabase/migrations/20261208170000_phase2_brain2_relationship_canon.sql", import.meta.url),
+  new URL("../supabase/migrations/20261208193935_phase2_brain2_relationship_canon.sql", import.meta.url),
   "utf8",
 );
 
