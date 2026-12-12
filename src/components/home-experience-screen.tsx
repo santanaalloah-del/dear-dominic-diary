@@ -46,12 +46,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   useEffect(() => {
     let active = true;
     let refreshTimer: number | undefined;
-    // Keep Preview safe until the matching Supabase Edge Function is deployed.
-    if (import.meta.env.VITE_DOMINIC_HOME_NOTE_EPHEMERAL !== "true") {
-      setDailyNote(null);
-      return () => { active = false; };
-    }
-
     const cacheKey = `diario-dominic-home-note-v2:${session.user.id}`;
     const nextInterval = () => (3 + Math.random() * 4) * 60 * 60 * 1000;
     const scheduleRefresh = (delay: number) => {
@@ -148,12 +142,12 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
 
       <section className="home-dominic-daily-note" aria-label={isNight ? "Good night note from Dominic" : "Good morning note from Dominic"}>
         <div className="home-daily-note-topline">
-          <span className="type-overline">{dailyNote ? "A LITTLE NOTE FROM DOMINIC" : "A NOTE FOR ANOTHER MOMENT"}</span>
+          <span className="type-overline">{"A LITTLE NOTE FROM DOMINIC"}</span>
           <span>{time.dateLabel}</span>
         </div>
         <div className="home-daily-note-paper">
-          <p className="home-daily-note-greeting type-handwritten">{dailyNote ? (isNight ? "A thought before the day ends." : "Something I wanted to tell you.") : "He is thinking of something to tell you."}</p>
-          <p className="home-daily-note-message type-handwritten">{dailyNote ?? "A little thought from Dominic will find its way here soon."}</p>
+          <p className="home-daily-note-greeting type-handwritten">{dailyNote ? (isNight ? "A thought before the day ends." : "Something I wanted to tell you.") : "A quiet page for now."}</p>
+          <p className="home-daily-note-message type-handwritten">{dailyNote ?? "No note has arrived just yet. Come back in a little while."}</p>
           {dailyNote && <p className="home-daily-note-signature type-handwritten">Yours, Dominic <span aria-hidden="true">♡</span></p>}
         </div>
         <button type="button" className="home-daily-note-reply" onClick={writeBackToDominic}>Write back to him <ArrowUpRight size={14} /></button>

@@ -25,8 +25,11 @@ export const Conversation = ({ className, ...props }: ConversationProps) => (
 /** Restore the newest messages after async history has mounted. The two
  * animation frames let the scroll container measure its final content height
  * before asking StickToBottom to move to the end. */
+/** Restore the newest messages after async history has mounted.
+ * Use the exact viewport/content refs provided by use-stick-to-bottom.
+ * This avoids selecting the wrong nested scroller on mobile Safari. */
 export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => {
-  const { scrollToBottom } = useStickToBottomContext();
+  const { scrollToBottom, scrollRef, contentRef } = useStickToBottomContext();
 
   useEffect(() => {
     if (!enabled) return;
@@ -35,31 +38,15 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
     let userHasTakenControl = false;
     let frames: number[] = [];
     let timers: number[] = [];
-    const root = document.querySelector<HTMLElement>(".messenger-conversation");
-    const content = root?.querySelector<HTMLElement>(".messenger-messages");
-
-    // StickToBottom owns the viewport. Find that viewport (never the inner
-    // content node) so the DOM fallback remains correct if its API runs before
-    // the mobile layout has finished mounting.
-    const findViewport = () => {
-      if (!root) return null;
-      const candidates = [
-        root,
-        ...Array.from(root.querySelectorAll<HTMLElement>("*")),
-      ];
-      return candidates.find((node) => {
-        if (node === content) return false;
-        const style = window.getComputedStyle(node);
-        return node.scrollHeight > node.clientHeight + 2 &&
-          /auto|scroll|overlay/.test(style.overflowY);
-      }) ?? null;
-    };
+    const viewport = scrollRef.current;
+    const content = contentRef.current;
 
     const restore = () => {
-      if (cancelled || userHasTakenControl) return;
-      scrollToBottom();
-      const viewport = findViewport();
-      if (viewport) viewport.scrollTop = viewport.scrollHeight;
+      if (cancelled || userHasTakenControl || !viewport) return;
+      // The library keeps its internal lock in sync; the direct assignment is
+      // the deterministic fallback for a remounted, already-hydrated history.
+      void scrollToBottom();
+      viewport.scrollTop = viewport.scrollHeight;
     };
 
     const scheduleRestore = () => {
@@ -71,7 +58,7 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
 
     const settle = () => {
       scheduleRestore();
-      [80, 180, 400, 800, 1200, 1800].forEach((delay) => {
+      [60, 160, 320, 650, 1100].forEach((delay) => {
         timers.push(window.setTimeout(restore, delay));
       });
     };
@@ -87,7 +74,6 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
       settle();
     };
 
-    const viewport = findViewport();
     viewport?.addEventListener("wheel", takeControl, { passive: true });
     viewport?.addEventListener("touchmove", takeControl, { passive: true });
     viewport?.addEventListener("pointerdown", takeControl, { passive: true });
@@ -106,14 +92,9 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
       : null;
     if (content) mutationObserver?.observe(content, { childList: true, subtree: true });
 
-    const intersectionObserver = root && typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver((entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) releaseForReentry();
-        }, { threshold: 0.01 })
-      : null;
-    if (root) intersectionObserver?.observe(root);
-
-    const onReturn = () => releaseForReentry();
+    const onReturn = () => {
+      if (document.visibilityState === "visible") releaseForReentry();
+    };
     window.addEventListener("focus", onReturn);
     window.addEventListener("pageshow", onReturn);
     document.addEventListener("visibilitychange", onReturn);
@@ -126,7 +107,6 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
       timers.forEach(window.clearTimeout);
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
-      intersectionObserver?.disconnect();
       viewport?.removeEventListener("wheel", takeControl);
       viewport?.removeEventListener("touchmove", takeControl);
       viewport?.removeEventListener("pointerdown", takeControl);
@@ -134,7 +114,7 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
       window.removeEventListener("pageshow", onReturn);
       document.removeEventListener("visibilitychange", onReturn);
     };
-  }, [enabled, scrollToBottom]);
+  }, [enabled, scrollToBottom, scrollRef, contentRef]);
 
   return null;
 };

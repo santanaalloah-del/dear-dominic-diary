@@ -17,7 +17,6 @@ import {
   Music2,
   Palette,
   Pause,
-  Phone,
   Play,
   Plus,
   RotateCcw,
@@ -26,7 +25,6 @@ import {
   Search,
   SendHorizontal,
   Smile,
-  Video,
   MessageCircle,
 Sparkles,
 } from "lucide-react";
@@ -5362,6 +5360,12 @@ const inviteToListenTogether = () => {
             fallbackPhoto={
               dominic
             }
+            liveDetails={[
+              dominicState?.location ? (dominicState.location === "out" ? "Away from home" : dominicState.location) : null,
+              dominicState?.mood ?? null,
+              dominicWearingLabel ? `Wearing · ${dominicWearingLabel}` : null,
+              dominicPresence?.chatActive ? "Here in the conversation" : null,
+            ].filter((detail): detail is string => Boolean(detail))}
             onSaved={
               updateProfile
             }
@@ -5435,20 +5439,6 @@ const inviteToListenTogether = () => {
               ))}
             </div>
           </div>
-          <button
-            aria-label="Call Dominic"
-            title="Call"
-          >
-            <Phone />
-          </button>
-
-          <button
-            aria-label="Video call Dominic"
-            title="Video"
-          >
-            <Video />
-          </button>
-
           <Sheet>
             <SheetTrigger asChild>
               <button
@@ -6564,6 +6554,7 @@ function ChatProfileSheet({
   owner,
   fallbackPhoto,
   statusCopy,
+  liveDetails = [],
   onSaved,
   onOpen,
 }: {
@@ -6577,6 +6568,8 @@ function ChatProfileSheet({
     string | null;
   statusCopy?:
     string;
+  liveDetails?:
+    string[];
   onSaved:
     (
       profile:
@@ -7010,6 +7003,11 @@ function ChatProfileSheet({
 
           {statusCopy && (
             <small>{statusCopy}</small>
+          )}
+          {liveDetails.length > 0 && (
+            <ul className="chat-profile-live-details">
+              {liveDetails.map((detail) => <li key={detail}>{detail}</li>)}
+            </ul>
           )}
         </div>
       </section>
