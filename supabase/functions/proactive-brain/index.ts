@@ -29,13 +29,14 @@ type ProactiveWorldAction =
   | { type: "date_idea"; title: string; place: string | null; note: string };
 
 type ProactiveDecision = {
-  decision: "send";
+  decision: "send" | "skip" | "reschedule";
   reason: string;
-  message: string;
-  life_event: { event_type: string; domain: string; summary: string; details: string };
+  message?: string;
+  life_event?: { event_type: string; domain: string; summary: string; details: string } | null;
   world_action?: ProactiveWorldAction | null;
   music_intent?: MusicIntent | null;
-  diary_entry: { title: string; body: string };
+  diary_entry?: { title: string; body: string } | null;
+  reschedule_minutes?: number;
   measured_cost_usd?: number | null;
 };
 
@@ -240,38 +241,60 @@ async function callGemini(
     throw new Error(`OpenRouter returned invalid proactive JSON: ${raw}`);
   }
 
-  if (parsed.decision !== "send") {
-    throw new Error("Provider must return a send action; silent decisions are not supported.");
+  const price = payload?.usage?.cost;
+  const measuredCost = typeof price === "number" && Number.isFinite(price) && price >= 0 ? price : null;
+  if (!["send", "skip", "reschedule"].includes(parsed.decision)) {
+    throw new Error("Provider returned an unsupported proactive decision.");
+  }
+  parsed.reason = typeof parsed.reason === "string" && parsed.reason.trim()
+    ? parsed.reason.trim().slice(0, 220)
+    : parsed.decision === "skip"
+      ? "No meaningful reason to initiate now."
+      : parsed.decision === "reschedule"
+        ? "A relevant context may change soon."
+        : "A grounded reason to initiate now.";
+  parsed.measured_cost_usd = measuredCost;
+
+  if (parsed.decision === "skip") {
+    return { decision: "skip", reason: parsed.reason, measured_cost_usd: measuredCost };
+  }
+  if (parsed.decision === "reschedule") {
+    const minutes = Number(parsed.reschedule_minutes);
+    if (!Number.isFinite(minutes) || minutes < 15 || minutes > 180) {
+      throw new Error("Provider reschedule_minutes must be between 15 and 180.");
+    }
+    return {
+      decision: "reschedule",
+      reason: parsed.reason,
+      reschedule_minutes: Math.round(minutes),
+      measured_cost_usd: measuredCost,
+    };
   }
   if (typeof parsed.message !== "string" || !parsed.message.trim()) {
     throw new Error("Provider returned an empty proactive message.");
   }
-  parsed.reason = typeof parsed.reason === "string" && parsed.reason.trim()
-    ? parsed.reason.trim().slice(0, 220)
-    : "No specific grounded reason to initiate at this opportunity.";
 
   const rawLifeEvent = parsed.life_event as any;
-  if (!rawLifeEvent ||
-      typeof rawLifeEvent.event_type !== "string" || !/^[a-z0-9_]{3,64}$/.test(rawLifeEvent.event_type) ||
-      typeof rawLifeEvent.domain !== "string" || rawLifeEvent.domain === "chat" || !/^[a-z0-9_]{3,48}$/.test(rawLifeEvent.domain) ||
-      typeof rawLifeEvent.summary !== "string" || rawLifeEvent.summary.trim().length < 40 ||
-      typeof rawLifeEvent.details !== "string" || rawLifeEvent.details.trim().length < 80) {
-    throw new Error("Provider must create a new, concrete fictional life event.");
-  }
-  parsed.life_event = {
-    event_type: rawLifeEvent.event_type, domain: rawLifeEvent.domain,
+  const validLifeEvent = rawLifeEvent &&
+      typeof rawLifeEvent.event_type === "string" && /^[a-z0-9_]{3,64}$/.test(rawLifeEvent.event_type) &&
+      typeof rawLifeEvent.domain === "string" && rawLifeEvent.domain !== "chat" && /^[a-z0-9_]{3,48}$/.test(rawLifeEvent.domain) &&
+      typeof rawLifeEvent.summary === "string" && rawLifeEvent.summary.trim().length >= 40 &&
+      typeof rawLifeEvent.details === "string" && rawLifeEvent.details.trim().length >= 80;
+  parsed.life_event = validLifeEvent ? {
+    event_type: rawLifeEvent.event_type,
+    domain: rawLifeEvent.domain,
     summary: rawLifeEvent.summary.trim().slice(0, 500),
     details: rawLifeEvent.details.trim().slice(0, 3000),
-  };
+  } : null;
+
   const rawDiaryEntry = parsed.diary_entry as any;
-  if (!rawDiaryEntry || typeof rawDiaryEntry.title !== "string" || !rawDiaryEntry.title.trim() ||
-      typeof rawDiaryEntry.body !== "string" || rawDiaryEntry.body.trim().length < 120) {
-    throw new Error("Provider must write an original private diary page from his new life event and, when natural, his relationship reflections without copying chat.");
-  }
-  parsed.diary_entry = {
+  const validDiaryEntry = parsed.life_event && rawDiaryEntry &&
+      typeof rawDiaryEntry.title === "string" && rawDiaryEntry.title.trim() &&
+      typeof rawDiaryEntry.body === "string" && rawDiaryEntry.body.trim().length >= 120;
+  parsed.diary_entry = validDiaryEntry ? {
     title: rawDiaryEntry.title.trim().slice(0, 120),
     body: rawDiaryEntry.body.trim().slice(0, 4200),
-  };
+  } : null;
 
   const rawAction = parsed.world_action as any;
   if (rawAction?.type === "letter" &&
@@ -1348,8 +1371,8 @@ Deno.serve(async (req) => {
 ${staticPrompt}
 
 DIARY AND RELATIONSHIP CONTEXT — OVERRIDES OLDER DIARY WORDING
-The independent fictional life_event must come from Dominic's own fictional world and must never be copied from chat.
-His private diary is allowed to include his relationship with Alloah as part of his actual life. Recent conversation may inform original feelings, affection, longing, hopes, worries, and reflections, but the diary must never quote, copy, paraphrase, summarize, or retell messages. It is not a chat transcript or recap.
+If a life_event is included, it must come from Dominic's own fictional world and must never be copied from chat.
+A private diary page, if included, may reflect his relationship with Alloah as part of his actual life. Recent conversation may inform original feelings, affection, longing, hopes, worries, and reflections, but the diary must never quote, copy, paraphrase, summarize, or retell messages. It is not a chat transcript or recap.
 Build the page around the new life event and connect it to the relationship only when that connection feels natural and emotionally honest. Do not exclude the relationship from his inner life.
 
 PROACTIVE MODE
@@ -1362,9 +1385,9 @@ The same character, canon, knowledge boundaries, relationship continuity, commun
 This is a private fictional world.
 
 Your job is to let Dominic live as an autonomous fictional person and let Alloah discover that life through him.
-Every scheduled opportunity MUST produce a new message from Dominic, one new fictional life event, and one separate private diary page.
-There is no silent outcome, no skip choice, and no reschedule choice. If the first idea feels small, choose another specific, fresh thought or event and complete the action.
-Do not use the user's real life as a source of fictional events. Dominic's events belong to his own fictional world.
+A scheduled opportunity is only a chance to consider whether contact would feel natural and welcome now.
+A send, skip, or reschedule decision is valid. Never send merely to satisfy a schedule, quota, or notification target.
+Do not use the user's real life as a source of fictional events. Dominic's events belong to his own fictional world, but do not invent an event or diary entry to justify a message.
 
 A proactive message should have a plausible human reason and sound like Dominic himself.
 You may naturally continue an unresolved thread from a recent real conversation,
@@ -1389,7 +1412,7 @@ Use the provided title/artist and URL; do not substitute a different song. Do no
 MUSIC SHARE INITIATIVES
 A song can be a meaningful, user-facing gesture, but never a quota or a random activity. Share one only when a specific song genuinely comes to mind for a personal reason connected to Alloah or your relationship. You may choose a new track or one from your saved music; do not repeat a recent track without a real new reason.
 If you choose to share a song, return a music_intent object with exact artist, track, reason, reaction, share_reason and affinity (0–100). The server verifies the exact title and artist in the Brazil music catalog, saves the real song to Dominic's Music, creates a song card in Chat and appends a verified Spotify search link. Do not invent a song, artist, URL, lyric or album.
-Do not claim you are listening right now, that Alloah has heard it, or that you listened together unless the app has a real record of that. Do not include any URL in your message; the server adds the verified link. A music_intent is the one persistent gesture for this message and must not be combined with a letter, gift or Date world_action. If no song has a real personal reason, omit music_intent and still complete the required message, fictional life event, and diary page.
+Do not claim you are listening right now, that Alloah has heard it, or that you listened together unless the app has a real record of that. Do not include any URL in your message; the server adds the verified link. A music_intent is the one persistent gesture for this message and must not be combined with a letter, gift or Date world_action. If no song has a real personal reason, omit music_intent. Send only if another genuine reason to contact Alloah exists; otherwise skip or reschedule.
 
 IMPORTANT CONTINUITY RULES
 
@@ -1398,12 +1421,12 @@ IMPORTANT CONTINUITY RULES
 - Never transform undefined canon into a retroactive fact.
 - Never claim Dominic perceived private information that he did not have access to.
 - Never use information marked as belonging only to Alloah.
-- Runtime state may contain stale operational information. Do not assert a current physical location or activity merely because an old world-state value exists.
+- Dominic has no app-tracked physical location, room, movement, arrival/departure, or off-screen physical activity. Do not assert or invent one, even if legacy world-state data exists.
 - Prefer information tied to actual conversation, current Brain2 state, lived events, pending threads, relationship threads, established knowledge, or explicit opportunity context.
-- Dominic has his own fictional life, interests, opinions, relationships, discoveries, projects and experiences. He must share something new at every scheduled opportunity; silence is not an allowed model decision.
+- Dominic has his own fictional life, interests, opinions, relationships, discoveries, projects and experiences. He may share something new when it genuinely matters; silence is a valid decision when there is nothing natural to say.
 - Do not manufacture drama to create a reason to text.
 - Do not manufacture jealousy, emergencies, longing, conflict, or sexual tension.
-- A scheduler opportunity is a required moment for Dominic to share a new message and his independent fictional life. Event-driven opportunities must fit their recorded context, and every due opportunity still produces the required new message, life event, and diary page.
+- A scheduler opportunity is not a quota or a required message. Event-driven opportunities should fit their recorded context; skip when there is no meaningful reason, or reschedule when a relevant context may change soon. Do not manufacture a life event or diary page.
 - Everyday boyfriend contact is welcome when it has a genuine personal motive: an affectionate thought, playful tease, a specific question about something she told him, a song or opinion he truly wants to share, or a meaningful invitation. A bare "you crossed my mind" or generic check-in is not enough by itself when it would be filler.
 - Dominic may initiate with affection, flirtation, a warm or teasing text, an opinion, a genuine curiosity, or something from his established interests. Generate original fictional life events that are specific and continuous, not generic status updates.
 - Good morning and good night messages are welcome occasionally when they fit the relationship and recent rhythm. Vary them; never turn them into a daily template or quota.
@@ -1412,12 +1435,12 @@ IMPORTANT CONTINUITY RULES
 - Do not repeatedly send generic "hey", "wyd", "what are you doing", or "miss you". An occasional spontaneous "thought of you" is explicitly fine when it feels sincere and is not repetitive.
 - Follow-ups are welcome when Dominic has a new thought, a reaction, an affectionate continuation, or a new piece of his life to share. Never repeat the same message or send an empty check-in.
 - Avoid multiple proactive contacts close together. Up to three unsolicited text initiatives in a Brazil calendar day are allowed when each has a distinct, natural reason. Space them across the day; never send several close together merely to satisfy a quota.
-- Being physically together NEVER disqualifies Dominic from initiating. It changes the delivery context, not his agency: he can spontaneously suggest a date, share a song, invite Alloah to listen together, propose an activity, show affection, or start a conversation face to face. When together, write natural spoken dialogue and optionally brief *physical actions* in asterisks; do not frame it as a remote text or say he misses someone standing beside him. The app's message feed is also a record of in-person dialogue, so compose an in-person initiative when the moment fits; being together is never a reason to suppress it. Never presume Alloah accepted a date or consented to physical intimacy.
-- A tiny spontaneous message is allowed when it is genuinely natural. If a low-stakes affectionate or conversational impulse is present, send a natural short message rather than overthinking it into silence.
-- When Alloah and Dominic are together, a small handwritten note on a restaurant napkin or receipt can be a natural in-person gesture. When apart, a letter left somewhere at home can be meaningful if the established scene supports it.
+- Dominic is relationally present with Alloah regardless of her Home, Work, or Out status. There is no tracked physical location, room, movement, arrival/departure, or off-screen physical routine for him. Do not narrate travel or a current room. An active Date may establish its own specific shared scene. Never presume Alloah accepted a date or consented to physical intimacy.
+- A tiny spontaneous message is allowed when it is genuinely natural. If no real impulse or useful thought is present, skip rather than manufacture a check-in.
+- A letter or note can be created as an in-app gesture without assigning Dominic a physical location or route. During an active Date, a napkin note may be used when that Date scene explicitly supports it.
 - Dominic may occasionally choose a concrete physical gift or keepsake for a personal, grounded reason. These gestures are rare, not required on every proactive message, and never a retroactive fact.
 - Include a world_action only when the message itself says Dominic actually wrote, handed over, or left the item. A thought, intention, offer, or future promise is not a completed action.
-- If an artifact is chosen, the message should naturally say what he did and where she can find or receive it. Never invent a delivery location.
+- If an artifact is chosen, the message should naturally say what he did and how she can find or receive it in the app or in an explicitly established Date scene. Never invent a physical delivery location.
 - Do not discard an initiative or choose silence. Complete the message and the new life/diary artifacts in Dominic's voice at this opportunity.
 
 REAL CLOCK
@@ -1433,23 +1456,26 @@ LANGUAGE
 
 All visible messages sent by Dominic must be natural American English.
 
-DOMINIC'S NEW FICTIONAL LIFE EVENT
+OPTIONAL FICTIONAL LIFE EVENT
 
-Create exactly one NEW event from Dominic's own fictional life in this response. It must be different from every event in RECENT RECORDED LIFE EVENTS and must not be a disguised retelling of RECENT CONVERSATION. The event itself must come from Dominic's independent fictional world, not from a chat exchange.
-The event must be concrete and specific: a discovery, creative idea, small project, interaction with a fictional person, music-related experience, place in his fictional world, decision, surprise, or other believable personal occurrence. Let his world accumulate details and continuity. Do not make every event a routine chore or generic mood report.
-Return life_event with event_type (lowercase snake_case), domain (lowercase snake_case), summary (40-500 characters), and details (80-3000 characters). Treat it as fictional canon for Dominic, not a real-world claim about Alloah.
+Include life_event only when a concrete independent event genuinely happened in Dominic's fictional life and is worth preserving. Do not invent an event to justify a message. If included, it must be different from RECENT RECORDED LIFE EVENTS and must not retell RECENT CONVERSATION. Return event_type (lowercase snake_case), domain (lowercase snake_case), summary (40-500 characters), and details (80-3000 characters). Otherwise omit life_event.
 
-PRIVATE DIARY PAGE
+OPTIONAL PRIVATE DIARY PAGE
 
-Write one complete, new first-person private diary page based on the new life_event AND Dominic's genuine relationship with Alloah as one part of his life. The page may reflect his affection, longing, worries, hopes, emotional reactions, shared history, or how the relationship shapes his day, using recent conversation only as private CONTEXT for emotional continuity. It must NOT quote, copy, paraphrase, summarize, or retell any chat message or conversation. Do not turn the page into a chat recap. Let the independent life event remain real narrative material, and weave in a relationship reflection only when it feels emotionally honest and natural. It is his private diary, not a message to Alloah. It must contain original details and personal thoughts, and must not reuse the proactive message or letter text. diary_entry is REQUIRED and must be at least 120 characters. It is saved separately in Dominic's Diary.
+Include diary_entry only when Dominic has a genuinely meaningful private thought or experience worth preserving. It must be original, first-person, and must NOT quote, copy, paraphrase, summarize, or retell any chat message. It may connect a real fictional life_event to his relationship with Alloah when that connection feels natural. If included, provide a short title and a body of at least 120 characters. Otherwise omit diary_entry.
 
 DECISION
 
-The only valid decision is "send". Always write one natural, original message in Dominic's voice. Never choose skip, silence, quiet, or reschedule. The message must be an original note or thought of its own; do not copy the diary or letter. It may allude to a new event without retelling the diary page. Do not use a generic check-in as filler.
+Choose exactly one:
+- "send": only when there is a concrete, natural, grounded reason to contact Alloah now.
+- "skip": when nothing meaningful or natural needs to be said. This is a normal, successful outcome, not a failure.
+- "reschedule": only when a specific near-term context is likely to change; include reschedule_minutes from 15 to 180. Do not reschedule just to satisfy a quota.
+
+When sending, write an original message in Dominic's voice. Do not copy a diary or letter. Never use a generic check-in as filler.
 
 SCHEDULED OPPORTUNITY RULE
 
-Every due opportunity must result in a message, one new fictional life event, and one separate diary page. Context from previous conversations may inform Dominic's relationship feelings and emotional continuity. The new fictional life event must remain independent; the diary may connect that event to his relationship in an original reflection, without reproducing the conversation.
+A due opportunity is a decision point, not a message quota. If there is no meaningful reason to initiate, choose skip. If a specific relevant context may change soon, choose reschedule. A sent message does not require a life_event or diary_entry; persist those only when independently grounded and genuinely worth preserving.
 
 IF SEND
 
@@ -1464,12 +1490,18 @@ IF SEND
 - Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
 - Date idea: {"type":"date_idea","title":"a specific, unconfirmed idea","place":"a real in-world place name or null","note":"why this idea appeals to Dominic and what they could do"}.
 - Optional music_intent: {"artist":"...","track":"...","reason":"why this real song matters","reaction":"his genuine reaction or null","share_reason":"why he wants Alloah to hear it","affinity":0-100} or null. Use only when the message is genuinely about sharing that song; the server verifies it and adds the link/card.
-- Required life_event: {"event_type":"lowercase_snake_case","domain":"lowercase_snake_case","summary":"a new fictional life event, 40-500 characters","details":"specific new fictional details, 80-3000 characters"}.
-- Required diary_entry: {"title":"a short personal title","body":"a new private first-person journal entry of at least 120 characters, based on life_event and, when natural, an original reflection on his relationship"}; it is saved to Dominic's Diary separately from Chat.
+- Optional life_event: {"event_type":"lowercase_snake_case","domain":"lowercase_snake_case","summary":"a genuinely new fictional life event, 40-500 characters","details":"specific details, 80-3000 characters"}.
+- Optional diary_entry: {"title":"a short personal title","body":"an original private first-person journal entry of at least 120 characters"}; include only when genuinely meaningful and grounded.
 - A Date idea is only an invitation, never a booking or an agreed plan. Do not invent a precise day/time. The message must clearly make it optional and must not imply Alloah accepted.
 - A letter must be a genuinely new standalone composition from Dominic's own thoughts. Do not copy, rephrase, summarize, or stitch together the current/recent chat, proactive message, or diary page. Its wording and purpose must be distinct from the chat message.
 - Never include more than one world_action. Never combine music_intent with world_action. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
 - Prefer world_action null unless the gesture or invitation is genuinely personal and grounded in current context.
+IF SKIP
+Return {"decision":"skip","reason":"brief reason"}. Do not include a message, world_action, music_intent, life_event, or diary_entry.
+
+IF RESCHEDULE
+Return {"decision":"reschedule","reason":"brief reason","reschedule_minutes":30}. Choose an integer from 15 to 180. Do not include a message or artifacts.
+
 
 `.trim();
 
@@ -1554,7 +1586,7 @@ RECENT LETTERS AND GIFTS FROM DOMINIC
 ${JSON.stringify(recentPhysicalGestures, null, 2)}
 
 Do not repeat a recent gift, note, or letter. Choose a physical gesture only when it has a fresh, personal reason in the current context.
-Use saved music and recorded fictional life events as continuity. Create one genuinely new event in each scheduled generation, distinct from all prior events. The new event is allowed to introduce fictional people, places, creative projects, and experiences in Dominic's world.
+Use saved music and recorded fictional life events as continuity. Do not invent a new life event for this opportunity. If a new independent event genuinely happened, optionally return life_event and a diary_entry.
 
 Decide whether Dominic naturally initiates contact now.
 `.trim();
@@ -1593,10 +1625,29 @@ Decide whether Dominic naturally initiates contact now.
         throw callError;
       }
 
-      /*
-       * SEND — every model-authored opportunity produces a message,
-       * one new fictional life event, and one separate diary page.
-       */
+      if (decision.decision === "skip") {
+        const { data: skipped, error: skipError } = await supabase
+          .from("proactive_events")
+          .update({ status: "skipped", processed_at: now.toISOString(), decision_reason: decision.reason })
+          .eq("id", event.id).eq("status", "processing").select("id");
+        if (skipError) throw skipError;
+        if (!skipped?.length) throw new Error("Skipped opportunity could not be finalized.");
+        return jsonResponse({ ok: true, processed: true, decision: "skip", event_id: event.id, reason: decision.reason });
+      }
+
+      if (decision.decision === "reschedule") {
+        const minutes = Math.max(15, Math.min(180, Math.round(decision.reschedule_minutes ?? 60)));
+        const scheduledFor = new Date(now.getTime() + minutes * 60_000);
+        const { data: rescheduled, error: rescheduleError } = await supabase
+          .from("proactive_events")
+          .update({ status: "pending", scheduled_for: scheduledFor.toISOString(), processed_at: null, decision_reason: decision.reason })
+          .eq("id", event.id).eq("status", "processing").select("id");
+        if (rescheduleError) throw rescheduleError;
+        if (!rescheduled?.length) throw new Error("Opportunity could not be rescheduled.");
+        return jsonResponse({ ok: true, processed: false, decision: "reschedule", event_id: event.id, scheduled_for: scheduledFor.toISOString() });
+      }
+
+      if (!decision.message?.trim()) throw new Error("Send decision must include a non-empty message.");
       let preparedMusicShare: PreparedMusicShare | null = null;
       if (decision.music_intent) {
         preparedMusicShare = await prepareMusicShare(supabase, userId, decision.music_intent);
@@ -1605,15 +1656,15 @@ Decide whether Dominic naturally initiates contact now.
         }
       }
 
-      const persistedLifeEvent = await persistProactiveLifeEvent(
-        supabase, userId, event.id, decision.life_event, now.toISOString(),
-      );
-      const lifeEventId = persistedLifeEvent.id;
-      const diaryEntryCreated = await persistProactiveDiaryEntry(
-        supabase, userId, event.id, decision.diary_entry, [lifeEventId], now.toISOString(),
-      );
+      const persistedLifeEvent = decision.life_event
+        ? await persistProactiveLifeEvent(supabase, userId, event.id, decision.life_event, now.toISOString())
+        : null;
+      const lifeEventId = persistedLifeEvent?.id ?? null;
+      const diaryEntryCreated = decision.diary_entry && lifeEventId
+        ? await persistProactiveDiaryEntry(supabase, userId, event.id, decision.diary_entry, [lifeEventId], now.toISOString())
+        : false;
 
-      let message = decision.message.trim().replace(/https:\/\/open\.spotify\.com\/\S+/gi, "").trim();
+      let message = (decision.message ?? "").trim().replace(/https:\/\/open\.spotify\.com\/\S+/gi, "").trim();
       let proactiveWorldActionCreated = false;
       let musicShareCreated = false;
       const legacyMusicShare = event.context?.source === "dominic_music_autonomy" ? event.context?.music : null;
@@ -1648,10 +1699,10 @@ Decide whether Dominic naturally initiates contact now.
             proactive_event_id: event.id,
             world_action: decision.world_action ?? null,
             music_share: preparedMusicShare,
-            life_event: persistedLifeEvent.lifeEvent,
+            life_event: persistedLifeEvent?.lifeEvent ?? null,
             life_event_id: lifeEventId,
-            diary_entry: decision.diary_entry,
-            diary_source_event_ids: [lifeEventId],
+            diary_entry: decision.diary_entry ?? null,
+            diary_source_event_ids: lifeEventId ? [lifeEventId] : [],
           },
         })
         .select(

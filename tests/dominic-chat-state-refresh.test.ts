@@ -2,36 +2,34 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
-const refreshStart = chat.indexOf("const refreshDominicState =");
-const refreshEnd = chat.indexOf("const refreshOnVisible", refreshStart);
-const refreshBlock = chat.slice(refreshStart, refreshEnd);
+const home = readFileSync(new URL("../src/index.tsx", import.meta.url), "utf8");
+const route = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 
-describe("Dominic Chat continuity", () => {
-  test("Chat refresh advances the persisted world state without invoking an AI generator", () => {
-    expect(refreshBlock).toContain("getCurrentDominicState(");
-    expect(refreshBlock).not.toContain('functions.invoke("clever-service"');
-    expect(chat).toContain("5 * 60_000");
+describe("Dominic has no physical presence or movement engine", () => {
+  test("Chat no longer loads, resolves, or persists a Dominic location/activity state", () => {
+    expect(chat).not.toContain("@/lib/dominic-state");
+    expect(chat).not.toContain("getCurrentDominicState");
+    expect(chat).not.toContain("resolveDominicPresence");
+    expect(chat).not.toContain("loadDominicState");
+    expect(chat).not.toContain("change_live_state");
+    expect(chat).not.toContain("togetherNow");
+    expect(chat).not.toContain("physicalActionsAllowed");
   });
-});
 
-
-describe("Dominic's fictional clock", () => {
-  test("state decisions and transitions use the America/Sao_Paulo hour, not the runtime timezone", () => {
-    const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
-    expect(state).toContain('timeZone: "America/Sao_Paulo"');
-    expect(state).toContain("getBrazilHour(now)");
-    expect(state).toContain("getBrazilHour(at)");
-    expect(state).not.toContain(".getHours()");
+  test("the user's own broad status remains Home, Work, or Out", () => {
+    expect(chat).toContain('type AlloahLocation = "home" | "work" | "out"');
+    expect(chat).toContain('{ value: "home", label: "Home" }');
+    expect(chat).toContain('{ value: "work", label: "Work" }');
+    expect(chat).toContain('{ value: "out", label: "Out" }');
+    expect(chat).toContain('value === "on_my_way" ? "out" : value');
   });
-});
 
-
-describe("Dominic offline continuity", () => {
-  test("expired states resume at the current time instead of fabricating unobserved past activities", () => {
-    const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
-    expect(state).toContain("if (new Date(state.nextChangeAt).getTime() <= now.getTime())");
-    expect(state).toContain("state = createNextDominicState(\n      state,\n      now,");
-    expect(state).not.toContain("const transitionTime =");
-    expect(state).not.toContain("changes < 48");
+  test("Home and room navigation remain available without Dominic room indicators", () => {
+    expect(home).toContain("apartment-home-room-nav");
+    expect(home).toContain("Floor plan");
+    expect(home).not.toContain("DOMINIC NOW");
+    expect(home).not.toContain("DOMINIC IS HERE");
+    expect(home).not.toContain("getCurrentDominicState");
+    expect(route).toContain("Apartment");
   });
 });

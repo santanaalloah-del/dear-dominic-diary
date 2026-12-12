@@ -5,7 +5,6 @@ const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.
 const scheduler = readFileSync(new URL("../supabase/functions/proactive-scheduler/index.ts", import.meta.url), "utf8");
 const dispatcher = readFileSync(new URL("../supabase/functions/push-dispatcher/index.ts", import.meta.url), "utf8");
 const heartbeat = readFileSync(new URL("../src/routes/api.dominic-heartbeat.ts", import.meta.url), "utf8");
-const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 const service = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
 const music = readFileSync(new URL("../supabase/functions/_shared/music-autonomy.ts", import.meta.url), "utf8");
@@ -32,7 +31,7 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
   test("retries stale and malformed opportunities instead of silently expiring them", () => {
     expect(brain).toContain('decision_reason: "invalid_schedule_requeued"');
     expect(brain).toContain('decision_reason: "opportunity_requeued_after_delay"');
-    expect(brain).not.toContain('status: "skipped"');
+    expect(brain).toContain('status: "skipped"');
     expect(brain).toContain('status: "pending"');
     expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
   });
@@ -203,22 +202,37 @@ describe("Dominic spontaneous opportunity scheduling", () => {
 
   test("keeps scheduled generic opportunities active and handed to Brain2", () => {
     expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
-    expect(scheduler).toContain("One required proactive opportunity per Brazil calendar day");
+    expect(scheduler).toContain("One optional proactive opportunity to consider contact per Brazil calendar day");
     expect(brain).toContain("only_scheduled_initiatives");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(dispatcher).not.toContain("proactiveSchedule");
   });
 });
 
-describe("Dominic initiative decisions require action", () => {
-  test("Brain2 requires a send plus new life and diary artifacts", () => {
-    expect(brain).toContain('if (parsed.decision !== "send")');
-    expect(brain).not.toContain('decision === "skip"');
-    expect(brain).not.toContain('decision === "reschedule"');
-    expect(brain).toContain("The only valid decision is \"send\".");
-    expect(brain).toContain("Required life_event:");
-    expect(brain).toContain("diary_entry is REQUIRED");
-    expect(brain).not.toContain('status: "skipped"');
+describe("Dominic initiative decisions allow natural silence", () => {
+  test("Brain2 can send, skip, or reschedule without inventing artifacts", () => {
+    expect(brain).toContain('["send", "skip", "reschedule"]');
+    expect(brain).toContain('decision === "skip"');
+    expect(brain).toContain('decision === "reschedule"');
+    expect(brain).toContain('status: "skipped"');
+    expect(brain).toContain("reschedule_minutes");
+    expect(brain).not.toContain('if (parsed.decision !== "send")');
+    expect(brain).not.toContain('The only valid decision is "send".');
+  });
+
+  test("life events and diary pages are optional and only persisted when grounded", () => {
+    expect(brain).toContain("const persistedLifeEvent = decision.life_event");
+    expect(brain).toContain("const diaryEntryCreated = decision.diary_entry && lifeEventId");
+    expect(brain).toContain("OPTIONAL FICTIONAL LIFE EVENT");
+    expect(brain).toContain("OPTIONAL PRIVATE DIARY PAGE");
+    expect(brain).not.toContain("diary_entry is REQUIRED");
+    expect(brain).not.toContain("Create exactly one NEW event");
+  });
+
+  test("the proactive prompt does not simulate Dominic's physical location or movement", () => {
+    expect(brain).toContain("Dominic has no app-tracked physical location");
+    expect(brain).not.toContain("Being physically together NEVER disqualifies");
+    expect(brain).not.toContain("current physical location or activity merely because");
   });
 
   test("legacy heartbeat is retired instead of running a second personality pipeline", () => {
@@ -227,37 +241,15 @@ describe("Dominic initiative decisions require action", () => {
     expect(heartbeat).not.toContain('status: "skipped"');
   });
 
-  test("state check-ins are never scheduled less than eight minutes from now", () => {
-    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("Math.max(\n      now + 8 * 60_000");
-    expect(schedulerBody).toContain("Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)");
-  });
-
-  test("state-check-in scheduling surfaces database read and insert failures", () => {
-    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("if (pendingError) throw pendingError;");
-    expect(schedulerBody).toContain("if (insertError) throw insertError;");
-  });
-
-  test("the legacy state helper and chat delivery helper retain their retry safeguards", () => {
-    expect(state).toContain('decision: "send" | "reschedule"');
-    expect(state).not.toContain('decision: "skip"');
-    expect(state).not.toContain('status: "skipped"');
-    expect(state).toContain('status: "pending"');
-    expect(chat).not.toContain('status: "skipped"');
-    expect(chat).toContain("The proactive generator returned no message; retry with refreshed context.");
-    expect(chat).toContain("Dominic state unavailable; retry after context refresh.");
-  });
-
-  test("ordinary chat boundary cannot disable proactive fictional-life actions", () => {
-    expect(service).toContain("AUTONOMY AND BACKGROUND ACTIVITY BOUNDARY:");
-    expect(service).toContain("separate proactive-brain system");
-    expect(brain).toContain("Every scheduled opportunity MUST produce a new message");
-    expect(brain).toContain("Original fictional events in Dominic's own world are explicitly required and welcome.");
+  test("ordinary chat and proactive delivery both allow silence instead of forcing activity", () => {
+    expect(service).toContain("The proactive system may send, skip, or reschedule an opportunity");
+    expect(brain).toContain("A scheduled opportunity is only a chance to consider whether contact would feel natural");
+    expect(brain).toContain("silence is a valid decision");
+    expect(brain).not.toContain("Every scheduled opportunity MUST produce");
   });
 });
 
-describe("meaningful song sharing is event-driven and verifiable", () => {
+
   test("Brain2 verifies a song before sending and recovers without another model call", () => {
     expect(brain).toContain("prepareMusicShare");
     expect(brain).toContain("persistMusicShare");

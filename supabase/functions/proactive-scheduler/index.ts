@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // One required daily message + fictional life event + private diary page.
+const PROACTIVE_ENABLED = true; // One optional daily opportunity to consider a meaningful initiative.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -215,7 +215,7 @@ function createOpportunityTime(
 }
 
 /*
- * One required proactive opportunity per Brazil calendar day.
+ * One optional proactive opportunity to consider contact per Brazil calendar day.
  * Brain2 must create a new message, fictional life event, and private diary page.
  */
 function chooseOpportunityCount(_seed: string) {

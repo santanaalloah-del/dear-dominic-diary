@@ -12,6 +12,7 @@ on:
       - feat/visual-world-map-pass-20261209
       - feat/diary-visual-identity-foundation-20261210
       - fix/illustrated-correspondence-gallery-nav-20261210
+      - fix/dominic-no-physical-presence-20261212
   pull_request:
     branches:
       - main

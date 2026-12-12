@@ -42,7 +42,9 @@ describe("ChatGPT-based photo workflow", () => {
     expect(chat).toContain("Prepare photo for ChatGPT");
     expect(chat).toContain("navigator.clipboard");
     expect(chat).toContain("recentConversation");
-    expect(chat).toContain("dominicState");
+    expect(chat).toContain("dominicWearingLabel");
+    expect(chat).not.toContain("dominicState");
+    expect(chat).not.toContain("In-app location:");
     expect(chat).toContain("IDENTITY AND VISUAL REFERENCES — IMPORTANT");
     expect(chat).toContain("actual reference image files here");
     expect(chat).toContain("References > Identity");

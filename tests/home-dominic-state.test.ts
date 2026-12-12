@@ -1,20 +1,23 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-const home = readFileSync(new URL("../src/components/home-experience-screen.tsx", import.meta.url), "utf8");
+const home = readFileSync(new URL("../src/index.tsx", import.meta.url), "utf8");
+const route = readFileSync(new URL("../src/routes/index.tsx", import.meta.url), "utf8");
 
-describe("Home Dominic live-state continuity", () => {
-  test("Home displays the persisted state through the deterministic engine", () => {
-    expect(home).toContain("getCurrentDominicState(session.user.id)");
-    expect(home).toContain("dominicNow.activity");
-    expect(home).toContain("dominicNow.location");
-    expect(home).toContain('onOpen("chat")');
+describe("Home keeps its rooms without simulating Dominic's physical location", () => {
+  test("the room viewer remains navigable", () => {
+    expect(home).toContain("apartment-home-room-nav");
+    expect(home).toContain("Floor plan");
+    expect(home).toContain("chooseRoom");
+    expect(home).toContain("room-view-stage");
   });
 
-  test("Home refreshes on foreground return and at a low-frequency local cadence", () => {
-    expect(home).toContain('document.addEventListener("visibilitychange", onVisible)');
-    expect(home).toContain('window.addEventListener("focus", onVisible)');
-    expect(home).toContain("5 * 60_000");
-    expect(home).not.toContain('functions.invoke("clever-service"');
+  test("no Dominic live room, activity, or presence status is rendered", () => {
+    expect(home).not.toContain("getCurrentDominicState");
+    expect(home).not.toContain("DOMINIC NOW");
+    expect(home).not.toContain("DOMINIC IS HERE");
+    expect(home).not.toContain("dominicState");
+    expect(route).not.toContain("DOMINIC NOW");
+    expect(route).not.toContain("DOMINIC IS HERE");
   });
 });
