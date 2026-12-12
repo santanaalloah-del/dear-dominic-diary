@@ -111,8 +111,13 @@ export const ConversationScrollButton = ({
         "absolute bottom-4 right-4 z-30 rounded-full shadow-lg opacity-100",
         className,
       )}
-      onClick={() => {
-        void scrollToBottom({ animation: "instant", ignoreEscapes: true });
+      onClick={(event) => {
+        const conversation = event.currentTarget.closest(".messenger-conversation");
+        const bubbles = conversation?.querySelectorAll<HTMLElement>(".messenger-message");
+        bubbles?.[bubbles.length - 1]?.scrollIntoView({ block: "end", behavior: "auto" });
+        window.requestAnimationFrame(() => {
+          void scrollToBottom({ animation: "instant", ignoreEscapes: true });
+        });
       }}
       size="icon"
       type="button"
