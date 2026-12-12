@@ -2787,3 +2787,28 @@ button:active:not(:disabled) {
 .bottom-nav button {
   position: relative !important;
 }
+
+
+/* Make the jump-to-latest control unmistakable and reachable above the composer. */
+.live-chat-screen .conversation-scroll {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  min-width: 42px !important;
+  max-width: calc(100% - 28px) !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.live-chat-screen .conversation-scroll-label {
+  display: inline !important;
+  font: 600 11px/1 var(--font-body) !important;
+  letter-spacing: .01em !important;
+}
