@@ -2072,35 +2072,34 @@ const [selectedPhotoId, setSelectedPhotoId] =
       setUploading(true);
       setError(null);
 
-      try {
-        const uploadedPhotos =
-          await Promise.all(
-            files.map((file) =>
-              uploadGalleryPhoto({
-                userId:
-                  session.user.id,
-                file,
-                source: pendingUploadSource,
-              })
-            )
-          );
+      let addedCount = 0;
+      const failedFiles: string[] = [];
 
-        setPhotos(
-          (currentPhotos) => [
-            ...uploadedPhotos,
-            ...currentPhotos,
-          ]
-        );
-      } catch (uploadError) {
-        console.error(
-          "Could not upload Gallery photo:",
-          uploadError
-        );
+      // Upload one image at a time. Parallel uploads of full-resolution phone
+      // photos can exhaust mobile memory/network resources and freeze the app.
+      for (const file of files) {
+        try {
+          const uploadedPhoto = await uploadGalleryPhoto({
+            userId: session.user.id,
+            file,
+            source: pendingUploadSource,
+          });
+          setPhotos((currentPhotos) => [uploadedPhoto, ...currentPhotos]);
+          addedCount += 1;
+        } catch (uploadError) {
+          console.error("Could not upload Gallery photo:", file.name, uploadError);
+          failedFiles.push(file.name || "Untitled photo");
+        }
+      }
 
+      if (failedFiles.length > 0) {
         setError(
-          "One of the photos could not be added. Try again."
+          addedCount > 0
+            ? `${addedCount} photo(s) added. ${failedFiles.length} could not be added: ${failedFiles.slice(0, 2).join(", ")}.`
+            : `The selected photo(s) could not be added: ${failedFiles.slice(0, 2).join(", ")}. Please use images smaller than 25 MB.`
         );
-      } finally {
+      }
+      finally {
         setUploading(false);
         setPendingUploadSource("device_upload");
 
