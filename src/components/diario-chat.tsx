@@ -1,9 +1,9 @@
 import { getCachedSignedUrl } from "@/lib/storage-url-cache";
+import { shouldInterpretDominicActions } from "@/lib/dominic-action-prefilter";
 import { syncDateFromConversation } from "@/lib/date-chat-continuity";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chatCalendarDayKey, chatDayHeading } from "@/lib/chat-day-heading";
 import { firstVisibleChatTimestamp } from "@/lib/chat-visible-day";
-import { SpontaneousPhotoOpportunity, SpontaneousPhotoPreferencesPanel } from "@/components/spontaneous-photo-opportunity";
 import { DateModeChatBridge } from "@/components/date-mode-chat-bridge";
 import "@/components/date-mode-chat-context.css";
 import "@/components/diario-chat-world.css";
@@ -17,7 +17,6 @@ import {
   Music2,
   Palette,
   Pause,
-  Phone,
   Play,
   Plus,
   RotateCcw,
@@ -26,7 +25,6 @@ import {
   Search,
   SendHorizontal,
   Smile,
-  Video,
   MessageCircle,
 Sparkles,
 } from "lucide-react";
@@ -34,6 +32,7 @@ import {
   Conversation,
   ConversationContent,
   ConversationEmptyState,
+  ConversationRestoreLatest,
   ConversationScrollButton,
 } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
@@ -49,13 +48,16 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
 import { ConnectedObjectDetailScreen } from "@/components/connected-object-detail-screen";
 import {
   applyDominicWorldStateAction,
+  getCurrentDominicState,
   loadDominicState,
   resolveDominicPresence,
+  setDominicChatInteraction,
   type DominicPresence,
   type DominicState,
 } from "@/lib/dominic-state";
@@ -93,11 +95,16 @@ import {
 import { notifyDateVenueActionChanged } from "@/lib/date-live-events";
 import { readVenueWorldCatalog } from "@/lib/venue-world";
 import { useTimeMood } from "@/lib/time-mood";
+import { generateObjectVisual, signedObjectVisualUrl } from "@/lib/object-visual";
 import {
   createDate,
   createLetter,
   createKeepsake,
+  saveGiftToKeepsakes,
+  updateKeepsakeGeneratedVisual,
   createMemory,
+  getMemories,
+  setChatMessageMomentFavorite,
   createPlace,
   createSong,
   getDates,
@@ -108,6 +115,8 @@ import {
   type GalleryPhoto,
 } from "@/lib/diario-world";
 import dominic from "@/assets/dominic-candid.jpg";
+import { extractSpotifyLink, SpotifyLinkCard } from "@/components/spotify-chat-card";
+import "@/components/spotify-chat-card.css";
 
 type DominicActionType =
   | "create_date"
@@ -322,6 +331,16 @@ type ChatMedia = {
   actionType?:
     DominicActionType;
 
+  giftImageUrl?: string;
+
+  giftSaved?: boolean;
+
+  giftArchived?: boolean;
+
+  giftNote?: string;
+
+  giftOrigin?: string;
+
   physicalAction?:
     string;
 
@@ -371,6 +390,20 @@ type ChatMessage = {
 
   actionType?:
     DominicActionType;
+
+  giftImageUrl?: string;
+
+  giftSaved?: boolean;
+
+  giftArchived?: boolean;
+
+  giftNote?: string;
+
+  giftOrigin?: string;
+
+  giftSaving?: boolean;
+
+  giftError?: string;
 
   physicalAction?:
     string;
@@ -492,7 +525,7 @@ function dominicActionLabel(
   }
 
   if (type === "give_gift") {
-    return "Dominic gave a Gift";
+    return "A little gift from Dominic";
   }
 
   if (
@@ -548,8 +581,8 @@ type ActiveListeningTrack = {
   owner: "alloah" | "dominic" | "together";
 };
 
-type ChatTheme = "diary" | "cherry" | "old-letter" | "soft-rose" | "midnight";
-type BubbleStyle = "soft" | "paper" | "minimal" | "classic";
+type ChatTheme = "diary" | "cherry" | "old-letter" | "soft-rose" | "midnight" | "garden" | "lavender" | "oxblood";
+type BubbleStyle = "soft" | "paper" | "minimal" | "classic" | "rounded" | "postcard" | "outline";
 
 type ChatPreferences = {
   theme: ChatTheme;
@@ -605,6 +638,9 @@ const themeOptions: { id: ChatTheme; label: string; note: string }[] = [
   { id: "old-letter", label: "Old Letter", note: "sepia · brown" },
   { id: "soft-rose", label: "Soft Rose", note: "blush · cream" },
   { id: "midnight", label: "Midnight", note: "plum · deep wine" },
+  { id: "garden", label: "Garden Room", note: "sage · rose · linen" },
+  { id: "lavender", label: "Lavender Dusk", note: "mauve · lilac · ink" },
+  { id: "oxblood", label: "Oxblood", note: "black cherry · velvet" },
 ];
 
 const bubbleOptions: { id: BubbleStyle; label: string }[] = [
@@ -612,6 +648,9 @@ const bubbleOptions: { id: BubbleStyle; label: string }[] = [
   { id: "paper", label: "Paper" },
   { id: "minimal", label: "Minimal" },
   { id: "classic", label: "Classic" },
+  { id: "rounded", label: "Rounded" },
+  { id: "postcard", label: "Postcard" },
+  { id: "outline", label: "Outline" },
 ];
 
 const formatTime = (value: string) =>
@@ -779,13 +818,14 @@ function DiarioVoiceNote({
 
 export function DiarioChat({
   onOpen,
+  active = true,
 }: {
+  active?: boolean;
 onOpen: (
   screen:
     | "letters"
     | "music"
     | "dates"
-    | "photo-engine"
     | "gallery"
     | "memories"
     | "wardrobe"
@@ -795,18 +835,61 @@ onOpen: (
 }) {
   const { session, preferredName } = usePrivateDiario();
   const time = useTimeMood();
-  const [favoriteMessageIds, setFavoriteMessageIds] = useState<string[]>(() => {
+  const [favoriteMessageIds, setFavoriteMessageIds] = useState<string[]>([]);
+  const [favoriteBusyMessageIds, setFavoriteBusyMessageIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!active) return;
+    let requestIsCurrent = true;
+    getMemories(session.user.id)
+      .then((memories) => {
+        if (!requestIsCurrent) return;
+        const ids = memories
+          .map((memory) => memory.data?.source_chat_message_id)
+          .filter((id): id is string => typeof id === "string" && id.length > 0);
+        setFavoriteMessageIds(ids);
+      })
+      .catch((error) => console.warn("Chat favorites could not be loaded:", error));
+    return () => { requestIsCurrent = false; };
+  }, [session.user.id, active]);
+
+  const toggleMessageFavorite = async (message: ChatMessage) => {
+    if (favoriteBusyMessageIds.includes(message.id)) return;
+    const favorite = !favoriteMessageIds.includes(message.id);
+    const content = (message.content || message.sharedTitle || message.actionTitle || "").trim();
+    const body = content || (message.kind === "photo"
+      ? "A photo we shared in our conversation."
+      : message.kind === "voice"
+        ? "A voice message we wanted to keep."
+        : message.kind === "sticker"
+          ? "A little sticker from our conversation."
+          : "A little piece of our conversation.");
+    const title = message.role === "assistant"
+      ? "A little message from Dominic"
+      : `A little note from ${preferredName}`;
+
+    setFavoriteBusyMessageIds((current) => [...current, message.id]);
     try {
-      const saved = localStorage.getItem("diario:favorite-message-ids");
-      return saved ? JSON.parse(saved) : [];
-    } catch { return []; }
-  });
-  const toggleMessageFavorite = (id: string) => {
-    setFavoriteMessageIds((current) => {
-      const next = current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
-      try { localStorage.setItem("diario:favorite-message-ids", JSON.stringify(next)); } catch {}
-      return next;
-    });
+      await setChatMessageMomentFavorite({
+        userId: session.user.id,
+        messageId: message.id,
+        favorite,
+        title,
+        body,
+        eventAt: message.createdAt,
+        diaryItemId: message.diaryItemId,
+      });
+      setFavoriteMessageIds((current) => favorite
+        ? (current.includes(message.id) ? current : [...current, message.id])
+        : current.filter((id) => id !== message.id));
+      setMessageActionTarget(null);
+      toast.success(favorite ? "Kept in Moments" : "Removed from Moments");
+    } catch (error) {
+      console.error("Could not update the chat Moment:", error);
+      toast.error("This favorite could not be updated. Please try again.");
+    } finally {
+      setFavoriteBusyMessageIds((current) => current.filter((id) => id !== message.id));
+    }
   };
   const chatSurfaceRef = useRef<HTMLElement | null>(null);
   const [messageSurfaceStyle, setMessageSurfaceStyle] = useState<React.CSSProperties>({});
@@ -852,7 +935,7 @@ onOpen: (
   };
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [expandedInvitationIds, setExpandedInvitationIds] = useState<string[]>([]);
-  const [invitationResponses, setInvitationResponses] = useState<Record<string, "accepted" | "declined" | "closed">>({});
+  const [invitationResponses, setInvitationResponses] = useState<Record<string, "accepted" | "declined" | "closed" | "confirmed">>({});
   const [invitationBusyId, setInvitationBusyId] = useState<string | null>(null);
   const [invitationError, setInvitationError] = useState<string | null>(null);
 
@@ -871,16 +954,16 @@ onOpen: (
         .single();
       if (readError) throw readError;
       const details = (current?.data ?? {}) as Record<string, unknown>;
-      if (details.source !== "dominic_chat_invitation" || details.invitation_pending !== true) {
+      if (details.source !== "dominic_chat_invitation" || details.invitation_pending !== true ||
+          details.accepted_by === "alloah" || details.declined_by === "alloah") {
         throw new Error("This invitation has already been answered or is no longer available.");
       }
       const now = new Date().toISOString();
       const nextData = {
         ...details,
-        invitation_pending: false,
         ...(response === "accepted"
-          ? { accepted_at: now, accepted_by: "alloah", user_accepted_idea: true, flow_state: "idea" }
-          : { declined_at: now, declined_by: "alloah", flow_state: "idea" }),
+          ? { accepted_by: "alloah", idea_accepted_at: now, user_accepted_idea: true, flow_state: "idea" }
+          : { invitation_pending: false, declined_at: now, declined_by: "alloah", flow_state: "idea" }),
       };
       const { data: updated, error: updateError } = await supabase
         .from("diario_items")
@@ -901,13 +984,15 @@ onOpen: (
     }
   };
 
-  // Rehydrate accepted/declined state from the source Date record after Chat reloads.
+  // Rehydrate invitation state only when the set of shared Date IDs changes.
+  // Ordinary chat messages should not trigger repeated reads for old invitations.
+  const invitationDateIdsKey = [...new Set(messages
+    .filter((message) => message.kind === "shared_item" && message.sharedKind === "date" && message.diaryItemId)
+    .map((message) => message.diaryItemId as string))].join(",");
   useEffect(() => {
-    const dateIds = [...new Set(messages
-      .filter((message) => message.kind === "shared_item" && message.sharedKind === "date" && message.diaryItemId)
-      .map((message) => message.diaryItemId as string))];
-    if (!dateIds.length) return;
-    let active = true;
+    if (!active || !invitationDateIdsKey) return;
+    const dateIds = invitationDateIdsKey.split(",");
+    let requestIsCurrent = true;
     void supabase
       .from("diario_items")
       .select("id,data")
@@ -915,7 +1000,7 @@ onOpen: (
       .eq("kind", "date")
       .in("id", dateIds)
       .then(({ data, error }) => {
-        if (!active) return;
+        if (!requestIsCurrent) return;
         if (error) {
           console.warn("Could not restore Date invitation responses:", error);
           return;
@@ -924,12 +1009,14 @@ onOpen: (
           const next = { ...current };
           for (const item of data ?? []) {
             const details = (item.data ?? {}) as Record<string, unknown>;
-            if (details.invitation_pending === true) {
-              delete next[item.id];
+            if (details.accepted_at) {
+              next[item.id] = "confirmed";
             } else if (details.accepted_by === "alloah") {
               next[item.id] = "accepted";
             } else if (details.declined_by === "alloah") {
               next[item.id] = "declined";
+            } else if (details.invitation_pending === true) {
+              delete next[item.id];
             } else if (details.source === "dominic_chat_invitation") {
               next[item.id] = "closed";
             }
@@ -937,8 +1024,8 @@ onOpen: (
           return next;
         });
       });
-    return () => { active = false; };
-  }, [messages, session.user.id]);
+    return () => { requestIsCurrent = false; };
+  }, [active, invitationDateIdsKey, session.user.id]);
   const [visibleChatTimestamp, setVisibleChatTimestamp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -1072,6 +1159,7 @@ const photoInputRef =
 
   const [searchOpen, setSearchOpen] =
     useState(false);
+  const [chatActionsOpen, setChatActionsOpen] = useState(false);
 
   const [searchTerm, setSearchTerm] =
     useState("");
@@ -1182,6 +1270,7 @@ const activeListeningLabel =
   ];
 
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
     void supabase.from("world_state").select("alloah_location").eq("user_id", session.user.id).maybeSingle()
       .then(({ data, error }) => {
@@ -1191,7 +1280,7 @@ const activeListeningLabel =
       })
       .catch((error) => console.error("Could not load Alloah presence:", error));
     return () => { cancelled = true; };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   const updateAlloahLocation = async (next: AlloahLocation) => {
     const previous = alloahLocation;
@@ -1223,11 +1312,35 @@ const activeListeningLabel =
 useEffect(() => {
   let cancelled = false;
 
+  const refreshChatPresence = () => {
+    const chatIsVisible = active && document.visibilityState === "visible";
+    setDominicPresence((current) => ({
+      togetherNow: current?.togetherNow ?? false,
+      reason: current?.reason ?? "separate",
+      place: current?.place ?? null,
+      dateId: current?.dateId ?? null,
+      chatActive: chatIsVisible,
+    }));
+    void setDominicChatInteraction(session.user.id, chatIsVisible)
+      .catch((error) => console.error("Could not refresh active Dominic chat:", error));
+  };
+  if (!active) {
+    void setDominicChatInteraction(session.user.id, false)
+      .catch((error) => console.error("Could not close Dominic chat presence:", error));
+    return;
+  }
+  refreshChatPresence();
+  const chatHeartbeat = window.setInterval(refreshChatPresence, 2 * 60_000);
+  document.addEventListener("visibilitychange", refreshChatPresence);
+
   const refreshDominicState =
     async () => {
+      if (!active || document.visibilityState !== "visible") return;
       try {
+        // Advance Dominic from the persisted state when its planned transition
+        // is due. This is deterministic local state work, not an AI generation call.
         const state =
-          await loadDominicState(
+          await getCurrentDominicState(
             session.user.id
           );
 
@@ -1366,16 +1479,20 @@ useEffect(() => {
   const timer =
     window.setInterval(
       refreshDominicState,
-      60_000
+      5 * 60_000
     );
 
   return () => {
     cancelled = true;
     window.clearInterval(timer);
+    window.clearInterval(chatHeartbeat);
+    void setDominicChatInteraction(session.user.id, false)
+      .catch((error) => console.error("Could not close Dominic chat presence:", error));
+    document.removeEventListener("visibilitychange", refreshChatPresence);
     document.removeEventListener("visibilitychange", refreshOnVisible);
     window.removeEventListener("focus", refreshOnFocus);
   };
-}, [session.user.id]);
+}, [session.user.id, active]);
 
 const loadNearbyCommitmentsNow = useCallback(async () => {
   const dates =
@@ -1415,31 +1532,13 @@ const loadNearbyCommitmentsNow = useCallback(async () => {
     }));
 }, [session.user.id]);
 
-const scrollToLatestMessage = useCallback(() => {
-  const runScroll = () => {
-    const messagesArea =
-      document.querySelector<HTMLElement>(
-        ".screen-chat .messenger-messages, .screen-chat .live-messages"
-      );
-
-    if (!messagesArea) return;
-
-    messagesArea.scrollTop = messagesArea.scrollHeight;
-  };
-
-  window.requestAnimationFrame(runScroll);
-  window.setTimeout(runScroll, 120);
-  window.setTimeout(runScroll, 450);
-}, []);
+// StickToBottom owns the real scroll viewport. Avoid writing scrollTop on
+// ConversationContent: it is the inner content node, not the scroll container.
+// The built-in ConversationScrollButton remains visible whenever the reader
+// is away from the latest message and returns them to the bottom on demand.
 
 useEffect(() => {
-  if (loading) return;
-
-  scrollToLatestMessage();
-}, [loading, messages.length, sending, scrollToLatestMessage]);
-
-useEffect(() => {
-  if (loading || messages.length === 0) {
+  if (!active || loading || messages.length === 0) {
     setVisibleChatTimestamp(null);
     return;
   }
@@ -1486,9 +1585,10 @@ useEffect(() => {
     window.clearTimeout(settleTimer);
     if (frame) window.cancelAnimationFrame(frame);
   };
-}, [loading, messages.length]);
+}, [active, loading, messages.length]);
 
 useEffect(() => {
+  if (!active) return;
   let cancelled = false;
 
   void loadNearbyCommitmentsNow()
@@ -1507,10 +1607,11 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [loadNearbyCommitmentsNow]);
+}, [active, loadNearbyCommitmentsNow]);
 
   
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
 
     getChatProfiles(
@@ -1542,9 +1643,10 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
 
     getChatStickers(
@@ -1567,7 +1669,7 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   useEffect(() => {
     setPreferences(readPreferences());
@@ -1794,6 +1896,7 @@ async function extractDominicActions({
   userMessage,
   replies,
   liveDateContext,
+  preparedActions,
 }: {
   userMessage:
     string;
@@ -1807,10 +1910,19 @@ async function extractDominicActions({
         typeof loadDominicLiveDateContext
       >
     >;
+  preparedActions?: unknown[];
 }): Promise<
   
   DominicWorldAction[]
 > {
+  // The primary Chat completion now supplies the structured action payload.
+  // An explicit empty array means it already decided there was no persistent action;
+  // never pay for a second model just to reinterpret the same reply.
+  if (Array.isArray(preparedActions) && preparedActions.length === 0) return [];
+  if (!Array.isArray(preparedActions) && !shouldInterpretDominicActions(userMessage, replies)) {
+    return [];
+  }
+
   try {
     const {
       data: profilePhotoRows,
@@ -1875,6 +1987,8 @@ async function extractDominicActions({
               userMessage,
 
               replies,
+
+              ...(Array.isArray(preparedActions) ? { preparedActions } : {}),
 
               liveDateContext,
 
@@ -2486,7 +2600,38 @@ async function applyDominicAction(
       origin: action.origin,
       note: action.note,
       givenBy: "dominic",
+      initialStatus: "pending_gift",
     });
+
+    try {
+      const visual = await generateObjectVisual({
+        userId: session.user.id,
+        name: action.title,
+        kind: action.keepsakeType,
+        description: action.note ?? `A thoughtful gift from Dominic: ${action.title}. Create a beautiful keepsake illustration.`,
+        placeName: action.origin,
+      });
+      await updateKeepsakeGeneratedVisual({
+        userId: session.user.id,
+        keepsakeId: created.id,
+        storageBucket: visual.storageBucket,
+        storagePath: visual.storagePath,
+        provider: visual.provider,
+        model: visual.model,
+      });
+      created = {
+        ...created,
+        data: {
+          ...(created.data ?? {}),
+          storage_bucket: visual.storageBucket,
+          storage_path: visual.storagePath,
+          generated_object_visual: true,
+          saved_to_box: false,
+        },
+      };
+    } catch (visualError) {
+      console.error("Gift artwork could not be generated; keeping the gift available in Chat:", visualError);
+    }
   } else if (
     action.type ===
     "create_memory"
@@ -2799,6 +2944,27 @@ if (
                   ? itemData
                       .target_title
                   : "Open",
+              ...(actionType === "give_gift" ? await (async () => {
+                const { data: gift } = await supabase
+                  .from("diario_items")
+                  .select("id,status,data,body")
+                  .eq("user_id", session.user.id)
+                  .eq("id", targetItemId)
+                  .eq("kind", "keepsake")
+                  .maybeSingle();
+                const giftData = (gift?.data ?? {}) as Record<string, unknown>;
+                const giftUrl = await signedObjectVisualUrl({
+                  storageBucket: typeof giftData.storage_bucket === "string" ? giftData.storage_bucket : null,
+                  storagePath: typeof giftData.storage_path === "string" ? giftData.storage_path : null,
+                });
+                return {
+                  giftImageUrl: giftUrl ?? undefined,
+                  giftSaved: giftData.saved_to_box === true && (gift?.status === "active" || gift?.status === "archived"),
+                  giftArchived: gift?.status === "archived" && giftData.saved_to_box === true,
+                  giftNote: typeof gift?.body === "string" ? gift.body : undefined,
+                  giftOrigin: typeof giftData.origin === "string" ? giftData.origin : undefined,
+                };
+              })() : {}),
             };
           }
 
@@ -2896,67 +3062,59 @@ if (
         await loadChatMedia();
 
     if (!conversation) {
-  const standaloneMedia =
-    chatMedia.map(
-      (
-        media
-      ): ChatMessage => ({
-        id:
-          media.id,
+      // A conversation row can be missing or renamed while its messages still
+      // exist. Never let that hide the text history and leave only media.
+      const { data: orphanedMessages, error: orphanedMessagesError } = await supabase
+        .from("messages")
+        .select("id,role,content,created_at,reply_to_message_id")
+        .eq("user_id", session.user.id)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true });
 
-        role:
-          media.sender ??
-          "user",
+      if (orphanedMessagesError) {
+        console.error("Could not load chat messages without a conversation record:", orphanedMessagesError);
+      }
 
-        content:
-          media.transcript ??
-          "",
+      const textHistory: ChatMessage[] = (orphanedMessages ?? []).map((message) => ({
+        id: String(message.id),
+        role: message.role === "user" ? "user" : "assistant",
+        content: stripInternalReplyDirective(message.content ?? ""),
+        createdAt: message.created_at,
+        kind: "text",
+      }));
 
-        createdAt:
-          media.createdAt,
+      const standaloneMedia: ChatMessage[] = chatMedia.map((media) => ({
+        id: media.id,
+        role: media.sender ?? "user",
+        content: media.transcript ?? "",
+        createdAt: media.createdAt,
+        kind: media.type,
+        mediaUrl: media.url,
+        diaryItemId: media.type === "shared_item"
+          ? media.sharedItemId
+          : media.type === "agent_action"
+            ? media.actionTargetItemId
+            : media.id,
+        sharedTitle: media.sharedTitle,
+        sharedSubtitle: media.sharedSubtitle,
+        sharedKind: media.sharedKind,
+        actionTitle: media.actionTitle,
+        actionType: media.actionType,
+        giftImageUrl: media.giftImageUrl,
+        giftSaved: media.giftSaved,
+        giftArchived: media.giftArchived,
+        giftNote: media.giftNote,
+        giftOrigin: media.giftOrigin,
+      }));
 
-        kind:
-          media.type,
-
-        mediaUrl:
-          media.url,
-
-    diaryItemId:
-          media.type ===
-          "shared_item"
-            ? media
-                .sharedItemId
-            : media.type ===
-                "agent_action"
-              ? media
-                  .actionTargetItemId
-              : media.id,
-
-        sharedTitle:
-          media.sharedTitle,
-
-        sharedSubtitle:
-          media.sharedSubtitle,
-
-        sharedKind:
-          media.sharedKind,
-
-        actionTitle:
-          media.actionTitle,
-
-        actionType:
-          media.actionType,
-      })
-    );
-
-  setMessages(
-    standaloneMedia
-  );
-
-  setLoading(false);
-
-  return;
-}
+      const recoveredHistory = [...textHistory, ...standaloneMedia].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+      setMessages(recoveredHistory);
+      setLoading(false);
+      return;
+    }
       
       // Supabase/PostgREST caps each response (typically 1,000 rows).
       // Page through the entire conversation so newer messages never
@@ -3276,6 +3434,21 @@ const standaloneMedia =
 
         actionType:
           media.actionType,
+
+        giftImageUrl:
+          media.giftImageUrl,
+
+        giftSaved:
+          media.giftSaved,
+
+        giftArchived:
+          media.giftArchived,
+
+        giftNote:
+          media.giftNote,
+
+        giftOrigin:
+          media.giftOrigin,
       })
     );
 
@@ -3328,10 +3501,31 @@ const combined = [
   );
 
   useEffect(() => {
+    if (!active) return;
     void loadHistory();
-  }, [loadHistory]);
+  }, [active, loadHistory]);
+
+  // Re-entering Chat must restore the real newest bubble, not the first
+  // historical message. scrollIntoView targets the library's actual viewport.
+  useEffect(() => {
+    if (!active || loading || messages.length === 0) return;
+    let firstFrame = 0;
+    let secondFrame = 0;
+    firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        const conversation = chatSurfaceRef.current?.querySelector(".messenger-conversation");
+        const bubbles = conversation?.querySelectorAll<HTMLElement>(".messenger-message");
+        bubbles?.[bubbles.length - 1]?.scrollIntoView({ block: "end", behavior: "auto" });
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [active, loading, messages.length]);
 
   useEffect(() => {
+    if (!active) return;
     const refreshGeneratedChatPhoto = () => {
       void loadHistory(false);
     };
@@ -3347,7 +3541,7 @@ const combined = [
         refreshGeneratedChatPhoto
       );
     };
-  }, [loadHistory]);
+  }, [active, loadHistory]);
 useEffect(() => {
   if (
     typeof window ===
@@ -3468,7 +3662,15 @@ async function generateReadyDominicInitiative() {
     await loadDominicState(
       session.user.id
     );
-  if (!state) return false;
+  if (!state) {
+    await supabase.from("proactive_events").update({
+      status: "pending",
+      processed_at: null,
+      scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
+      decision_reason: "Dominic state unavailable; retry after context refresh.",
+    }).eq("id", event.id);
+    return false;
+  }
   const presence =
     await resolveDominicPresence(
       session.user.id
@@ -3528,11 +3730,11 @@ async function generateReadyDominicInitiative() {
     await supabase
       .from("proactive_events")
       .update({
-        status: "skipped",
-        processed_at:
-          new Date().toISOString(),
+        status: "pending",
+        processed_at: null,
+        scheduled_for: new Date(Date.now() + 20 * 60_000).toISOString(),
         decision_reason:
-          "The proactive generator found no natural initiative worth sending.",
+          "The proactive generator returned no message; retry with refreshed context.",
       })
       .eq("id", event.id);
 
@@ -3799,6 +4001,9 @@ const liveDateContext =
                     dominicPresence?.togetherNow ??
                     false,
 
+                  chatActive:
+                    dominicPresence?.chatActive ?? false,
+
                   presenceReason:
                     dominicPresence?.reason ??
                     "separate",
@@ -3908,9 +4113,16 @@ const liveDateContext =
     throw error;
   }
   if (data?.replayed === true) {
-    // The original attempt already saved the user text and reply. A lost
-    // network acknowledgement is not a new conversation turn: reload what
-    // actually exists, and do not re-run local voice or world actions.
+    // The original attempt already saved the user text and reply. Replay the
+    // original structured actions idempotently so a lost acknowledgement
+    // cannot leave a promised Letter, Date or memory unrecorded.
+    const replayedActions = await extractDominicActions({
+      userMessage: combinedMessage,
+      replies,
+      liveDateContext,
+      preparedActions: Array.isArray(data?.world_actions) ? data.world_actions : undefined,
+    });
+    if (replayedActions.length > 0) await runDominicActions(replayedActions);
     await loadHistory(false);
     return;
   }
@@ -4009,6 +4221,7 @@ const liveDateContext =
       replies,
       
       liveDateContext,
+      preparedActions: Array.isArray(data?.world_actions) ? data.world_actions : undefined,
     });
 
   if (
@@ -4242,6 +4455,17 @@ async function sendMessage(
     return;
   }
 
+  // Interaction state is separate from physical location and uses no AI call.
+  setDominicPresence((current) => ({
+    togetherNow: current?.togetherNow ?? false,
+    reason: current?.reason ?? "separate",
+    place: current?.place ?? null,
+    dateId: current?.dateId ?? null,
+    chatActive: true,
+  }));
+  void setDominicChatInteraction(session.user.id, true)
+    .catch((error) => console.error("Could not refresh Dominic chat interaction:", error));
+
   // If the user pastes the SAME failed message instead of tapping Retry,
   // preserve its logical send ID. The server can then replay a confirmed
   // response without charging for a second model call or saving two turns.
@@ -4356,7 +4580,7 @@ async function sendMessage(
 
         void flushPendingMessages();
       },
-      4500
+      1000
     );
 }
 
@@ -4929,59 +5153,116 @@ const inviteToListenTogether = () => {
   );
 };
 
-  const openPhotoEngine = (
-  draft: {
-    mode?: "request" | "surprise" | "chat_context" | "chat_photo" | "memory" | "daily_life" | "spontaneous" | "adjust";
-    subjectType?: "me" | "dominic" | "both";
-    scene?: string;
-    mood?: string;
-    conversationSummary?: string;
-    photoStyle?: "natural_iphone" | "candid" | "mirror" | "selfie";
-    sourceContext?: "chat";
-    spontaneousIdeaId?: string;
-  }
-) => {
-  // Every photo request launched from Chat inherits the current conversation,
-  // not only the dedicated "photo from conversation" action. An explicitly
-  // supplied summary (for example a saved spontaneous idea) remains preferred.
-  const currentConversation = messages
-    .slice(-12)
-    .map((message) =>
-      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
-    )
-    .filter((line) => line.trim().length > 0)
-    .join("\n");
-  const conversationSummary =
-    draft.conversationSummary?.trim() || currentConversation;
-  const photoDraft = conversationSummary
-    ? { ...draft, conversationSummary }
-    : draft;
+  const copyPhotoContextForChatGPT = async () => {
+    window.open("https://chatgpt.com/", "_blank", "noopener,noreferrer");
+    const recentConversation = messages
+      .slice(-20)
+      .map((message) => {
+        const speaker = message.role === "user"
+          ? preferredName || "Alloah"
+          : "Dominic";
+        return `${speaker}: ${message.content}`;
+      })
+      .filter((line) => line.trim().length > 0)
+      .join("\n");
 
-  if (typeof window !== "undefined") {
-    window.localStorage.setItem(
-      "diario-photo-engine-draft-v1",
-      JSON.stringify(photoDraft)
-    );
-  }
+    const currentState = dominicState
+      ? [
+          `Activity: ${dominicState.activity || "not recorded"}`,
+          `In-app location: ${dominicState.location || "not recorded"}`,
+          `Mood: ${dominicState.mood || "not recorded"}`,
+          `Energy: ${dominicState.energy || "not recorded"}`,
+          dominicState.detail ? `Current detail: ${dominicState.detail}` : null,
+          dominicWearingLabel ? `Clothing: ${dominicWearingLabel}` : null,
+        ].filter(Boolean).join("\n")
+      : "No current in-app state is available. Do not invent a specific activity or location.";
 
-  onOpen("photo-engine");
-};
+    const sceneCommitments = nearbyCommitments
+      .slice(0, 8)
+      .map((item) => [
+        item.kind,
+        item.title,
+        item.plannedFor ? `planned for ${item.plannedFor}` : null,
+        item.note,
+      ].filter(Boolean).join(" — "))
+      .filter(Boolean);
 
-const recentConversationForPhoto = () =>
-  messages
-    .slice(-12)
-    .map((message) =>
-      `${message.role === "user" ? preferredName : "Dominic"}: ${message.content}`
-    )
-    .filter((line) => line.trim().length > 0)
-    .join("\n");
-  
-  const dominicProfile =
-    chatProfiles?.dominic ??
-    null;
+    const prompt = [
+      "Help me create a photo for my Dear Dominic Diary world. I will describe the exact image I want after this context, or ask you to choose a believable image from the current scene.",
+      "",
+      "HOW TO USE THIS CONTEXT",
+      "- Treat the app details as fictional story continuity, not real-world location tracking.",
+      "- The latest request I write after this context controls the subject, composition, style and purpose of the image.",
+      "- The image may be of Dominic, Alloah, both of them, an object, a place, a date scene, a keepsake, or another subject I explicitly request.",
+      "- Do not force Dominic or any person into the image if my request is about an object, place or environment.",
+      "- Do not turn a plan or future commitment into an event that has already happened.",
+      "",
+      "IDENTITY AND VISUAL REFERENCES — IMPORTANT",
+      "- The app's private image storage is NOT automatically attached to this ChatGPT conversation. I must attach the actual reference image files here before generation.",
+      "- To get them, open References > Identity in the app, select Alloah or Dominic, and use the Download face reference button. The enlarged reference viewer also offers Download for ChatGPT for any additional angle I choose.",
+      "- Download Alloah's and Dominic's identity references separately, then attach both image files to this ChatGPT message when both people appear. Do not rely only on a couple photo.",
+      "- The app's download action is user-controlled; it does not send the photos to ChatGPT or any image provider automatically.",
+      "- Prefer one clear, well-lit face reference per person, ideally front-facing or three-quarter view. A second angle is helpful when available; more references are not automatically better.",
+      "- Treat each person's primary identity reference as the source of truth for facial structure, eyes, nose, mouth, skin tone, hairline and recognizable identity. Never blend the two faces or transfer traits between them.",
+      "- Current-look references are secondary and temporary: use them for the selected hairstyle, makeup, clothing, accessories or nails only when relevant. They must not override the person's facial identity.",
+      "- Download the exact Current Look image from References > Current Look using its Download for ChatGPT control, then attach it only when relevant to the requested scene.",
+      "- For exact garments, open the clothing item in Wardrobe and use Download for ChatGPT. Attach that garment reference when the scene needs the exact item; do not infer garment details from its title alone.",
+      "- Scene, pose, mood and style references guide composition only; they must not change either person's face.",
+      "- Preserve natural facial proportions and recognizable details. Do not beautify, average, redesign, age-shift or replace either identity.",
+      "- If a person has no attached identity reference, do not invent precise permanent facial traits. Ask me for that person's reference if exact likeness is essential.",
+      "- Before generating a scene with both people, check that both identity references are attached in this chat. If one is missing, do not silently guess that face.",
+      "",
+      "CURRENT APP CONTEXT (fictional in-app continuity)",
+      `App time: ${time.timeLabel || "not available"}; time mood: ${time.mood || "not available"}.`,
+      currentState,
+      dominicProfile?.bio ? `Dominic profile notes: ${dominicProfile.bio}` : null,
+      alloahProfile?.bio ? `Alloah profile notes: ${alloahProfile.bio}` : null,
+      sceneCommitments.length
+        ? `Relevant saved/planned dates and world items:\n${sceneCommitments.join("\n")}`
+        : "No relevant saved/planned date details are currently available.",
+      "",
+      "RECENT CONVERSATION — understand what is happening; do not print this text into the image:",
+      recentConversation || "No recent conversation context is available.",
+      "",
+      "PHOTO QUALITY",
+      "- Make photographs feel like believable personal-camera images unless I request another visual style.",
+      "- Preserve continuity with the supplied identity references and the current scene.",
+      "- Do not add captions, text, watermarks, timestamps, borders or UI overlays unless I explicitly request them.",
+      "- If I ask for an image to be saved in the Gallery, compose the image itself; do not simulate a Gallery interface or claim it was saved automatically.",
+      "- Ask only if an essential detail is genuinely missing; otherwise use creative judgment and follow my exact request.",
+      "",
+      "MY PHOTO REQUEST:",
+      "[I will write the exact image I want here.]",
+    ].filter((value) => value !== null).join("\n");
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(prompt);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = prompt;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard access unavailable");
+      }
+      setVoiceNotice("Your Photo Engine brief is copied and ChatGPT has been opened. Paste it there, describe the image, attach your identity references, then save the result and import it from Gallery.");
+      setChatActionsOpen(false);
+    } catch (error) {
+      console.error("Could not copy photo context:", error);
+      setVoiceNotice("I couldn't access the clipboard. Please allow clipboard access and try again.");
+    }
+  };
 
   const alloahProfile =
     chatProfiles?.alloah ??
+    null;
+
+  const dominicProfile =
+    chatProfiles?.dominic ??
     null;
 
   const dominicAvatar =
@@ -5115,6 +5396,12 @@ const recentConversationForPhoto = () =>
             fallbackPhoto={
               dominic
             }
+            liveDetails={[
+              dominicState?.location ? (dominicState.location === "out" ? "Away from home" : dominicState.location) : null,
+              dominicState?.mood ?? null,
+              dominicWearingLabel ? `Wearing · ${dominicWearingLabel}` : null,
+              dominicPresence?.chatActive ? "Here in the conversation" : null,
+            ].filter((detail): detail is string => Boolean(detail))}
             onSaved={
               updateProfile
             }
@@ -5132,10 +5419,16 @@ const recentConversationForPhoto = () =>
             <span className="messenger-person-heart" aria-hidden="true">♡</span>
           </h1>
 
-          {(dominicState?.mood || dominicWearingLabel) && (
+          {(dominicState?.mood || dominicWearingLabel || dominicPresence?.chatActive) && (
             <div className="messenger-presence-meta">
+              {dominicState?.location && (
+                <span>{dominicState.location === "out" ? "away from home" : dominicState.location}</span>
+              )}
               {dominicState?.mood && (
                 <span>{dominicState.mood}</span>
+              )}
+              {dominicPresence?.chatActive && (
+                <span className="messenger-chatting-status">talking with you</span>
               )}
               {dominicWearingLabel && (
                 <span
@@ -5150,7 +5443,7 @@ const recentConversationForPhoto = () =>
         </div>
 
         <div className="messenger-header-actions">
-          <button type="button" aria-label="Open favorite messages" title="Favorite messages"
+          <button type="button" aria-label="Open favorite messages" title="Favorite messages · Moments"
             onClick={() => { captureChatColors(); setFavoriteJumpId(null); setFavoritesOpen(true); }}>
             <Star />
           </button>
@@ -5182,20 +5475,6 @@ const recentConversationForPhoto = () =>
               ))}
             </div>
           </div>
-          <button
-            aria-label="Call Dominic"
-            title="Call"
-          >
-            <Phone />
-          </button>
-
-          <button
-            aria-label="Video call Dominic"
-            title="Video"
-          >
-            <Video />
-          </button>
-
           <Sheet>
             <SheetTrigger asChild>
               <button
@@ -5209,8 +5488,6 @@ const recentConversationForPhoto = () =>
             <ChatAppearanceSheet
               preferences={preferences}
               onChange={setPreferences}
-              userId={session.user.id}
-              onOpenPhoto={openPhotoEngine}
             />
           </Sheet>
 
@@ -5344,6 +5621,7 @@ const recentConversationForPhoto = () =>
         </div>
       )}
       <Conversation className="live-conversation messenger-conversation">
+        <ConversationRestoreLatest enabled={!loading && messages.length > 0} />
         <ConversationContent className="live-messages messenger-messages">
           {loading ? (
             <div className="history-loading">
@@ -5483,30 +5761,61 @@ const recentConversationForPhoto = () =>
     </em>
   </div>
 ) : message.kind ===
+"agent_action" && message.actionType === "give_gift" ? (
+  <div className="chat-gift-reveal">
+    <div className="chat-gift-art">
+      {message.giftImageUrl ? (
+        <img src={message.giftImageUrl} alt={message.actionTitle ? `${message.actionTitle}, a gift from Dominic` : "Gift from Dominic"} loading="lazy" />
+      ) : (
+        <div className="chat-gift-art-placeholder" aria-label="A little gift"><Gift size={42} strokeWidth={1.1} /></div>
+      )}
+    </div>
+    <div className="chat-gift-copy">
+      <small>A LITTLE SOMETHING FOR YOU</small>
+      <strong>{message.actionTitle ?? "A gift from Dominic"}</strong>
+      <span>{message.giftArchived ? "Safely kept in your Keepsakes archive" : message.giftSaved ? "Safely tucked into your Keepsakes box" : "He wanted you to have this."}</span>
+      {message.giftNote && <p>{message.giftNote}</p>}
+      {message.giftOrigin && <small>From {message.giftOrigin}</small>}
+    </div>
+    {message.giftSaved ? (
+      <button type="button" className="chat-gift-saved" onClick={() => message.diaryItemId && setSelectedChatObjectId(message.diaryItemId)}>
+        <Heart size={15} fill="currentColor" /> {message.giftArchived ? "In your archive" : "In your Keepsakes"}
+      </button>
+    ) : (
+      <>
+      <button
+        type="button"
+        className="chat-gift-save"
+        onClick={async () => {
+          if (!message.diaryItemId) return;
+          setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: true, giftError: undefined } : entry));
+          try {
+            await saveGiftToKeepsakes({ userId: session.user.id, keepsakeId: message.diaryItemId });
+            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: false, giftSaved: true, giftError: undefined } : entry));
+          } catch (saveError) {
+            console.error("Could not save gift to Keepsakes:", saveError);
+            setMessages(current => current.map(entry => entry.id === message.id ? { ...entry, giftSaving: false, giftError: "This gift could not be saved yet. Please try again." } : entry));
+          }
+        }}
+        disabled={message.giftSaving}
+      >
+        <Gift size={15} /> {message.giftSaving ? "Guardando…" : "Guardar na minha caixinha"}
+      </button>
+      {message.giftError && <small className="chat-gift-error" role="alert">{message.giftError}</small>}
+      </>
+    )}
+  </div>
+) : message.kind ===
 "agent_action" ? (
   <button
     type="button"
     className="letter-connected-button"
     onClick={() => {
-      if (
-        !message.diaryItemId
-      ) {
-        return;
-      }
-
-      setSelectedChatObjectId(
-        message.diaryItemId
-      );
+      if (!message.diaryItemId) return;
+      setSelectedChatObjectId(message.diaryItemId);
     }}
   >
-    {dominicActionLabel(
-      message.actionType
-    )}
-
-    {" · "}
-
-    {message.actionTitle ??
-      "Open"}
+    {dominicActionLabel(message.actionType)} · {message.actionTitle ?? "Open"}
   </button>
 ) : message.kind ===
 "shared_item" ? (
@@ -5524,9 +5833,11 @@ const recentConversationForPhoto = () =>
         <span className="date-invitation-heading">
           <small>A LITTLE DATE IDEA</small>
           <strong>{(message.sharedTitle ?? "A date idea").replace(/^Date idea\s*[·—-]\s*/i, "")}</strong>
-          <em>{invitationResponses[message.diaryItemId ?? ""] === "accepted"
-            ? "You liked his idea"
-            : invitationResponses[message.diaryItemId ?? ""] === "declined"
+          <em>{invitationResponses[message.diaryItemId ?? ""] === "confirmed"
+            ? "Your Date is confirmed"
+            : invitationResponses[message.diaryItemId ?? ""] === "accepted"
+              ? "You liked his idea"
+              : invitationResponses[message.diaryItemId ?? ""] === "declined"
               ? "You passed on this idea"
               : invitationResponses[message.diaryItemId ?? ""] === "closed"
                 ? "This invitation is no longer open"
@@ -5540,9 +5851,11 @@ const recentConversationForPhoto = () =>
           {invitationResponses[message.diaryItemId ?? ""] ? (
             <div className="date-invitation-response">
               <Heart size={14} />
-              {invitationResponses[message.diaryItemId ?? ""] === "accepted"
-                ? "You said you'd love the idea. You can figure out the details together."
-                : invitationResponses[message.diaryItemId ?? ""] === "declined"
+              {invitationResponses[message.diaryItemId ?? ""] === "confirmed"
+                ? "You both agreed on the details. Your Date is now in the plan."
+                : invitationResponses[message.diaryItemId ?? ""] === "accepted"
+                  ? "You said you'd love the idea. You can figure out the details together."
+                  : invitationResponses[message.diaryItemId ?? ""] === "declined"
                   ? "You passed on this one. The idea stays safely in your chat history."
                   : "This invitation is no longer available to answer."}
             </div>
@@ -5624,6 +5937,9 @@ const recentConversationForPhoto = () =>
     <MessageResponse mode="static" isAnimating={false}>
       {message.content}
     </MessageResponse>
+    {extractSpotifyLink(message.content) && (
+      <SpotifyLinkCard url={extractSpotifyLink(message.content)!} />
+    )}
   </MessageContent>
 )}
 
@@ -5702,23 +6018,19 @@ const recentConversationForPhoto = () =>
                   setReplyTarget(message);
                   setMessageActionTarget(null);
                 }}><Reply size={17} aria-hidden="true" /> Reply</button>
-                <button type="button" className="diario-message-action" onClick={() => {
-                  toggleMessageFavorite(message.id);
-                  setMessageActionTarget(null);
-                }}><Star size={17} aria-hidden="true" fill={favoriteMessageIds.includes(message.id) ? "currentColor" : "none"} />
-                  {favoriteMessageIds.includes(message.id) ? "Unfavorite" : "Favorite"}
+                <button type="button" className="diario-message-action"
+                  disabled={favoriteBusyMessageIds.includes(message.id)}
+                  onClick={() => { void toggleMessageFavorite(message); }}>
+                  <Star size={17} aria-hidden="true" fill={favoriteMessageIds.includes(message.id) ? "currentColor" : "none"} />
+                  {favoriteBusyMessageIds.includes(message.id)
+                    ? "Saving…"
+                    : favoriteMessageIds.includes(message.id) ? "Remove from Moments" : "Keep in Moments"}
                 </button>
               </PopoverContent>
               </Popover>
               </Fragment>
             ))
           )}
-          <SpontaneousPhotoOpportunity
-            userId={session.user.id}
-            dominicState={dominicState}
-            conversationSummary={recentConversationForPhoto()}
-            onOpenPhoto={openPhotoEngine}
-          />
           {sending && (
             <Message from="assistant" className="diario-message messenger-message typing-message">
               <MessageContent className="diario-message-content messenger-bubble">
@@ -5728,7 +6040,7 @@ const recentConversationForPhoto = () =>
           )}
   
         </ConversationContent>
-        <ConversationScrollButton className="conversation-scroll" aria-label="Go to newest message" />
+        <ConversationScrollButton className="conversation-scroll" aria-label="Go to newest message" title="Go to newest message" alwaysVisible />
       </Conversation>
 
       <div className="live-composer-wrap messenger-composer-wrap">
@@ -5811,7 +6123,7 @@ const recentConversationForPhoto = () =>
 />
           <PromptInputFooter>
             <PromptInputTools>
-              <Sheet>
+              <Sheet open={chatActionsOpen} onOpenChange={setChatActionsOpen}>
                 <SheetTrigger asChild>
                   <Button type="button" size="icon" variant="ghost" aria-label="Open chat actions" className="composer-plus">
                     <Plus />
@@ -5839,51 +6151,18 @@ const recentConversationForPhoto = () =>
   onSearch={() =>
     setSearchOpen(true)
   }
-  onPhotoDominic={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "dominic",
-  })
-}
-onPhotoMe={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "me",
-  })
-}
-onPhotoUs={() =>
-  openPhotoEngine({
-    mode: "chat_photo",
-    subjectType: "both",
-  })
-}
-onPhotoSurprise={() =>
-  openPhotoEngine({
-    mode: "surprise",
-    subjectType: "both",
-  })
-}
-onPhotoFromConversation={() =>
-  openPhotoEngine({
-    mode: "chat_context",
-    subjectType: "both",
-    conversationSummary: recentConversationForPhoto(),
-  })
-}
+  onPhotoContext={copyPhotoContextForChatGPT}
 />
               </Sheet>
 <Button
   type="button"
   size="icon"
   variant="ghost"
-  aria-label="Choose a photo"
-  title="Photos"
-  disabled={uploadingMedia}
-  onClick={() =>
-    photoInputRef.current?.click()
-  }
+  aria-label="Photo Engine · ChatGPT"
+  title="Photo Engine · ChatGPT"
+  onClick={() => void copyPhotoContextForChatGPT()}
 >
-  <Image />
+  <Sparkles />
 </Button>
             <Button
   type="button"
@@ -6216,7 +6495,7 @@ onPhotoFromConversation={() =>
     </p>
     <div className="diario-favorites-list">
       {messages.filter((message) => favoriteMessageIds.includes(message.id)).length === 0 ? (
-        <p className="diario-favorites-empty">No favorites yet. Tap or hold a message and choose Favorite.</p>
+        <p className="diario-favorites-empty">No kept messages yet. Tap or hold a message and choose Favorite to add it to Moments.</p>
       ) : messages.filter((message) => favoriteMessageIds.includes(message.id)).map((message) => (
         <div key={message.id} className="diario-favorite-row">
           <button type="button" className="diario-favorite-preview" onClick={() => {
@@ -6228,8 +6507,9 @@ onPhotoFromConversation={() =>
             <span>{message.content || message.sharedTitle || (message.kind === "photo" ? "Photo" : message.kind === "voice" ? "Voice message" : message.kind === "sticker" ? "Sticker" : "Message")}</span>
             <time>{new Date(message.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" })} · {formatTime(message.createdAt)}</time>
           </button>
-          <button type="button" className="diario-favorite-remove" aria-label="Unfavorite message"
-            onClick={() => toggleMessageFavorite(message.id)}><Star size={17} fill="currentColor" /></button>
+          <button type="button" className="diario-favorite-remove" aria-label="Remove message from Moments"
+            disabled={favoriteBusyMessageIds.includes(message.id)}
+            onClick={() => void toggleMessageFavorite(message)}><Star size={17} fill="currentColor" /></button>
         </div>
       ))}
     </div>
@@ -6310,6 +6590,7 @@ function ChatProfileSheet({
   owner,
   fallbackPhoto,
   statusCopy,
+  liveDetails = [],
   onSaved,
   onOpen,
 }: {
@@ -6323,6 +6604,8 @@ function ChatProfileSheet({
     string | null;
   statusCopy?:
     string;
+  liveDetails?:
+    string[];
   onSaved:
     (
       profile:
@@ -6334,7 +6617,6 @@ function ChatProfileSheet({
         | "letters"
         | "music"
         | "dates"
-        | "photo-engine"
         | "gallery"
         | "memories"
         | "wardrobe"
@@ -6758,6 +7040,11 @@ function ChatProfileSheet({
           {statusCopy && (
             <small>{statusCopy}</small>
           )}
+          {liveDetails.length > 0 && (
+            <ul className="chat-profile-live-details">
+              {liveDetails.map((detail) => <li key={detail}>{detail}</li>)}
+            </ul>
+          )}
         </div>
       </section>
 
@@ -7016,22 +7303,9 @@ function ChatProfileSheet({
 function ChatAppearanceSheet({
   preferences,
   onChange,
-  userId,
-  onOpenPhoto,
 }: {
   preferences: ChatPreferences;
   onChange: (value: ChatPreferences) => void;
-  userId: string;
-  onOpenPhoto: (draft: {
-    mode?: "request";
-    subjectType?: "dominic" | "both";
-    scene?: string;
-    mood?: string;
-    photoStyle?: "natural_iphone" | "candid" | "mirror" | "selfie";
-    sourceContext?: "chat";
-    spontaneousIdeaId?: string;
-    conversationSummary?: string;
-  }) => void;
 }) {
   function patch(next: Partial<ChatPreferences>) {
     onChange({ ...preferences, ...next });
@@ -7074,10 +7348,6 @@ function ChatAppearanceSheet({
         <label><span><strong>Show timestamps</strong><small>time + read state</small></span><Switch checked={preferences.showTimestamps} onCheckedChange={(checked) => patch({ showTimestamps: checked })} /></label>
         <label><span><strong>Show Dominic's avatar</strong><small>beside his messages</small></span><Switch checked={preferences.showDominicAvatar} onCheckedChange={(checked) => patch({ showDominicAvatar: checked })} /></label>
       </section>
-      <section className="settings-section">
-        <div className="settings-row-title"><strong>Dominic's photo ideas</strong><small>private preferences and saved ideas</small></div>
-        <SpontaneousPhotoPreferencesPanel userId={userId} onOpenPhoto={onOpenPhoto} />
-      </section>
     </SheetContent>
   );
 }
@@ -7090,11 +7360,7 @@ function ChatActionsSheet({
   onLetter,
   onDate,
   onSearch,
-  onPhotoDominic,
-  onPhotoMe,
-  onPhotoUs,
-  onPhotoSurprise,
-  onPhotoFromConversation,
+  onPhotoContext,
 }: {
   onPhotos: () => void;
   onCamera: () => void;
@@ -7103,13 +7369,15 @@ function ChatActionsSheet({
   onLetter: () => void;
   onDate: () => void;
   onSearch: () => void;
-  onPhotoDominic: () => void;
-onPhotoMe: () => void;
-onPhotoUs: () => void;
-onPhotoSurprise: () => void;
-onPhotoFromConversation: () => void;
+  onPhotoContext: () => void;
 }) {
 const actions = [
+  {
+    label: "Photo Engine · ChatGPT",
+    note: "create the image in ChatGPT, then import it from Gallery",
+    icon: <Sparkles />,
+    action: onPhotoContext,
+  },
   {
     label: "Photos",
     note: "from your library",
@@ -7146,36 +7414,6 @@ const actions = [
     icon: <Heart />,
     action: onDate,
   },
-{
-  label: "Photo · From conversation",
-  note: "uses what you were just talking about",
-  icon: <MessageCircle />,
-  action: onPhotoFromConversation,
-},
-{
-  label: "Photo · Dominic",
-  note: "ask him for a photo",
-  icon: <Camera />,
-  action: onPhotoDominic,
-},
-{
-  label: "Photo · Me",
-  note: "generate Alloah",
-  icon: <Image />,
-  action: onPhotoMe,
-},
-{
-  label: "Photo · Us",
-  note: "a shared moment",
-  icon: <Heart />,
-  action: onPhotoUs,
-},
-{
-  label: "Photo · Surprise",
-  note: "let the moment choose itself",
-  icon: <Sparkles />,
-  action: onPhotoSurprise,
-},
   {
     label: "Search",
     note:
@@ -7205,6 +7443,7 @@ const actions = [
             <button
               key={action.label}
               type="button"
+              className={action.label.startsWith("Photo Engine") ? "chat-action-featured" : ""}
               onClick={action.action}
             >
               <span>

@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import {
   useEffect,
   useMemo,
@@ -21,8 +22,14 @@ import {
 } from "@/components/connected-object-detail-screen";
 
 import {
+  createMemory,
+  getMemories,
   getTimelineItems,
 } from "@/lib/diario-world";
+
+import {
+  getTimelineDisposition,
+} from "@/lib/timeline-classification";
 
 import {
   collectDateConnectedMoments,
@@ -46,7 +53,15 @@ type TimelineView =
   | "lived"
   | "planned";
 
+type ChatTimelineMessage = { id: string; role: "user" | "assistant"; content: string; created_at: string };
+
 type TimelineEntry =
+  | {
+      kind: "chat_message";
+      key: string;
+      happenedAt: string;
+      message: ChatTimelineMessage;
+    }
   | {
       kind:
         "object";
@@ -147,6 +162,10 @@ export function ConnectedTimelineScreen() {
       DateConnectedMoment[]
     >([]);
 
+  const [chatMessages, setChatMessages] = useState<ChatTimelineMessage[]>([]);
+  const [savedChatMessageIds, setSavedChatMessageIds] = useState<Set<string>>(new Set());
+  const [savingChatMessageId, setSavingChatMessageId] = useState<string | null>(null);
+
   const [
     connectionMap,
     setConnectionMap,
@@ -178,137 +197,108 @@ export function ConnectedTimelineScreen() {
     >(null);
 
   useEffect(() => {
-    let active =
-      true;
+    let active = true;
+    const loadTimeout = window.setTimeout(() => {
+      if (!active) return;
+      setError("The timeline is taking longer than expected. You can retry without losing anything.");
+      setLoading(false);
+    }, 12000);
 
-    setLoading(
-      true
-    );
+    setLoading(true);
+    setError(null);
 
-    setError(
-      null
-    );
+    void Promise.all([
+      getTimelineItems(session.user.id),
+      getMemories(session.user.id),
+      supabase
+        .from("messages")
+        .select("id,role,content,created_at")
+        .eq("user_id", session.user.id)
+        .in("role", ["user", "assistant"])
+        .order("created_at", { ascending: false })
+        .limit(500)
+        .then(({ data, error }) => {
+          if (error) throw error;
+          return (data ?? []).map((message) => ({
+            ...message,
+            id: String(message.id),
+          })) as ChatTimelineMessage[];
+        })
+        .catch((messageError) => {
+          console.warn("Chat messages could not be added to Timeline:", messageError);
+          return [] as ChatTimelineMessage[];
+        }),
+    ])
+      .then(async ([loaded, loadedMemories, loadedChatMessages]) => {
+        const hydrated = await hydrateDiaryItems(loaded);
+        const containerIds = hydrated
+          .filter(({ item }) =>
+            item.kind === "date" || item.kind === "story_memory"
+          )
+          .map(({ item }) => item.id);
 
-    void getTimelineItems(
-      session.user.id
-    )
-      .then(
-        async (
-          loaded
-        ) => {
-          const hydrated =
-            await hydrateDiaryItems(
-              loaded
-            );
+        const connections = await getMemoryConnectionMap({
+          userId: session.user.id,
+          memoryIds: containerIds,
+        });
 
-          const containerIds =
-            hydrated
-              .filter(
-                (
-                  entry
-                ) =>
-                  entry.item.kind ===
-                    "date" ||
-                  entry.item.kind ===
-                    "story_memory"
-              )
-              .map(
-                (
-                  entry
-                ) =>
-                  entry.item.id
-              );
+        const moments = collectDateConnectedMoments(
+          loaded.filter((item) => item.kind === "date")
+        );
 
-          const connections =
-            await getMemoryConnectionMap({
-              userId:
-                session.user.id,
-
-              memoryIds:
-                containerIds,
-            });
-
-          const moments =
-            collectDateConnectedMoments(
-              loaded.filter(
-                (
-                  item
-                ) =>
-                  item.kind ===
-                  "date"
-              )
-            );
-
-          return {
-            hydrated,
-            connections,
-            moments,
-          };
+        return { hydrated, connections, moments, loadedChatMessages, loadedMemories };
+      })
+      .then(({ hydrated, connections, moments, loadedChatMessages, loadedMemories }) => {
+        if (!active) return;
+        setItems(hydrated);
+        setConnectionMap(connections);
+        setDateMoments(moments);
+        setChatMessages(loadedChatMessages);
+        setSavedChatMessageIds(new Set(
+          loadedMemories
+            .map((memory) => memory.data?.source_chat_message_id)
+            .filter((id): id is string | number => typeof id === "string" || typeof id === "number")
+            .map((id) => String(id))
+        ));
+        setError(null);
+      })
+      .catch((nextError) => {
+        console.error("Could not open connected Timeline:", nextError);
+        if (active) {
+          setError("The timeline could not be opened. Try again in a moment.");
         }
-      )
-      .then(
-        ({
-          hydrated,
-          connections,
-          moments,
-        }) => {
-          if (
-            !active
-          ) {
-            return;
-          }
-
-          setItems(
-            hydrated
-          );
-
-          setConnectionMap(
-            connections
-          );
-
-          setDateMoments(
-            moments
-          );
-        }
-      )
-      .catch(
-        (
-          nextError
-        ) => {
-          console.error(
-            "Could not open connected Timeline:",
-            nextError
-          );
-
-          if (
-            active
-          ) {
-            setError(
-              "The timeline could not be opened."
-            );
-          }
-        }
-      )
-      .finally(
-        () => {
-          if (
-            active
-          ) {
-            setLoading(
-              false
-            );
-          }
-        }
-      );
+      })
+      .finally(() => {
+        window.clearTimeout(loadTimeout);
+        if (active) setLoading(false);
+      });
 
     return () => {
-      active =
-        false;
+      active = false;
+      window.clearTimeout(loadTimeout);
     };
-  }, [
-    session.user.id,
-    refreshKey,
-  ]);
+  }, [session.user.id, refreshKey]);
+
+  async function keepChatMessageAsMoment(message: ChatTimelineMessage) {
+    if (savedChatMessageIds.has(message.id) || savingChatMessageId) return;
+    setSavingChatMessageId(message.id);
+    setError(null);
+    try {
+      await createMemory({
+        userId: session.user.id,
+        title: message.role === "assistant" ? "A message from Dominic" : "A message from you",
+        body: message.content,
+        eventAt: message.created_at,
+        sourceChatMessageId: message.id,
+      });
+      setSavedChatMessageIds((current) => new Set([...current, message.id]));
+    } catch (saveError) {
+      console.error("Could not save chat message as a Moment:", saveError);
+      setError("This message could not be saved to Moments. Please try again.");
+    } finally {
+      setSavingChatMessageId(null);
+    }
+  }
 
   const visible =
     useMemo(
@@ -329,23 +319,24 @@ export function ConnectedTimelineScreen() {
               ({
                 item,
               }) => {
-                const planned =
-                  !item.event_at &&
-                  Boolean(
-                    item.planned_for
+                const disposition =
+                  getTimelineDisposition(
+                    item
                   );
 
                 if (
                   view ===
                   "planned"
                 ) {
-                  return planned;
+                  return disposition ===
+                    "planned";
                 }
 
                 if (
                   view ===
                   "lived" &&
-                  planned
+                  disposition !==
+                    "lived"
                 ) {
                   return false;
                 }
@@ -353,7 +344,8 @@ export function ConnectedTimelineScreen() {
                 if (
                   item.kind ===
                     "date" &&
-                  !planned &&
+                  disposition !==
+                    "planned" &&
                   dateIdsWithMoments.has(
                     item.id
                   )
@@ -399,9 +391,22 @@ export function ConnectedTimelineScreen() {
                 })
               );
 
+        const chatEntries: TimelineEntry[] =
+          view === "planned"
+            ? []
+            : chatMessages
+                .filter((message) => Boolean(message.content?.trim()))
+                .map((message) => ({
+                  kind: "chat_message",
+                  key: "chat:" + message.id,
+                  happenedAt: message.created_at,
+                  message,
+                }));
+
         return [
           ...objectEntries,
           ...momentEntries,
+          ...chatEntries,
         ].sort(
           (
             first,
@@ -418,6 +423,7 @@ export function ConnectedTimelineScreen() {
       [
         items,
         dateMoments,
+        chatMessages,
         view,
       ]
     );
@@ -451,7 +457,7 @@ export function ConnectedTimelineScreen() {
   }
 
   return (
-    <section className="connected-timeline-screen">
+    <section className="connected-timeline-screen visual-polished">
       <header className="connected-screen-intro">
         <small>
           THE CONTINUOUS STORY
@@ -462,10 +468,7 @@ export function ConnectedTimelineScreen() {
         </h1>
 
         <p>
-          Original objects stay
-          original. A Date can unfold
-          here as real moments read
-          from that same Date record.
+          Messages, photographs, letters, Dates and the little things that happened all belong to the same continuous story.
         </p>
       </header>
 
@@ -514,25 +517,24 @@ export function ConnectedTimelineScreen() {
         )}
       </div>
 
-      {loading ? (
+      {error ? (
+        <div className="connected-empty connected-timeline-error" role="alert">
+          <Clock size={25} strokeWidth={1.3} />
+          <strong>The timeline needs another moment.</strong>
+          <p>{error}</p>
+          <button type="button" onClick={() => setRefreshKey((current) => current + 1)}>
+            Try again
+          </button>
+        </div>
+      ) : loading ? (
         <div className="connected-empty">
           Opening Timeline…
         </div>
-      ) : visible.length ===
-        0 ? (
+      ) : visible.length === 0 ? (
         <div className="connected-empty">
-          <Clock
-            size={
-              25
-            }
-            strokeWidth={
-              1.3
-            }
-          />
-
-          <strong>
-            The timeline begins here.
-          </strong>
+          <Clock size={25} strokeWidth={1.3} />
+          <strong>The timeline begins here.</strong>
+          <p>Real moments will gather here as they happen.</p>
         </div>
       ) : (
         <div className="connected-timeline-stream">
@@ -540,6 +542,42 @@ export function ConnectedTimelineScreen() {
             (
               entry
             ) => {
+              if (entry.kind === "chat_message") {
+                const messageExpanded = expandedId === entry.key;
+                const fromDominic = entry.message.role === "assistant";
+                return (
+                  <article className="connected-timeline-entry chat-message-entry" key={entry.key}>
+                    <span className="connected-timeline-dot" />
+                    <time>{timelineDateLabel(entry.happenedAt)}</time>
+                    <button
+                      type="button"
+                      className="chat-timeline-message-button"
+                      aria-expanded={messageExpanded}
+                      onClick={() => setExpandedId(messageExpanded ? null : entry.key)}
+                    >
+                      <small>CHAT · {fromDominic ? "DOMINIC" : "YOU"}</small>
+                      <strong>{fromDominic ? "A message from Dominic" : "A message from you"}</strong>
+                      <p className={messageExpanded ? "is-expanded" : ""}>{entry.message.content}</p>
+                      <span>{messageExpanded ? "Show less" : "Read message"}</span>
+                    </button>
+                    <div className="chat-timeline-actions">
+                      <button
+                        type="button"
+                        className={savedChatMessageIds.has(entry.message.id) ? "is-saved" : ""}
+                        disabled={savedChatMessageIds.has(entry.message.id) || savingChatMessageId !== null}
+                        onClick={() => void keepChatMessageAsMoment(entry.message)}
+                      >
+                        {savedChatMessageIds.has(entry.message.id)
+                          ? "Saved in Moments"
+                          : savingChatMessageId === entry.message.id
+                            ? "Saving…"
+                            : "Keep this message as a Moment"}
+                      </button>
+                    </div>
+                  </article>
+                );
+              }
+
               if (
                 entry.kind ===
                 "date_moment"

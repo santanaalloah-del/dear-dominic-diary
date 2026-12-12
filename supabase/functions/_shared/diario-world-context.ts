@@ -1,0 +1,115 @@
+export type DiarioWorldContextItem = {
+  kind?: unknown;
+  title?: unknown;
+  body?: unknown;
+  event_at?: unknown;
+  planned_for?: unknown;
+  owner?: unknown;
+  data?: unknown;
+};
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function text(value: unknown, max = 360): string {
+  if (typeof value !== "string") return "";
+  return value.replace(/[\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+}
+
+function dateState(item: DiarioWorldContextItem, data: Record<string, unknown>): string {
+  const state = text(data.flow_state, 24);
+  if (state === "past") return "LIVED DATE";
+  if (state === "live") return "DATE IN PROGRESS";
+  if (state === "idea") return "DATE IDEA — NOT YET LIVED";
+  if (state === "planned" || Boolean(item.planned_for)) return "UPCOMING DATE";
+  if (item.event_at) return "DATE STARTED — COMPLETION NOT CONFIRMED";
+  return "DATE IDEA — NOT YET LIVED";
+}
+
+function describe(item: DiarioWorldContextItem): string | null {
+  const kind = text(item.kind, 32);
+  const title = text(item.title, 120);
+  if (!title) return null;
+  const data = record(item.data);
+  const details: string[] = [];
+
+  if (kind === "date") {
+    const place = text(data.place, 100);
+    const neighborhood = text(data.world_neighborhood, 80);
+    const summary = text(data.summary ?? data.live_note ?? item.body, 300);
+    const experience = record(data.date_experience);
+    const events = Array.isArray(experience.events) ? experience.events.slice(-3) : [];
+    const eventNotes = events.map((entry) => {
+      const event = record(entry);
+      const type = text(event.type, 32);
+      const eventPlace = text(event.placeName, 80);
+      return type ? type + (eventPlace ? " at " + eventPlace : "") : "";
+    }).filter(Boolean);
+    if (place) details.push("place: " + place);
+    if (neighborhood) details.push("neighborhood: " + neighborhood);
+    if (summary) details.push("note: " + summary);
+    if (eventNotes.length) details.push("recorded moments: " + eventNotes.join("; "));
+    return "[" + dateState(item, data) + '] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
+  }
+
+  if (kind === "story_memory") {
+    const body = text(item.body, 420);
+    return '[SAVED MEMORY] "' + title + '"' + (body ? " — " + body : "");
+  }
+
+  if (kind === "letter") {
+    const writer = text(data.written_by ?? item.owner, 24);
+    const opened = data.opened === true;
+    const label = writer === "dominic"
+      ? opened ? "LETTER FROM DOMINIC — OPENED" : "LETTER FROM DOMINIC — UNOPENED"
+      : writer === "alloah" ? "LETTER WRITTEN BY ALLOAH" : "LETTER";
+    const body = text(item.body, 260);
+    return "[" + label + '] "' + title + '"' + (body ? " — " + body : "");
+  }
+
+  if (kind === "place") {
+    const status = text(data.placeStatus, 24);
+    const neighborhood = text(data.neighborhood, 80);
+    const label = status === "visited"
+      ? "VISITED PLACE"
+      : status === "saved"
+        ? "SAVED PLACE — NOT YET VISITED"
+        : "PLACE — VISIT STATUS UNKNOWN";
+    if (neighborhood) details.push("neighborhood: " + neighborhood);
+    const note = text(item.body, 180);
+    if (note) details.push(note);
+    return "[" + label + '] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
+  }
+
+  if (kind === "keepsake") {
+    const body = text(item.body, 220);
+    return '[KEEPSAKE] "' + title + '"' + (body ? " — " + body : "");
+  }
+
+  if (kind === "song") {
+    const artist = text(data.artist, 100);
+    const note = text(item.body, 180);
+    if (artist) details.push("artist: " + artist);
+    if (note) details.push(note);
+    return '[SHARED SONG] "' + title + '"' + (details.length ? " — " + details.join("; ") : "");
+  }
+
+  return null;
+}
+
+/**
+ * Formats the user's recent persisted Diary objects as factual context.
+ * It deliberately labels proposals separately from lived events.
+ */
+export function formatDiarioWorldContext(items: unknown[]): string {
+  if (!Array.isArray(items)) return "";
+  return items
+    .map((item) => describe(record(item) as DiarioWorldContextItem))
+    .filter((line): line is string => Boolean(line))
+    .slice(0, 12)
+    .join("\n")
+    .slice(0, 4200);
+}

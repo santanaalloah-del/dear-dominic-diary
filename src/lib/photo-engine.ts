@@ -1813,7 +1813,7 @@ export async function createPhotoAdjustmentRequest({
 
   if (!cleanInstruction) {
     throw new Error(
-      "Tell the Photo Engine what should change."
+      "Tell me what should change in this visual reference."
     );
   }
 

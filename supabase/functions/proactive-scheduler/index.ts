@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // User requested spontaneous Dominic messages.
+const PROACTIVE_ENABLED = false; // Background initiative scheduling is disabled; active-Chat follow-ups remain deliverable.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -59,24 +59,35 @@ function randomInt(
   );
 }
 
+function hashSeed(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function createSeededRandom(seed: string) {
+  let state = hashSeed(seed);
+  return () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function shuffle<T>(
   items: T[],
+  random: () => number,
 ) {
   const copy = [...items];
 
-  for (
-    let i = copy.length - 1;
-    i > 0;
-    i--
-  ) {
-    const j = Math.floor(
-      Math.random() * (i + 1),
-    );
-
-    [copy[i], copy[j]] = [
-      copy[j],
-      copy[i],
-    ];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
 
   return copy;
@@ -153,7 +164,7 @@ function getLocalHour(date = new Date()) {
   const hour = new Intl.DateTimeFormat("en-US", {
     timeZone: TIME_ZONE,
     hour: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
   }).format(date);
   return Number(hour);
 }
@@ -204,14 +215,11 @@ function createOpportunityTime(
 }
 
 /*
- * Give Dominic one genuine chance to initiate each Brazil calendar day.
- * The brain still decides whether he has something natural to say;
- * an opportunity is never an automatic message.
+ * One required proactive opportunity per Brazil calendar day.
+ * Brain2 must create a new message, fictional life event, and private diary page.
  */
-function chooseOpportunityCount() {
-  // Three spaced opportunities let Dominic initiate naturally throughout
-  // the day without turning every scheduler run into a message.
-  return 3;
+function chooseOpportunityCount(_seed: string) {
+  return 1;
 }
 
 Deno.serve(async (req) => {
@@ -235,7 +243,7 @@ Deno.serve(async (req) => {
       ok: true,
       processed: false,
       reason:
-        "Proactive system is disabled.",
+        "Background initiative scheduling is disabled.",
     });
   }
 
@@ -327,7 +335,7 @@ Deno.serve(async (req) => {
 
     let created = 0;
     let alreadyExists = 0;
-    let quietDays = 0;
+    let deferredSlots = 0;
 
     /*
      * Only today + tomorrow.
@@ -378,9 +386,9 @@ Deno.serve(async (req) => {
           );
 
         /*
-         * Each daily window has its own stable slot. This allows several
-         * opportunities per day while keeping scheduler invocations idempotent.
-         * Legacy rows are respected and mapped by their stored window.
+         * The selected daily window occupies the day's required slot.
+         * Scheduler retries remain idempotent; legacy rows are mapped by their
+         * stored window, and a processed opportunity still consumes the slot.
          */
         let {
           data: existing,
@@ -393,28 +401,35 @@ Deno.serve(async (req) => {
             generated_by: "proactive-scheduler",
             schedule_date: targetDateKey,
           })
-          .neq("status", "cancelled");
+          .neq("status", "cancelled")
+          .neq("status", "skipped");
 
         if (existingError) throw existingError;
 
-        if ((existing?.length ?? 0) === 0) {
-          const {
-            data: legacyExisting,
-            error: legacyExistingError,
-          } = await supabase
-            .from("proactive_events")
-            .select("id, status, scheduled_for, context")
-            .eq("user_id", userId)
-            .contains("context", {
-              generated_by: "proactive-scheduler",
-            })
-            .gte("scheduled_for", dayStart.toISOString())
-            .lt("scheduled_for", dayEnd.toISOString())
-            .neq("status", "cancelled");
+        // Always include legacy date-range rows as well as new schedule_date
+        // rows. A rescheduled legacy opportunity can coexist with a new-format
+        // row for the same day, so querying legacy rows only when the first
+        // query is empty can accidentally create duplicate daily slots.
+        const {
+          data: legacyExisting,
+          error: legacyExistingError,
+        } = await supabase
+          .from("proactive_events")
+          .select("id, status, scheduled_for, context")
+          .eq("user_id", userId)
+          .contains("context", {
+            generated_by: "proactive-scheduler",
+          })
+          .gte("scheduled_for", dayStart.toISOString())
+          .lt("scheduled_for", dayEnd.toISOString())
+          .neq("status", "cancelled")
+          .neq("status", "skipped");
 
-          if (legacyExistingError) throw legacyExistingError;
-          existing = legacyExisting ?? [];
-        }
+        if (legacyExistingError) throw legacyExistingError;
+        const existingById = new Map(
+          [...(existing ?? []), ...(legacyExisting ?? [])].map((row: any) => [row.id, row]),
+        );
+        existing = [...existingById.values()];
 
         const existingWindows = new Set<string>(
           (existing ?? [])
@@ -428,100 +443,14 @@ Deno.serve(async (req) => {
         }
         alreadyExists += existing?.length ?? 0;
 
-        /*
-         * For TODAY only:
-         * avoid creating fresh proactive
-         * opportunities immediately after
-         * a real conversation.
-         *
-         * Scheduler doesn't interpret the
-         * conversation; it only respects
-         * recent activity.
-         */
-        if (offset === 0) {
-          const {
-            data:
-              recentMessage,
-            error:
-              recentMessageError,
-          } = await supabase
-            .from("messages")
-            .select(
-              "created_at",
-            )
-            .eq(
-              "user_id",
-              userId,
-            )
-            .order(
-              "created_at",
-              {
-                ascending:
-                  false,
-              },
-            )
-            .limit(1)
-            .maybeSingle();
+        const dailySeed = `${userId}:${targetDateKey}`;
+        const opportunityCount = chooseOpportunityCount(dailySeed);
+        const remainingOpportunities = Math.max(
+          0,
+          opportunityCount - (existing?.length ?? 0),
+        );
 
-          if (
-            recentMessageError
-          ) {
-            throw recentMessageError;
-          }
-
-          if (
-            recentMessage
-              ?.created_at
-          ) {
-            const lastMessageAt =
-              new Date(
-                recentMessage
-                  .created_at,
-              );
-
-            const hoursSince =
-              (
-                now.getTime() -
-                lastMessageAt.getTime()
-              ) /
-              3_600_000;
-
-            /*
-             * If they talked within the
-             * last 90 minutes, don't
-             * manufacture a new opportunity
-             * for today.
-             */
-            if (
-              hoursSince >= 0 &&
-              hoursSince < 1.5
-            ) {
-              quietDays++;
-              continue;
-            }
-          }
-        }
-
-        const opportunityCount =
-          chooseOpportunityCount();
-
-        if (
-          opportunityCount === 0
-        ) {
-          /*
-           * Important:
-           * zero opportunities is not an
-           * error. Some days can simply
-           * stay quiet.
-           *
-           * We do not insert a fake marker.
-           * A future scheduler run may
-           * reconsider while still inside
-           * the short horizon.
-           */
-          quietDays++;
-          continue;
-        }
+        if (remainingOpportunities === 0) continue;
 
         const eligibleWindows =
           offset === 0
@@ -533,20 +462,17 @@ Deno.serve(async (req) => {
             : WINDOWS;
 
         if (!eligibleWindows.length) {
-          quietDays++;
+          deferredSlots++;
           continue;
         }
 
         const selectedWindows =
-          shuffle(eligibleWindows)
+          shuffle(
+            eligibleWindows,
+            createSeededRandom(`${dailySeed}:windows`),
+          )
             .filter((window) => !existingWindows.has(window.name))
-            .slice(
-              0,
-              Math.min(
-                opportunityCount,
-                eligibleWindows.length,
-              ),
-            )
+            .slice(0, remainingOpportunities)
             .sort(
               (a, b) =>
                 a.startHour -
@@ -594,6 +520,9 @@ Deno.serve(async (req) => {
 
                     architecture:
                       "brain2",
+
+                    daily_target_count:
+                      opportunityCount,
                   },
                 };
               },
@@ -610,7 +539,7 @@ Deno.serve(async (req) => {
             );
 
         if (!rows.length) {
-          quietDays++;
+          deferredSlots++;
           continue;
         }
 
@@ -646,11 +575,12 @@ Deno.serve(async (req) => {
             "x-push-dispatch-secret": req.headers.get("x-push-dispatch-secret") ?? "",
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ source: "proactive-scheduler" }),
+          body: JSON.stringify({ source: "proactive-scheduler", only_scheduled_initiatives: true }),
         },
       );
       brainHandoff = {
         status: brainResponse.status,
+        ok: brainResponse.ok,
         body: (await brainResponse.text()).slice(0, 1200),
       };
     } catch (brainError) {
@@ -659,18 +589,20 @@ Deno.serve(async (req) => {
       };
     }
 
+    const brainHandoffOk = (brainHandoff as { ok?: boolean } | null)?.ok === true ||
+      (brainHandoff as { status?: number } | null)?.status === 200;
     return jsonResponse({
-      ok: true,
+      ok: brainHandoffOk,
       processed: true,
       architecture: "brain2",
       time_zone: TIME_ZONE,
       universes: userIds.length,
       created,
       already_exists: alreadyExists,
-      quiet_days: quietDays,
+      deferred_slots: deferredSlots,
       brain_handoff: brainHandoff,
       note: "Opportunities are scheduled and due opportunities are handed to the proactive brain.",
-    });
+    }, brainHandoffOk ? 200 : 503);
   } catch (error) {
     console.error(
       "proactive-scheduler:",

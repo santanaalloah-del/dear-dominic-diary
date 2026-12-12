@@ -2,7 +2,7 @@ import { describe, test, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 
 describe("Wardrobe cream paper readability across light/night themes", () => {
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/components/diary-visuals.css", import.meta.url), "utf8");
   const contrastSection = css.slice(css.indexOf("/* Wardrobe night-safe readable ink:"));
   test("has scoped opaque dark ink for Wearing count and caption", () => {
     expect(contrastSection).toContain(".wardrobe-live .wardrobe-current-summary strong");

@@ -31,6 +31,16 @@ describe("Timeline classification preserves what actually happened", () => {
     })).toBe("kept");
   });
 
+
+  test("an unkept fictional-city preview is not shown as a saved Timeline place", () => {
+    expect(getTimelineDisposition({
+      kind: "place",
+      event_at: null,
+      planned_for: null,
+      data: { placeStatus: "preview", world: { contentState: "preview" } },
+    })).toBeNull();
+  });
+
   test("a saved album without an event time is kept", () => {
     expect(getTimelineDisposition({
       kind: "album",

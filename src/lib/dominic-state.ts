@@ -347,7 +347,7 @@ export async function saveDominicState(
       .insert({
         user_id: userId,
         home_name: "Our Apartment",
-        city: "New York",
+        city: "Rio de Janeiro",
         current_room: state.location,
         metadata,
       });
@@ -545,6 +545,7 @@ export async function loadAlloahPresence(
 
 export type DominicPresence = {
   togetherNow: boolean;
+  chatActive: boolean;
   reason:
     | "active_date"
     | "shared_context"
@@ -553,9 +554,76 @@ export type DominicPresence = {
   dateId: string | null;
 };
 
+const DOMINIC_CHAT_ACTIVE_WINDOW_MS = 8 * 60_000;
+
+/**
+ * Records the chat interaction channel independently from Dominic's physical
+ * location. This is a deterministic database write; it never invokes AI.
+ */
+export async function setDominicChatInteraction(
+  userId: string,
+  active: boolean
+): Promise<void> {
+  const now = new Date().toISOString();
+  const { data: existing, error: lookupError } = await supabase
+    .from("active_context")
+    .select("id,started_at")
+    .eq("user_id", userId)
+    .eq("context_type", "dominic_chat_interaction")
+    .eq("source_id", "dominic_chat")
+    .limit(1)
+    .maybeSingle();
+
+  if (lookupError) throw lookupError;
+
+  const payload = {
+    activity: active ? "talking_to_alloah" : "not_in_chat",
+    place: null,
+    status: active ? "active" : "inactive",
+    started_at: active ? existing?.started_at ?? now : now,
+    last_activity_at: now,
+    context_type: "dominic_chat_interaction",
+    source_type: "chat_session",
+    source_id: "dominic_chat",
+    title: "Dominic · Chat",
+    together_now: false,
+    state: { active, lastActivityAt: now },
+    metadata: { channel: "chat", ai_generated: false },
+  };
+
+  if (existing) {
+    const { error } = await supabase.from("active_context")
+      .update(payload).eq("id", existing.id).eq("user_id", userId);
+    if (error) throw error;
+    return;
+  }
+
+  const { error } = await supabase.from("active_context")
+    .insert({ user_id: userId, ...payload });
+  if (error) throw error;
+}
+
 export async function resolveDominicPresence(
   userId: string
 ): Promise<DominicPresence> {
+  const { data: chatContext, error: chatContextError } = await supabase
+    .from("active_context")
+    .select("last_activity_at")
+    .eq("user_id", userId)
+    .eq("context_type", "dominic_chat_interaction")
+    .eq("source_id", "dominic_chat")
+    .eq("status", "active")
+    .order("last_activity_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (chatContextError) throw chatContextError;
+  const chatLastActivity = chatContext?.last_activity_at
+    ? new Date(chatContext.last_activity_at).getTime()
+    : 0;
+  const chatActive = Number.isFinite(chatLastActivity) &&
+    Date.now() - chatLastActivity <= DOMINIC_CHAT_ACTIVE_WINDOW_MS;
+
   const { data: liveDates, error: dateError } =
     await supabase
       .from("diario_items")
@@ -598,6 +666,7 @@ export async function resolveDominicPresence(
       reason: "active_date",
       place,
       dateId: liveDate.id,
+      chatActive,
     };
   }
 
@@ -625,6 +694,7 @@ export async function resolveDominicPresence(
       reason: "separate",
       place: null,
       dateId: null,
+      chatActive,
     };
   }
 
@@ -648,6 +718,7 @@ export async function resolveDominicPresence(
       reason: "shared_context",
       place: alloahPresence.location,
       dateId: null,
+      chatActive,
     };
   }
 
@@ -674,6 +745,7 @@ export async function resolveDominicPresence(
       reason: "shared_context",
       place: shared.place ?? null,
       dateId: null,
+      chatActive,
     };
   }
 
@@ -682,6 +754,7 @@ export async function resolveDominicPresence(
     reason: "separate",
     place: null,
     dateId: null,
+      chatActive,
   };
 }
 
@@ -737,70 +810,12 @@ export async function loadDominicWorldContext(
 }
 
 export async function scheduleDominicStateCheckIn(
-  userId: string,
-  state: DominicState
+  _userId: string,
+  _state: DominicState,
 ) {
-  const now = Date.now();
-
-  // Every meaningful state transition gets a future evaluation.
-  // Busy states lower availability when the event is evaluated instead
-  // of making Dominic categorically incapable of initiating.
-  const nextChange = new Date(state.nextChangeAt).getTime();
-  const delayMinutes =
-    state.location === "out" ? 18 : 28;
-  const scheduledAt = new Date(
-    Math.min(
-      Math.max(
-        now + delayMinutes * 60_000,
-        now + 8 * 60_000
-      ),
-      Number.isFinite(nextChange)
-        ? nextChange
-        : now + 45 * 60_000
-    )
-  ).toISOString();
-
-  const { data: pending } = await supabase
-    .from("proactive_events")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("event_type", "dominic_state_checkin")
-    .eq("status", "pending")
-    .gte(
-      "scheduled_for",
-      new Date(now - 10 * 60_000).toISOString()
-    )
-    .limit(1);
-
-  if ((pending?.length ?? 0) > 0) {
-    return;
-  }
-
-  await supabase
-    .from("proactive_events")
-    .insert({
-      user_id: userId,
-      event_type: "dominic_state_checkin",
-      status: "pending",
-      scheduled_for: scheduledAt,
-      decision_reason:
-        "Dominic changed state; evaluate later whether this deserves contact, silence, or another world action.",
-      context: {
-        source: "dominic_autonomy",
-        activity: state.activity,
-        location: state.location,
-        mood: state.mood ?? null,
-        energy: state.energy ?? null,
-        startedAt: state.startedAt,
-        nextChangeAt: state.nextChangeAt,
-        policy: {
-          silence_is_valid: true,
-          avoid_generic_checkins: true,
-          respect_live_presence: true,
-          respect_commitments: true,
-        },
-      },
-    });
+  // Background AI authoring is disabled; state transitions do not enqueue
+  // check-ins or create future paid model opportunities.
+  return;
 }
 
 export type DominicInteractionDecision = {
@@ -878,10 +893,22 @@ export function decideDominicInteraction({
 }
 
 export type DominicProactiveDecision = {
-  decision: "send" | "skip" | "reschedule";
+  decision: "send" | "reschedule";
   reason: string;
   rescheduleFor: string | null;
 };
+
+// Dominic's fictional daily rhythm always follows the Diary's Brazil clock,
+// regardless of the browser, server or CI runner timezone.
+export function getBrazilHour(at: Date = new Date()): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at)
+  );
+}
 
 export function decideDominicStateCheckIn(input: {
   state: DominicState;
@@ -891,7 +918,7 @@ export function decideDominicStateCheckIn(input: {
   now?: Date;
 }): DominicProactiveDecision {
   const now = input.now ?? new Date();
-  const hour = now.getHours();
+  const hour = getBrazilHour(now);
 
   if (input.state.activity === "sleeping") {
     return {
@@ -929,11 +956,19 @@ export function decideDominicStateCheckIn(input: {
   const sinceDominicMinutes = lastDominicAt > 0 ? (now.getTime() - lastDominicAt) / 60000 : Number.POSITIVE_INFINITY;
 
   if (sinceUserMinutes < 20) {
-    return { decision: "skip", reason: "The conversation is already active; a separate proactive check-in would be redundant.", rescheduleFor: null };
+    return {
+      decision: "reschedule",
+      reason: "The conversation is active; reconsider this initiative after the current exchange has had room to breathe.",
+      rescheduleFor: new Date(lastUserAt + 20 * 60_000).toISOString(),
+    };
   }
 
   if (sinceDominicMinutes < 75 && sinceUserMinutes > 20) {
-    return { decision: "skip", reason: "Dominic already initiated recently; silence is more natural than stacking another check-in.", rescheduleFor: null };
+    return {
+      decision: "reschedule",
+      reason: "Dominic initiated recently; give that interaction room before another initiative.",
+      rescheduleFor: new Date(lastDominicAt + 75 * 60_000).toISOString(),
+    };
   }
 
   const sociallyOpen = ["relaxing","walking","at_a_cafe","listening_to_music","playing_guitar","scrolling","with_friends","at_the_studio","traveling"].includes(input.state.activity);
@@ -975,85 +1010,19 @@ export function decideDominicStateCheckIn(input: {
     };
   }
 
-  return { decision: "skip", reason: "Nothing in the current state strongly justifies initiating right now; silence is a valid human choice.", rescheduleFor: null };
+  return {
+    decision: "send",
+    reason: "Dominic is available; let Brain2 compose a natural initiative from the broader relationship context.",
+    rescheduleFor: null,
+  };
 }
 
-export async function processDominicStateCheckIns(userId: string) {
-  const now = new Date();
-  const { data: events, error } = await supabase
-    .from("proactive_events")
-    .select("id,context,scheduled_for")
-    .eq("user_id", userId)
-    .eq("event_type", "dominic_state_checkin")
-    .eq("status", "pending")
-    .lte("scheduled_for", now.toISOString())
-    .order("scheduled_for", { ascending: true })
-    .limit(4);
-  if (error) throw error;
-  if (!events?.length) return [];
-
-  const state = await getCurrentDominicState(userId);
-  const presence = await resolveDominicPresence(userId);
-
-  const { data: conversations } = await supabase
-    .from("conversations")
-    .select("id")
-    .eq("user_id", userId)
-    .order("updated_at", { ascending: false })
-    .limit(1);
-
-  const conversationId = conversations?.[0]?.id ?? null;
-  let lastUserMessageAt: string | null = null;
-  let lastDominicMessageAt: string | null = null;
-
-  if (conversationId) {
-    const { data: recentMessages } = await supabase
-      .from("messages")
-      .select("role,speaker_name,created_at")
-      .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: false })
-      .limit(30);
-
-    for (const message of recentMessages ?? []) {
-      const speaker = (message.speaker_name ?? "").toLowerCase();
-      if (!lastUserMessageAt && (message.role === "user" || speaker === "alloah")) lastUserMessageAt = message.created_at;
-      if (!lastDominicMessageAt && (message.role === "assistant" || speaker === "dominic")) lastDominicMessageAt = message.created_at;
-      if (lastUserMessageAt && lastDominicMessageAt) break;
-    }
-  }
-
-  const decision = decideDominicStateCheckIn({ state, presence, lastUserMessageAt, lastDominicMessageAt, now });
-  const results = [];
-
-  for (const event of events) {
-    if (decision.decision === "reschedule" && decision.rescheduleFor) {
-      await supabase.from("proactive_events").update({
-        scheduled_for: decision.rescheduleFor,
-        decision_reason: decision.reason,
-      }).eq("id", event.id);
-      results.push({ id: event.id, ...decision });
-      continue;
-    }
-
-    await supabase.from("proactive_events").update({
-      status: decision.decision === "send" ? "ready" : "skipped",
-      processed_at: now.toISOString(),
-      decision_reason: decision.reason,
-      context: {
-        ...(event.context && typeof event.context === "object" && !Array.isArray(event.context) ? event.context : {}),
-        decision: decision.decision,
-        resolved_state: { activity: state.activity, location: state.location, mood: state.mood ?? null, energy: state.energy ?? null },
-        presence,
-        last_user_message_at: lastUserMessageAt,
-        last_dominic_message_at: lastDominicMessageAt,
-      },
-    }).eq("id", event.id);
-
-    results.push({ id: event.id, ...decision });
-  }
-
-  return results;
+export async function processDominicStateCheckIns(_userId: string) {
+  // Legacy state-check-in events are retired. Only prewritten Chat follow-ups
+  // may be processed by the background delivery pipeline.
+  return [];
 }
+
 export async function recordDominicAction(
   userId: string,
   state: DominicState
@@ -2114,6 +2083,10 @@ function outCandidates(
   return candidates;
 }
 
+// Temporary product preference: Dominic's autonomous routine stays at home.
+// Explicit user-approved world actions may still create an outside scene.
+const DOMINIC_HOME_ONLY_AUTONOMY = true;
+
 function candidatesAfter(
   previous: DominicState | null,
   hour: number
@@ -2236,30 +2209,34 @@ export function createNextDominicState(
   at = new Date(),
   worldContext: DominicWorldContext[] = [],
   recentActions: DominicRecentAction[] = [],
-commitments: DominicCommitment[] = []
+  commitments: DominicCommitment[] = []
 ): DominicState {
-const candidate = weightedPick(
-  applyCommitmentBias(
+  const hour = getBrazilHour(at);
+  const biasedCandidates = applyCommitmentBias(
     applyWorldContextBias(
       applyInternalStateBias(
         applyDailyHistoryBias(
-          applyRecentPenalty(
-            candidatesAfter(
-              previous,
-              at.getHours()
-            ),
-            previous
-          ),
-          recentActions
+          applyRecentPenalty(candidatesAfter(previous, hour), previous),
+          recentActions,
         ),
-        previous
+        previous,
       ),
-      worldContext
+      worldContext,
     ),
     commitments,
-    at
-  )
-);
+    at,
+  );
+  const eligibleCandidates = DOMINIC_HOME_ONLY_AUTONOMY
+    ? biasedCandidates.filter(
+        (item) => item.location !== "out" && item.activity !== "leaving_home",
+      )
+    : biasedCandidates;
+  const homeFallback = homeCandidates(hour).filter(
+    (item) => item.location !== "out" && item.activity !== "leaving_home",
+  );
+  const candidate = weightedPick(
+    eligibleCandidates.length > 0 ? eligibleCandidates : homeFallback,
+  );
   
   const [minMinutes, maxMinutes] =
     ACTIVITY_DURATION[
@@ -2294,7 +2271,7 @@ const candidate = weightedPick(
   evolveInternalState(
     previous,
     candidate.activity,
-    at.getHours()
+    getBrazilHour(at)
   );
 
   return {
@@ -2462,54 +2439,19 @@ if (!state) {
   
   let changes = 0;
 
-  // After long offline gaps, do not manufacture dozens of historical actions.
-  // Resume from the current clock with one plausible state transition instead.
-  if (new Date(state.nextChangeAt).getTime() < now.getTime() - 3 * 60 * 60_000) {
-    state = createNextDominicState(state, now, worldContext, recentActions, commitments);
+  // The app cannot observe Dominic while it is closed. When his saved activity
+  // has expired, resume from the current clock with one plausible transition.
+  // Do not backfill fictional activities at timestamps nobody actually observed.
+  if (new Date(state.nextChangeAt).getTime() <= now.getTime()) {
+    state = createNextDominicState(
+      state,
+      now,
+      worldContext,
+      recentActions,
+      commitments
+    );
     await recordDominicAction(userId, state);
     changes = 1;
-  }
-
-  while (
-    new Date(
-      state.nextChangeAt
-    ).getTime() <= now.getTime() &&
-    changes < 48
-  ) {
-    const transitionTime =
-      new Date(
-        state.nextChangeAt
-      );
-
-   state =
-createNextDominicState(
-  state,
-  transitionTime,
-  worldContext,
-  recentActions,
-  commitments
-);
-await recordDominicAction(
-  userId,
-  state
-);
-
-recentActions.unshift({
-  activity: state.activity,
-  startedAt: state.startedAt,
-  completedAt: null,
-  status: "active",
-  payload: {
-    location: state.location,
-    mood: state.mood ?? null,
-    energy: state.energy ?? null,
-    nextChangeAt: state.nextChangeAt,
-  },
-});
-
-recentActions.splice(40);
-
-changes += 1;
   }
 
  if (changes > 0) {

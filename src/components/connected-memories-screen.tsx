@@ -23,7 +23,6 @@ import {
 import "./connected-diary.css";
 
 type MemoryFilter = "all" | "photos" | "letters" | "music" | "dates";
-
 const filters: Array<{ id: MemoryFilter; label: string }> = [
   { id: "all", label: "All" },
   { id: "photos", label: "Photos" },
@@ -77,18 +76,6 @@ export function ConnectedMemoriesScreen() {
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  async function loadMemories() {
-    const loaded = await getMemories(session.user.id);
-    setMemories(loaded);
-
-    const map = await getMemoryConnectionMap({
-      userId: session.user.id,
-      memoryIds: loaded.map((memory) => memory.id),
-    });
-
-    setConnectionMap(map);
-  }
-
   useEffect(() => {
     let active = true;
 
@@ -110,9 +97,9 @@ export function ConnectedMemoriesScreen() {
         setConnectionMap(map);
       })
       .catch((nextError) => {
-        console.error("Could not open connected Memories:", nextError);
+        console.error("Could not open Moments:", nextError);
         if (active) {
-          setError("Memories could not be opened right now.");
+          setError("Moments could not be opened right now.");
         }
       })
       .finally(() => {
@@ -294,7 +281,7 @@ export function ConnectedMemoriesScreen() {
 
   if (selectedMemory) {
     return (
-      <section className="connected-memories-screen">
+      <section className="connected-memories-screen visual-polished">
         <header className="connected-detail-header">
           <button
             type="button"
@@ -304,10 +291,10 @@ export function ConnectedMemoriesScreen() {
               setEditingObjects(false);
             }}
           >
-            ← Memories
+            ← Moments
           </button>
 
-          <small>MEMORY</small>
+          <small>MOMENT</small>
 
           <h1>{selectedMemory.title ?? "Untitled memory"}</h1>
 
@@ -414,13 +401,14 @@ export function ConnectedMemoriesScreen() {
   }
 
   return (
-    <section className="connected-memories-screen">
+    <section className="connected-memories-screen visual-polished">
       <header className="connected-screen-intro">
-        <small>MOMENTS THAT ACTUALLY HAPPENED</small>
-        <h1>Memories</h1>
+        <small>THE LITTLE THINGS WE KEEP</small>
+        <h1>Moments</h1>
         <p>
-          A scrapbook timeline made from the real objects already
-          living in your diary.
+          Only the things you choose to keep belong here. Favorite a chat
+          message or create a moment, then add the photos, letters, songs
+          and dates that belong to that memory. Uploads stay in Gallery.
         </p>
       </header>
 
@@ -446,7 +434,7 @@ export function ConnectedMemoriesScreen() {
           onClick={() => setCreating(true)}
         >
           <Plus size={14} />
-          Memory
+          Create a moment
         </button>
       </div>
 
@@ -454,8 +442,8 @@ export function ConnectedMemoriesScreen() {
         <section className="connected-memory-create">
           <header>
             <div>
-              <small>NEW MEMORY</small>
-              <strong>What happened?</strong>
+              <small>NEW MOMENT</small>
+              <strong>Give this memory a place</strong>
             </div>
 
             <button type="button" onClick={() => setCreating(false)}>
@@ -466,13 +454,13 @@ export function ConnectedMemoriesScreen() {
           <input
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Memory title"
+            placeholder="What should we call this memory?"
           />
 
           <textarea
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            placeholder="A small note about the moment…"
+            placeholder="What made this worth keeping? You can add photos and other things after saving."
             rows={4}
           />
 
@@ -481,7 +469,7 @@ export function ConnectedMemoriesScreen() {
             onClick={() => void saveMemory()}
             disabled={!title.trim() || saving}
           >
-            {saving ? "Saving…" : "Create memory"}
+            {saving ? "Saving…" : "Save moment"}
           </button>
         </section>
       )}
@@ -489,9 +477,26 @@ export function ConnectedMemoriesScreen() {
       {loading ? (
         <div className="connected-empty">Opening Memories…</div>
       ) : groupedMemories.length === 0 ? (
-        <div className="connected-empty">
-          <ImageIcon size={26} strokeWidth={1.3} />
-          <strong>No memories here yet.</strong>
+        <div className="connected-empty connected-moments-empty">
+          <div className="connected-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 150 112" fill="none">
+              <path d="M17 31 Q43 18 73 35 V94 Q43 77 17 88Z" fill="#E8C9B5" stroke="#936B60" strokeWidth="4" strokeLinejoin="round"/>
+              <path d="M73 35 Q104 18 133 31 V88 Q103 77 73 94Z" fill="#F3DFCF" stroke="#936B60" strokeWidth="4" strokeLinejoin="round"/>
+              <path d="M73 35 V94" stroke="#936B60" strokeWidth="4"/>
+              <rect x="31" y="42" width="29" height="24" rx="4" fill="#B9C8B2" stroke="#936B60" strokeWidth="2.5" transform="rotate(-5 31 42)"/>
+              <circle cx="47" cy="50" r="5" fill="#F0C48B"/>
+              <path d="M35 63 Q43 53 50 62 Q55 55 59 64" stroke="#7D9279" strokeWidth="2.5" strokeLinecap="round"/>
+              <path d="M91 51 C91 44 101 42 105 50 C109 42 120 44 120 52 C120 62 105 70 105 70 C105 70 91 61 91 51Z" fill="#C88C8C" stroke="#936B60" strokeWidth="2"/>
+              <path d="M19 18 L23 10 M15 14 L7 12 M130 18 L136 10 M134 20 L143 19" stroke="#C18B76" strokeWidth="3" strokeLinecap="round"/>
+              <path d="M64 13 Q70 4 76 13 Q70 20 64 13Z" fill="#D9AD79"/>
+            </svg>
+          </div>
+          <small>KEPT WITH CARE</small>
+          <strong>The first page is waiting.</strong>
+          <p>
+            Only the memories you or Dominic choose to keep belong here.
+            The full conversation stays in Timeline.
+          </p>
         </div>
       ) : (
         <div className="connected-memory-timeline">
@@ -512,7 +517,7 @@ export function ConnectedMemoriesScreen() {
                     className={[
                       "connected-memory-node",
                       index % 3 === 1 ? "memory-node-right" : "",
-                      objects.length >= 3 ? "memory-node-important" : "",
+                      objects.length >= 1 ? "memory-node-important" : "",
                     ]
                       .filter(Boolean)
                       .join(" ")}
@@ -550,7 +555,7 @@ export function ConnectedMemoriesScreen() {
 
                     <small>
                       {objects.length === 0
-                        ? "empty memory"
+                        ? "a memory waiting for its keepsakes"
                         : `${objects.length} connected ${
                             objects.length === 1 ? "object" : "objects"
                           }`}
@@ -562,6 +567,7 @@ export function ConnectedMemoriesScreen() {
           ))}
         </div>
       )}
+
 
       {error && <p className="connected-error">{error}</p>}
     </section>

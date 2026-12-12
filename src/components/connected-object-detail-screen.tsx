@@ -1126,7 +1126,7 @@ export function ConnectedObjectDetailScreen({
     ).length;
 
   return (
-    <section className={`connected-object-detail-screen connected-object-detail-${view.item.kind}`}>
+    <section className={`connected-object-detail-screen connected-object-detail-${view.item.kind} visual-polished`}>
       <button
         type="button"
         className="connected-object-back"

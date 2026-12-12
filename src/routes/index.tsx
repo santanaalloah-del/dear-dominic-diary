@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { getLetterDeliveryLocation, getLetterPresentationLabel } from "@/lib/letter-inbox";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   useEffect,
@@ -34,12 +35,14 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
+import bedroomEmpty from "@/assets/bedroom-empty.jpeg";
+import livingRoomEmpty from "@/assets/living-room-empty.jpeg";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { DiarioChat } from "@/components/diario-chat";
+import { GalleryPinchImage } from "@/components/gallery-pinch-image";
 import { PrivateDiario, usePrivateDiario } from "@/components/private-diario";
 import { VisualReferencesScreen } from "@/components/visual-references-screen";
-import { PhotoEngineScreen } from "@/components/photo-engine-screen";
 import { WardrobeExperienceScreen } from "@/components/wardrobe-screen";
 import { ConnectedMemoriesScreen } from "@/components/connected-memories-screen";
 import { ConnectedCalendarScreen } from "@/components/connected-calendar-screen";
@@ -52,18 +55,20 @@ import {
   type DiaryComposition,
 } from "@/components/diary-page-composer";
 import "@/components/world-objects-interaction.css";
+import "@/components/diary-world-visual-pass.css";
+import "@/components/diary-visuals.css";
 import { DatesExperienceScreen } from "@/components/dates-screen";
-import {
-  PLACE_LIST_OPEN_EVENT,
-  PlacesExperienceScreen,
-  requestPlaceOnMap,
-} from "@/components/places-experience-screen";
-
+import { HomeExperienceScreen } from "@/components/home-experience-screen";
+import { WorldExperienceScreen } from "@/components/world-experience-screen";
+import "@/components/world-experience.css";
 import {
   connectSpotify,
+  consumeSpotifyConnectionError,
   disconnectSpotify,
   finishSpotifyConnection,
   isSpotifyConnected,
+  getSpotifyRedirectUri,
+  storeSpotifyConnectionError,
   searchSpotifyTracks,
   getSpotifyTopTracks,
   getSpotifyPlaylists,
@@ -92,11 +97,15 @@ import {
   useTimeMood,
   type TimeMoodState,
 } from "@/lib/time-mood";
-import { enableDiarioPush, getDiarioPushStatus } from "@/lib/push-notifications";
+import { disableDiarioPush, enableDiarioPush, getDiarioNotificationPreferences, getDiarioPushStatus, saveDiarioNotificationPreferences, type DiarioNotificationPreferences } from "@/lib/push-notifications";
 import {
   addItemToMemory,
   addClothingToLook,
   addPhotoToGalleryAlbum,
+  archiveGalleryAlbum,
+  archiveGalleryPhoto,
+  addPhotosToLetter,
+  getLetterPhotoIds,
   createClothing,
   createDate,
   createGalleryAlbum,
@@ -118,6 +127,7 @@ getCalendarItems,
   markPlaceAsVisited,
   getSongs,
   getKeepsakes,
+  setKeepsakeArchived,
   updateKeepsakeLocation,
   getLooks,
   getLookClothingIds,
@@ -151,6 +161,8 @@ import {
 
 type Screen =
   | "chat"
+  | "home"
+  | "world"
   | "diary"
   | "more"
   | "letters"
@@ -160,12 +172,9 @@ type Screen =
   | "timeline"
   | "music"
   | "dates"
-  | "places"
   | "keepsakes"
   | "wardrobe"
-| "references"
-| "photo-engine"
-| "night"
+  | "references"
   | "settings";
 
 export const Route = createFileRoute("/")({
@@ -191,12 +200,16 @@ export const Route = createFileRoute("/")({
 
 const navItems: { id: Screen; label: string; icon: typeof Send }[] = [
   { id: "chat", label: "Chat", icon: Send },
+  { id: "home", label: "Home", icon: Home },
+  { id: "world", label: "City", icon: MapPin },
   { id: "diary", label: "Diary", icon: BookOpen },
   { id: "more", label: "More", icon: Menu },
 ];
 
 const primaryScreens: Screen[] = [
   "chat",
+  "home",
+  "world",
   "diary",
   "more",
 ];
@@ -211,7 +224,14 @@ function Index() {
 
 function DiarioApp() {
   const [screen, setScreen] =
-    useState<Screen>("chat");
+    useState<Screen>("home");
+  // Keep chat mounted after first visit so its message viewport survives tab changes.
+  const [chatMounted, setChatMounted] = useState(false);
+
+  const [worldDateToOpen, setWorldDateToOpen] =
+    useState<string | null>(null);
+  const [worldPlaceToOpen, setWorldPlaceToOpen] =
+    useState<string | null>(null);
 
   const [
     screenHistory,
@@ -243,17 +263,10 @@ function DiarioApp() {
     );
 
   useEffect(() => {
-    void finishSpotifyConnection()
-      .catch(
-        (
-          error
-        ) => {
-          console.error(
-            "Could not finish Spotify connection:",
-            error
-          );
-        }
-      );
+    void finishSpotifyConnection().catch((error) => {
+      console.error("Could not finish Spotify connection:", error);
+      storeSpotifyConnectionError(error);
+    });
   }, []);
 
   const saveCurrentScroll =
@@ -272,8 +285,12 @@ function DiarioApp() {
   const openScreen =
     (
       nextScreen:
-        Screen
+        Screen,
+      targetId?: string
     ) => {
+      setWorldDateToOpen(nextScreen === "dates" ? targetId ?? null : null);
+      setWorldPlaceToOpen(nextScreen === "world" ? targetId ?? null : null);
+      if (nextScreen === "chat") setChatMounted(true);
       if (
         nextScreen ===
         screen
@@ -480,16 +497,26 @@ function DiarioApp() {
             scrollRef
           }
           className={`screen-scroll app-shell-content screen-${screen}`}
-          key={
-            screen
-          }
         >
-          {screen ===
-            "chat" && (
-            <DiarioChat
-              onOpen={
-                openScreen
-              }
+          {chatMounted && (
+            <div
+              className="chat-screen-persistent"
+              style={{ display: screen === "chat" ? "contents" : "none" }}
+              aria-hidden={screen !== "chat"}
+            >
+              <DiarioChat onOpen={openScreen} active={screen === "chat"} />
+            </div>
+          )}
+
+          {screen === "home" && (
+            <HomeExperienceScreen time={time} onOpen={openScreen} />
+          )}
+
+          {screen === "world" && (
+            <WorldExperienceScreen
+              onOpen={openScreen}
+              initialPlaceId={worldPlaceToOpen}
+              onInitialPlaceHandled={() => setWorldPlaceToOpen(null)}
             />
           )}
 
@@ -509,7 +536,7 @@ function DiarioApp() {
 
           {screen ===
             "letters" && (
-            <LettersScreen />
+            <LettersScreen onShare={shareToChat} />
           )}
 
           {screen ===
@@ -518,15 +545,8 @@ function DiarioApp() {
           )}
 
           {screen ===
-            "night" && (
-            <MorningNightScreen
-              time={
-                time
-              }
-              onOpen={
-                openScreen
-              }
-            />
+            "music" && (
+            <MusicScreen />
           )}
 
           {screen ===
@@ -551,18 +571,10 @@ function DiarioApp() {
               onOpen={
                 openScreen
               }
+              initialDateId={worldDateToOpen}
+              onInitialDateHandled={() => setWorldDateToOpen(null)}
             />
           )}
-
-{screen ===
-  "places" && (
-  <PlacesExperienceScreen
-    listView={<PlacesScreen />}
-    onSelectionComplete={
-      goBack
-    }
-  />
-)}
 
           {screen ===
             "keepsakes" && (
@@ -579,7 +591,6 @@ function DiarioApp() {
             <VisualReferencesScreen />
           )}
 
-          {screen === "photo-engine" && <PhotoEngineScreen />}
 
           {screen ===
             "settings" && (
@@ -623,23 +634,21 @@ function ScreenIntro({
 function MoreScreen({ onOpen }: { onOpen: (screen: Screen) => void }) {
   const { preferredName, signOut } = usePrivateDiario();
   const entries: { name: string; note: string; target: Screen; icon: ReactNode; kind: string }[] = [
-    { name: "Memories", note: "the moments that stay", target: "memories", icon: <Heart />, kind: "note" },
+    { name: "Moments", note: "a little scrapbook of real moments", target: "memories", icon: <Heart />, kind: "note" },
     { name: "Gallery", note: "photos, videos & context", target: "gallery", icon: <ImageIcon />, kind: "photo" },
-    { name: "Photo Engine", note: "me, Dominic, us & daily life", target: "photo-engine", icon: <ImageIcon />, kind: "film" },
-    { name: "References", note: "faces, poses, places & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
+    { name: "Music", note: "songs, playlists & the soundtrack of us", target: "music", icon: <Music2 />, kind: "music" },
+    { name: "Photo references", note: "identity, poses & visual canon", target: "references", icon: <ImageIcon />, kind: "label" },
     { name: "Letters", note: "letters, notes & envelopes", target: "letters", icon: <Mail />, kind: "envelope" },
     { name: "Calendar", note: "days, plans & what happened", target: "calendar", icon: <CalendarIcon />, kind: "calendar" },
     { name: "Timeline", note: "our story in order", target: "timeline", icon: <Clock />, kind: "strip" },
-    { name: "Dates", note: "places, plans & memories", target: "dates", icon: <CalendarIcon />, kind: "ticket" },
-    { name: "Places", note: "saved places & places we've been", target: "places", icon: <MapPin />, kind: "map" },
+    { name: "Dates", note: "plans, little adventures & memories", target: "dates", icon: <CalendarIcon />, kind: "ticket" },
     { name: "Keepsakes", note: "little things with a history", target: "keepsakes", icon: <BoxIcon />, kind: "keepsake" },
     { name: "Wardrobe", note: "looks for our days", target: "wardrobe", icon: <Shirt />, kind: "tag" },
-    { name: "Morning / Night", note: "the day changes with you", target: "night", icon: <Disc3 />, kind: "moon" },
     { name: "Settings", note: "make this place yours", target: "settings", icon: <Settings />, kind: "plain" },
   ];
 
   return (
-    <section className="more-screen">
+    <section className="more-screen visual-polished">
       <ScreenIntro eyebrow={`Private space · ${preferredName}`} title="more of us">
         <p className="intro-copy">everything belongs to the same world.</p>
       </ScreenIntro>
@@ -822,7 +831,7 @@ function DiaryScreen() {
   }
 
   return (
-    <section className="diary-screen diary-live">
+    <section className="diary-screen diary-live visual-polished">
       <ScreenIntro
         eyebrow="Private pages · written when they happen"
         title="Diary"
@@ -1083,11 +1092,8 @@ function DiaryScreen() {
     </section>
   );
 }
-function LettersScreen() {
+function LettersScreen({ onShare }: { onShare: (text: string, item: DiarioItem, subtitle?: string) => void }) {
   const { session } = usePrivateDiario();
-
-  const [letterView, setLetterView] =
-    useState<"all" | "mine" | "dominic">("all");
 
   const [letters, setLetters] =
     useState<DiarioItem[]>([]);
@@ -1103,6 +1109,21 @@ function LettersScreen() {
 
   const [body, setBody] =
     useState("");
+
+  const [presentation, setPresentation] =
+    useState<"envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home">("envelope");
+
+  const [deliveryLocation, setDeliveryLocation] =
+    useState("");
+
+  const [galleryPhotos, setGalleryPhotos] =
+    useState<GalleryPhoto[]>([]);
+
+  const [selectedPhotoIds, setSelectedPhotoIds] =
+    useState<string[]>([]);
+
+  const [letterPhotosById, setLetterPhotosById] =
+    useState<Record<string, GalleryPhoto[]>>({});
 
   const [saving, setSaving] =
     useState(false);
@@ -1149,18 +1170,38 @@ const [activeLetterId, setActiveLetterId] =
     };
   }, [session.user.id]);
 
-  const visibleLetters =
-    letters.filter((letter) => {
-      if (letterView === "all") {
-        return true;
-      }
+  useEffect(() => {
+    if (!writing) return;
+    let active = true;
+    getGalleryPhotos(session.user.id)
+      .then((photos) => {
+        if (active) setGalleryPhotos(photos);
+      })
+      .catch((photoError) => {
+        console.error("Could not load Gallery photos for a letter:", photoError);
+        if (active) setError("Gallery photos could not be loaded for this letter.");
+      });
+    return () => { active = false; };
+  }, [writing, session.user.id]);
 
-      if (letterView === "mine") {
-        return letter.owner === "alloah";
-      }
+  const visibleLetters = letters;
 
-      return letter.owner === "dominic";
-    });
+  const loadLetterPhotos = async (letterId: string) => {
+    try {
+      const photoIds = await getLetterPhotoIds({ userId: session.user.id, letterId });
+      if (photoIds.length === 0) {
+        setLetterPhotosById((current) => ({ ...current, [letterId]: [] }));
+        return;
+      }
+      const photos = await getGalleryPhotos(session.user.id);
+      setLetterPhotosById((current) => ({
+        ...current,
+        [letterId]: photos.filter((photo) => photoIds.includes(photo.item.id)),
+      }));
+    } catch (photoError) {
+      console.error("Could not load letter photographs:", photoError);
+    }
+  };
 
   const saveLetter = async () => {
     if (!body.trim()) return;
@@ -1175,6 +1216,8 @@ const [activeLetterId, setActiveLetterId] =
           owner: "alloah",
           title,
           body,
+          presentation,
+          deliveryLocation,
         });
 
       setLetters((currentLetters) => [
@@ -1184,8 +1227,23 @@ const [activeLetterId, setActiveLetterId] =
 
       setTitle("");
       setBody("");
+      setPresentation("envelope");
+      setDeliveryLocation("");
+      const photoIdsToAttach = [...selectedPhotoIds];
+      setSelectedPhotoIds([]);
       setWriting(false);
-      setLetterView("all");
+      if (photoIdsToAttach.length > 0) {
+        try {
+          await addPhotosToLetter({
+            userId: session.user.id,
+            letterId: savedLetter.id,
+            photoIds: photoIdsToAttach,
+          });
+        } catch (attachmentError) {
+          console.error("Letter saved, but its photo attachments failed:", attachmentError);
+          setError("Your letter was saved, but one or more photos could not be attached. You can try again by editing the letter.");
+        }
+      }
     } catch (saveError) {
       console.error(
         "Could not save letter:",
@@ -1206,11 +1264,9 @@ const handleOpenLetter = async (
     letter.data?.opened === true;
 
   if (alreadyOpen) {
-    setActiveLetterId(
-      activeLetterId === letter.id
-        ? null
-        : letter.id
-    );
+    const shouldExpand = activeLetterId !== letter.id;
+    setActiveLetterId(shouldExpand ? letter.id : null);
+    if (shouldExpand) void loadLetterPhotos(letter.id);
     return;
   }
 
@@ -1229,9 +1285,8 @@ const handleOpenLetter = async (
       )
     );
 
-    setActiveLetterId(
-      updated.id
-    );
+    setActiveLetterId(updated.id);
+    void loadLetterPhotos(updated.id);
   } catch (openError) {
     console.error(
       "Could not open letter:",
@@ -1255,7 +1310,7 @@ const handleOpenLetter = async (
 }
   
   return (
-    <section className="letters-screen letters-live">
+    <section className="letters-screen letters-live visual-polished">
       <ScreenIntro
         eyebrow="Letters · notes · things easier written"
         title="Letters"
@@ -1264,66 +1319,6 @@ const handleOpenLetter = async (
           letters only appear here after someone actually writes or sends one.
         </p>
       </ScreenIntro>
-
-      <div
-        className="letters-filter"
-        role="tablist"
-        aria-label="Letter filter"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            letterView === "all"
-          }
-          className={
-            letterView === "all"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setLetterView("all")
-          }
-        >
-          All
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            letterView === "mine"
-          }
-          className={
-            letterView === "mine"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setLetterView("mine")
-          }
-        >
-          From me
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            letterView === "dominic"
-          }
-          className={
-            letterView === "dominic"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setLetterView("dominic")
-          }
-        >
-          From Dominic
-        </button>
-      </div>
 
       {writing ? (
         <section className="letters-empty-stage letters-editor">
@@ -1348,6 +1343,23 @@ const handleOpenLetter = async (
             placeholder="Title"
           />
 
+          <label className="letter-format-field">
+            <span>How should this arrive?</span>
+            <select value={presentation} onChange={(event) => setPresentation(event.target.value as typeof presentation)}>
+              <option value="envelope">A sealed letter</option>
+              <option value="napkin_note">A note on a napkin</option>
+              <option value="hand_delivered_note">Handed to me</option>
+              <option value="left_at_home">Left at home</option>
+            </select>
+          </label>
+          {(presentation === "hand_delivered_note" || presentation === "left_at_home") && (
+            <input
+              type="text"
+              value={deliveryLocation}
+              onChange={(event) => setDeliveryLocation(event.target.value)}
+              placeholder={presentation === "left_at_home" ? "Where was it left?" : "Where was it handed to you?"}
+            />
+          )}
           <textarea
             value={body}
             onChange={(event) =>
@@ -1359,6 +1371,38 @@ const handleOpenLetter = async (
             rows={12}
             autoFocus
           />
+          <section className="letter-photo-picker" aria-label="Attach Gallery photographs">
+            <header>
+              <strong>Photographs to tuck inside</strong>
+              <small>{selectedPhotoIds.length} selected</small>
+            </header>
+            {galleryPhotos.length === 0 ? (
+              <p>Add real photographs to Gallery first, then you can tuck them into this letter.</p>
+            ) : (
+              <div className="letter-photo-picker-grid">
+                {galleryPhotos.map((photo) => {
+                  const selected = selectedPhotoIds.includes(photo.item.id);
+                  return (
+                    <button
+                      type="button"
+                      key={photo.item.id}
+                      className={selected ? "is-selected" : ""}
+                      aria-pressed={selected}
+                      aria-label={selected ? "Remove photograph from letter" : "Add photograph to letter"}
+                      onClick={() => setSelectedPhotoIds((current) =>
+                        current.includes(photo.item.id)
+                          ? current.filter((id) => id !== photo.item.id)
+                          : [...current, photo.item.id]
+                      )}
+                    >
+                      <img src={photo.url} alt="" loading="lazy" />
+                      {selected && <span aria-hidden="true">✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
           <div className="diary-editor-actions">
             <button
@@ -1367,6 +1411,9 @@ const handleOpenLetter = async (
                 setWriting(false);
                 setTitle("");
                 setBody("");
+                setPresentation("envelope");
+                setDeliveryLocation("");
+                setSelectedPhotoIds([]);
                 setError(null);
               }}
               disabled={saving}
@@ -1421,26 +1468,18 @@ const handleOpenLetter = async (
             </h2>
 
             <p>
-              {letterView === "dominic"
-                ? "Letters from Dominic will only appear here when he actually writes or sends one in the world."
-                : "Write something you want to keep. It becomes part of the letter drawer only after you save it."}
+              Write something you want to keep. It becomes part of the letter drawer only after you save it.
             </p>
           </div>
 
-          {letterView !== "dominic" && (
-            <button
-              type="button"
-              className="letters-write-button"
-              onClick={() =>
-                setWriting(true)
-              }
-            >
-              <span aria-hidden="true">
-                ＋
-              </span>
-              Write a letter
-            </button>
-          )}
+          <button
+            type="button"
+            className="letters-write-button"
+            onClick={() => setWriting(true)}
+          >
+            <span aria-hidden="true">＋</span>
+            Write a letter
+          </button>
         </div>
       ) : (
         <section className="letters-drawer letters-drawer-filled">
@@ -1484,6 +1523,14 @@ const handleOpenLetter = async (
             expanded
               ? "is-expanded"
               : ""
+          } ${
+            letter.data?.presentation === "napkin_note"
+              ? "is-napkin-note"
+              : letter.data?.presentation === "hand_delivered_note"
+                ? "is-hand-delivered-note"
+                : letter.data?.presentation === "left_at_home"
+                  ? "is-left-at-home"
+                  : "is-envelope-letter"
           }`}
         >
           <button
@@ -1508,16 +1555,13 @@ const handleOpenLetter = async (
 
             <div className="letter-envelope-copy">
               <small>
-                {letter.owner === "alloah"
-                  ? "From Alloah"
-                  : letter.data?.presentation === "napkin_note"
-                    ? "A note on a napkin · From Dominic"
-                    : letter.data?.presentation === "hand_delivered_note"
-                      ? "Handed to you · From Dominic"
-                      : letter.data?.presentation === "left_at_home"
-                        ? "Left at home · From Dominic"
-                        : "From Dominic"}
+                {getLetterPresentationLabel(letter)}
               </small>
+              {getLetterDeliveryLocation(letter) && (
+                <small className="letter-delivery-location">
+                  At: {getLetterDeliveryLocation(letter)}
+                </small>
+              )}
 
               <strong>
                 {letter.title ??
@@ -1537,6 +1581,13 @@ const handleOpenLetter = async (
 {opened &&
   expanded && (
     <div className="letter-open-content">
+      {(letterPhotosById[letter.id] ?? []).length > 0 && (
+        <div className="letter-enclosed-photos">
+          {(letterPhotosById[letter.id] ?? []).map((photo) => (
+            <img key={photo.item.id} src={photo.url} alt="A photograph tucked inside this letter" loading="lazy" />
+          ))}
+        </div>
+      )}
       <p>
         {letter.body}
       </p>
@@ -1573,6 +1624,18 @@ const handleOpenLetter = async (
       >
         View connections
       </button>
+
+      <button
+        type="button"
+        className="letter-share-to-chat"
+        onClick={() => onShare(
+          "I wrote you a letter, Dominic. Please read the attached letter and tell me what you think when you are ready.",
+          letter,
+          "A letter for Dominic"
+        )}
+      >
+        Send this letter to Dominic
+      </button>
     </div>
   )}
         </article>
@@ -1581,20 +1644,14 @@ const handleOpenLetter = async (
   )}
 </div>
 
-          {letterView !== "dominic" && (
-            <button
-              type="button"
-              className="letters-write-button"
-              onClick={() =>
-                setWriting(true)
-              }
-            >
-              <span aria-hidden="true">
-                ＋
-              </span>
-              Write another letter
-            </button>
-          )}
+          <button
+            type="button"
+            className="letters-write-button"
+            onClick={() => setWriting(true)}
+          >
+            <span aria-hidden="true">＋</span>
+            Write another letter
+          </button>
         </section>
       )}
 
@@ -1644,11 +1701,38 @@ function GalleryScreen() {
   const [uploading, setUploading] =
     useState(false);
 
+  const [pendingUploadSource, setPendingUploadSource] =
+    useState<"device_upload" | "chatgpt">("device_upload");
+
   const [error, setError] =
     useState<string | null>(null);
   
 const [selectedPhotoId, setSelectedPhotoId] =
   useState<string | null>(null);
+
+  const [selectionMode, setSelectionMode] =
+    useState(false);
+
+  const [selectedPhotoIds, setSelectedPhotoIds] =
+    useState<string[]>([]);
+
+  const [showAlbumPicker, setShowAlbumPicker] =
+    useState(false);
+
+  const [bulkAlbumId, setBulkAlbumId] =
+    useState("");
+
+  const [bulkAlbumTitle, setBulkAlbumTitle] =
+    useState("");
+
+  const [bulkBusy, setBulkBusy] =
+    useState(false);
+
+  const [confirmDeletePhotos, setConfirmDeletePhotos] =
+    useState(false);
+
+  const [confirmDeleteAlbum, setConfirmDeleteAlbum] =
+    useState(false);
   
   const fileInputRef =
     useRef<HTMLInputElement>(null);
@@ -1828,6 +1912,150 @@ const [selectedPhotoId, setSelectedPhotoId] =
       ? favoritePhotos
       : photos;
 
+  const viewerPhotos =
+    galleryView === "albums" && selectedAlbum
+      ? photos.filter((photo) => albumPhotoIds.includes(photo.item.id))
+      : visiblePhotos;
+
+  const selectedPhoto =
+    photos.find((photo) => photo.item.id === selectedPhotoId) ?? null;
+
+  const navigatePhoto = (direction: "next" | "previous") => {
+    if (!selectedPhotoId || viewerPhotos.length < 2) return;
+    const currentIndex = viewerPhotos.findIndex((photo) => photo.item.id === selectedPhotoId);
+    if (currentIndex < 0) return;
+    const offset = direction === "next" ? 1 : -1;
+    const nextIndex = (currentIndex + offset + viewerPhotos.length) % viewerPhotos.length;
+    setSelectedPhotoId(viewerPhotos[nextIndex].item.id);
+  };
+
+  const togglePhotoSelection = (photoId: string) => {
+    setSelectionMode(true);
+    setSelectedPhotoIds((current) =>
+      current.includes(photoId)
+        ? current.filter((id) => id !== photoId)
+        : [...current, photoId]
+    );
+  };
+
+  const clearPhotoSelection = () => {
+    setSelectedPhotoIds([]);
+    setSelectionMode(false);
+    setShowAlbumPicker(false);
+    setBulkAlbumId("");
+    setBulkAlbumTitle("");
+  };
+
+  const addSelectedPhotosToAlbum = async () => {
+    if (!bulkAlbumId || selectedPhotoIds.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      await Promise.all(selectedPhotoIds.map((photoId) =>
+        addPhotoToGalleryAlbum({ userId: session.user.id, albumId: bulkAlbumId, photoId })
+      ));
+      if (selectedAlbum?.id === bulkAlbumId) {
+        setAlbumPhotoIds((current) => Array.from(new Set([...current, ...selectedPhotoIds])));
+      }
+      clearPhotoSelection();
+    } catch (albumError) {
+      console.error("Could not add selected photos to album:", albumError);
+      setError("The selected photos could not be added to that album. Try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const createAlbumFromSelectedPhotos = async () => {
+    if (!bulkAlbumTitle.trim() || selectedPhotoIds.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      const album = await createGalleryAlbum({ userId: session.user.id, title: bulkAlbumTitle });
+      setAlbums((current) => [album, ...current]);
+      setBulkAlbumId(album.id);
+      try {
+        await Promise.all(selectedPhotoIds.map((photoId) =>
+          addPhotoToGalleryAlbum({ userId: session.user.id, albumId: album.id, photoId })
+        ));
+      } catch (attachmentError) {
+        console.error("Album created, but some photos were not attached:", attachmentError);
+        setError("The album was created. Select it under existing albums and retry adding the selected photos.");
+        setGalleryView("albums");
+        return;
+      }
+      clearPhotoSelection();
+      setSelectedPhotoId(null);
+      setGalleryView("albums");
+      await openAlbum(album);
+    } catch (albumError) {
+      console.error("Could not create album from selected photos:", albumError);
+      setError("The album could not be created. Your selected photos remain in Gallery.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const archiveSelectedPhotos = async () => {
+    if (selectedPhotoIds.length === 0 || bulkBusy) return;
+    const ids = [...selectedPhotoIds];
+    const selectedItems = photos.filter((photo) => ids.includes(photo.item.id));
+    setBulkBusy(true);
+    setError(null);
+    try {
+      await Promise.all(selectedItems.map((photo) =>
+        archiveGalleryPhoto({ userId: session.user.id, photo: photo.item })
+      ));
+      setPhotos((current) => current.filter((photo) => !ids.includes(photo.item.id)));
+      if (selectedPhotoId && ids.includes(selectedPhotoId)) setSelectedPhotoId(null);
+      clearPhotoSelection();
+      setConfirmDeletePhotos(false);
+    } catch (archiveError) {
+      console.error("Could not archive selected photos:", archiveError);
+      setError("Some photos could not be archived. Your originals remain safe; try again.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const archiveSelectedAlbum = async () => {
+    if (!selectedAlbum || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      await archiveGalleryAlbum({ userId: session.user.id, albumId: selectedAlbum.id });
+      setAlbums((current) => current.filter((album) => album.id !== selectedAlbum.id));
+      setSelectedAlbum(null);
+      setAlbumPhotoIds([]);
+      setEditingAlbumPhotos(false);
+      setConfirmDeleteAlbum(false);
+      clearPhotoSelection();
+    } catch (albumError) {
+      console.error("Could not archive album:", albumError);
+      setError("The album could not be removed. The photos have not been deleted.");
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedPhotoId) return;
+
+    const handleViewerKeys = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedPhotoId(null);
+      if (event.key === "ArrowRight") navigatePhoto("next");
+      if (event.key === "ArrowLeft") navigatePhoto("previous");
+    };
+
+    window.addEventListener("keydown", handleViewerKeys);
+    return () => window.removeEventListener("keydown", handleViewerKeys);
+  }, [selectedPhotoId, galleryView, selectedAlbum?.id, albumPhotoIds, photos]);
+
+  const openGalleryUpload = (source: "device_upload" | "chatgpt") => {
+    setPendingUploadSource(source);
+    fileInputRef.current?.click();
+  };
+
   const handleFiles =
     async (
       event: React.ChangeEvent<HTMLInputElement>
@@ -1845,56 +2073,73 @@ const [selectedPhotoId, setSelectedPhotoId] =
       setError(null);
 
       try {
-        const uploadedPhotos =
-          await Promise.all(
-            files.map((file) =>
-              uploadGalleryPhoto({
-                userId:
-                  session.user.id,
-                file,
-              })
-            )
+        let addedCount = 0;
+        const failedFiles: string[] = [];
+
+        // Upload one image at a time. Parallel full-resolution phone photo uploads
+        // can exhaust mobile memory/network resources and freeze the app.
+        for (const file of files) {
+          try {
+            const uploadedPhoto = await uploadGalleryPhoto({
+              userId: session.user.id,
+              file,
+              source: pendingUploadSource,
+            });
+            setPhotos((currentPhotos) => [uploadedPhoto, ...currentPhotos]);
+            addedCount += 1;
+          } catch (uploadError) {
+            console.error("Could not upload Gallery photo:", file.name, uploadError);
+            failedFiles.push(file.name || "Untitled photo");
+          }
+        }
+
+        if (failedFiles.length > 0) {
+          setError(
+            addedCount > 0
+              ? `${addedCount} photo(s) added. ${failedFiles.length} could not be added: ${failedFiles.slice(0, 2).join(", ")}.`
+              : `The selected photo(s) could not be added: ${failedFiles.slice(0, 2).join(", ")}. Please use images smaller than 25 MB.`
           );
-
-        setPhotos(
-          (currentPhotos) => [
-            ...uploadedPhotos,
-            ...currentPhotos,
-          ]
-        );
-      } catch (uploadError) {
-        console.error(
-          "Could not upload Gallery photo:",
-          uploadError
-        );
-
-        setError(
-          "One of the photos could not be added. Try again."
-        );
+        }
       } finally {
         setUploading(false);
-
-        if (
-          fileInputRef.current
-        ) {
-          fileInputRef.current.value =
-            "";
-        }
+        setPendingUploadSource("device_upload");
+        if (fileInputRef.current) fileInputRef.current.value = "";
       }
     };
 
-  if (selectedPhotoId) {
-    return (
-      <ConnectedObjectDetailScreen
-        itemId={selectedPhotoId}
-        onOpenRelated={setSelectedPhotoId}
-        onBack={() => setSelectedPhotoId(null)}
-      />
-    );
-  }
+  const selectionTools = () => selectionMode ? (
+    <>
+      <div className="gallery-selection-toolbar" aria-label="Selected photo actions">
+        <strong>{selectedPhotoIds.length} selected</strong>
+        <button type="button" onClick={() => setShowAlbumPicker((current) => !current)} disabled={selectedPhotoIds.length === 0}>Add to album</button>
+        <button type="button" onClick={() => setConfirmDeletePhotos(true)} disabled={selectedPhotoIds.length === 0}>Delete selected</button>
+        <button type="button" onClick={clearPhotoSelection}>Done</button>
+      </div>
+      {showAlbumPicker && (
+        <div className="gallery-bulk-album-panel">
+          <label>
+            <span>Choose an existing album</span>
+            <select value={bulkAlbumId} onChange={(event) => setBulkAlbumId(event.target.value)}>
+              <option value="">Choose album</option>
+              {albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}
+            </select>
+          </label>
+          <button type="button" onClick={() => void addSelectedPhotosToAlbum()} disabled={!bulkAlbumId || bulkBusy}>
+            {bulkBusy ? "Adding…" : "Add selected photos"}
+          </button>
+          <div className="gallery-bulk-new-album">
+            <input value={bulkAlbumTitle} onChange={(event) => setBulkAlbumTitle(event.target.value)} placeholder="Or create a new album" />
+            <button type="button" onClick={() => void createAlbumFromSelectedPhotos()} disabled={!bulkAlbumTitle.trim() || bulkBusy}>
+              Create album with selected
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  ) : null;
 
   return (
-    <section className="gallery-screen gallery-live">
+    <section className="gallery-screen gallery-live visual-polished">
       <ScreenIntro
         eyebrow="Camera roll · albums · favorites"
         title="Gallery"
@@ -1991,16 +2236,24 @@ const [selectedPhotoId, setSelectedPhotoId] =
                 </strong>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedAlbum(null);
-                  setAlbumPhotoIds([]);
-                  setEditingAlbumPhotos(false);
-                }}
-              >
-                Back to albums
-              </button>
+              <div className="gallery-album-header-actions">
+                <button type="button" onClick={() => { setSelectionMode(true); setSelectedPhotoIds([]); }}>
+                  Select photos
+                </button>
+                <button type="button" onClick={() => setConfirmDeleteAlbum(true)}>
+                  Delete album
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedAlbum(null);
+                    setAlbumPhotoIds([]);
+                    setEditingAlbumPhotos(false);
+                  }}
+                >
+                  Back to albums
+                </button>
+              </div>
             </header>
 
             {loadingAlbum ? (
@@ -2011,6 +2264,7 @@ const [selectedPhotoId, setSelectedPhotoId] =
               </div>
             ) : (
               <>
+                {selectionTools()}
                 <div className="gallery-photo-grid">
                   {photos
                     .filter((photo) =>
@@ -2020,22 +2274,20 @@ const [selectedPhotoId, setSelectedPhotoId] =
                     )
                     .map((photo) => (
                      <figure
-  key={
-    photo.item.id
-  }
-  className="gallery-photo-item"
-onClick={() =>
-  setSelectedPhotoId(photo.item.id)
-}
+  key={photo.item.id}
+  className={selectedPhotoIds.includes(photo.item.id) ? "gallery-photo-item is-selected" : "gallery-photo-item"}
+  onClick={() => selectionMode ? togglePhotoSelection(photo.item.id) : setSelectedPhotoId(photo.item.id)}
 >
-                        <img
-                          src={photo.url}
-                          alt={
-                            photo.item.title ??
-                            "Album photo"
-                          }
-                          loading="lazy"
-                        />
+                        <img src={photo.url} alt="Album photograph" loading="lazy" />
+                        <button
+                          type="button"
+                          className="gallery-photo-select-toggle"
+                          aria-label={selectedPhotoIds.includes(photo.item.id) ? "Deselect photo" : "Select photo"}
+                          aria-pressed={selectedPhotoIds.includes(photo.item.id)}
+                          onClick={(event) => { event.stopPropagation(); togglePhotoSelection(photo.item.id); }}
+                        >
+                          {selectedPhotoIds.includes(photo.item.id) ? "✓" : ""}
+                        </button>
                       </figure>
                     ))}
                 </div>
@@ -2357,24 +2609,20 @@ onClick={() =>
 
           {galleryView ===
             "photos" && (
-            <button
-              type="button"
-              className="gallery-add-button"
-              onClick={() =>
-                fileInputRef.current?.click()
-              }
-              disabled={
-                uploading
-              }
-            >
-              <span aria-hidden="true">
-                ＋
-              </span>
-
-              {uploading
-                ? "Adding…"
-                : "Add photos"}
-            </button>
+            <>
+              <button
+                type="button"
+                className="gallery-add-button"
+                onClick={() => openGalleryUpload("device_upload")}
+                disabled={uploading}
+              >
+                <span aria-hidden="true">＋</span>
+                {uploading ? "Adding…" : "Add photos"}
+              </button>
+              <button type="button" className="gallery-add-button gallery-add-button-secondary" onClick={() => openGalleryUpload("chatgpt")} disabled={uploading}>
+                Import from ChatGPT
+              </button>
+            </>
           )}
         </section>
       ) : (
@@ -2394,37 +2642,41 @@ onClick={() =>
                 </strong>
               </div>
 
-              <small>
-                {visiblePhotos.length}{" "}
-                {visiblePhotos.length ===
-                1
-                  ? "photo"
-                  : "photos"}
-              </small>
+              <div className="gallery-library-header-actions">
+                <small>
+                  {visiblePhotos.length}{" "}
+                  {visiblePhotos.length === 1 ? "photo" : "photos"}
+                </small>
+                <button type="button" className="gallery-select-button" onClick={() => { setSelectionMode(true); setSelectedPhotoIds([]); }}>
+                  Select
+                </button>
+              </div>
             </header>
 
+            {selectionTools()}
             <div className="gallery-photo-grid">
               {visiblePhotos.map(
                 (photo) => (
                 <figure
   key={photo.item.id}
-  className="gallery-photo-item"
-  onClick={() =>
-  setSelectedPhotoId(photo.item.id)
-}
+  className={selectedPhotoIds.includes(photo.item.id) ? "gallery-photo-item is-selected" : "gallery-photo-item"}
+  onClick={() => selectionMode ? togglePhotoSelection(photo.item.id) : setSelectedPhotoId(photo.item.id)}
 >
   <div className="gallery-photo-media">
                       <img
-                        src={
-                          photo.url
-                        }
-                        alt={
-                          photo.item
-                            .title ??
-                          "Gallery photo"
-                        }
+                        src={photo.url}
+                        alt="Gallery photograph"
                         loading="lazy"
                       />
+                      <button
+                        type="button"
+                        className="gallery-photo-select-toggle"
+                        aria-label={selectedPhotoIds.includes(photo.item.id) ? "Deselect photo" : "Select photo"}
+                        aria-pressed={selectedPhotoIds.includes(photo.item.id)}
+                        onClick={(event) => { event.stopPropagation(); togglePhotoSelection(photo.item.id); }}
+                      >
+                        {selectedPhotoIds.includes(photo.item.id) ? "✓" : ""}
+                      </button>
 
                       <button
                         type="button"
@@ -2437,8 +2689,8 @@ onClick={() =>
                         aria-label={
                           photo.item.data
                             ?.favorite === true
-                            ? "Remove from favorites"
-                            : "Add to favorites"
+                            ? "Remove from Moments"
+                            : "Keep in Moments"
                         }
                         aria-pressed={
                           photo.item.data
@@ -2496,24 +2748,20 @@ onClick={() =>
 
           {galleryView ===
             "photos" && (
-            <button
-              type="button"
-              className="gallery-add-button"
-              onClick={() =>
-                fileInputRef.current?.click()
-              }
-              disabled={
-                uploading
-              }
-            >
-              <span aria-hidden="true">
-                ＋
-              </span>
-
-              {uploading
-                ? "Adding…"
-                : "Add more photos"}
-            </button>
+            <>
+              <button
+                type="button"
+                className="gallery-add-button"
+                onClick={() => openGalleryUpload("device_upload")}
+                disabled={uploading}
+              >
+                <span aria-hidden="true">＋</span>
+                {uploading ? "Adding…" : "Add more photos"}
+              </button>
+              <button type="button" className="gallery-add-button gallery-add-button-secondary" onClick={() => openGalleryUpload("chatgpt")} disabled={uploading}>
+                Import from ChatGPT
+              </button>
+            </>
           )}
         </>
       )}
@@ -2522,6 +2770,105 @@ onClick={() =>
         <p role="alert">
           {error}
         </p>
+      )}
+
+      {selectedPhoto && (
+        <div
+          className="gallery-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photograph viewer"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setSelectedPhotoId(null);
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="gallery-lightbox-close"
+            aria-label="Close photograph"
+            onClick={() => setSelectedPhotoId(null)}
+          >
+            ×
+          </button>
+
+          <div
+            className="gallery-lightbox-frame"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="gallery-viewer-controls">
+              <button
+                type="button"
+                className={selectedPhotoIds.includes(selectedPhoto.item.id) ? "gallery-viewer-select active" : "gallery-viewer-select"}
+                aria-pressed={selectedPhotoIds.includes(selectedPhoto.item.id)}
+                onClick={() => togglePhotoSelection(selectedPhoto.item.id)}
+              >
+                {selectedPhotoIds.includes(selectedPhoto.item.id) ? "✓ Selected" : "Select"}
+              </button>
+              <div>
+                <button type="button" aria-label="Previous photo" disabled={viewerPhotos.length < 2} onClick={() => navigatePhoto("previous")}>‹</button>
+                <button type="button" aria-label="Next photo" disabled={viewerPhotos.length < 2} onClick={() => navigatePhoto("next")}>›</button>
+              </div>
+            </div>
+            <GalleryPinchImage
+              src={selectedPhoto.url}
+              alt={selectedPhoto.item.title ?? "A photograph from our gallery"}
+              onSwipe={navigatePhoto}
+            />
+            {selectionMode && selectedPhotoIds.length > 0 && (
+              <div className="gallery-viewer-bulk-actions">
+                <strong>{selectedPhotoIds.length} selected</strong>
+                <button type="button" onClick={() => setShowAlbumPicker((current) => !current)}>Add to album</button>
+                <button type="button" onClick={() => setConfirmDeletePhotos(true)}>Remove selected</button>
+                <button type="button" onClick={clearPhotoSelection}>Done</button>
+              </div>
+            )}
+            {showAlbumPicker && (
+              <div className="gallery-viewer-album-picker">
+                <select value={bulkAlbumId} onChange={(event) => setBulkAlbumId(event.target.value)}>
+                  <option value="">Choose existing album</option>
+                  {albums.map((album) => <option key={album.id} value={album.id}>{album.title}</option>)}
+                </select>
+                <button type="button" onClick={() => void addSelectedPhotosToAlbum()} disabled={!bulkAlbumId || bulkBusy}>Add selected</button>
+                <input value={bulkAlbumTitle} onChange={(event) => setBulkAlbumTitle(event.target.value)} placeholder="Or create a new album" />
+                <button type="button" onClick={() => void createAlbumFromSelectedPhotos()} disabled={!bulkAlbumTitle.trim() || bulkBusy}>Create album with selected</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {confirmDeletePhotos && (
+        <div className="gallery-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="gallery-delete-photos-title">
+          <div className="gallery-confirm-card">
+            <small>gallery</small>
+            <h2 id="gallery-delete-photos-title">Remove {selectedPhotoIds.length} {selectedPhotoIds.length === 1 ? "photo" : "photos"}?</h2>
+            <p>The photos will leave this Gallery view. Original files and their related memories or records will be kept safely.</p>
+            <div>
+              <button type="button" onClick={() => setConfirmDeletePhotos(false)} disabled={bulkBusy}>Cancel</button>
+              <button type="button" onClick={() => void archiveSelectedPhotos()} disabled={bulkBusy}>
+                {bulkBusy ? "Removing…" : "Remove photos"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteAlbum && selectedAlbum && (
+        <div className="gallery-confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="gallery-delete-album-title">
+          <div className="gallery-confirm-card">
+            <small>album</small>
+            <h2 id="gallery-delete-album-title">Delete “{selectedAlbum.title}”?</h2>
+            <p>Only this album and its organization links will be removed. Your original photos stay in Gallery.</p>
+            <div>
+              <button type="button" onClick={() => setConfirmDeleteAlbum(false)} disabled={bulkBusy}>Cancel</button>
+              <button type="button" onClick={() => void archiveSelectedAlbum()} disabled={bulkBusy}>
+                {bulkBusy ? "Removing…" : "Delete album"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
   
     </section>
@@ -4136,7 +4483,7 @@ function PlacesScreen() {
           );
 
         setPlaces(
-          loaded
+          loaded.filter((place) => !place.data?.world?.catalogId)
         );
       } catch (
         loadError
@@ -4747,30 +5094,7 @@ function PlacesScreen() {
           </p>
         </ScreenIntro>
 
-        {Number.isFinite(
-  Number(
-    selectedPlace.data?.latitude
-  )
-) &&
-  Number.isFinite(
-    Number(
-      selectedPlace.data?.longitude
-    )
-  ) && (
-    <button
-      type="button"
-      className="letter-connected-button"
-      onClick={() =>
-        requestPlaceOnMap(
-          selectedPlace.id
-        )
-      }
-    >
-      <MapPin size={15} />
-      {" "}
-      View on Map
-    </button>
-  )}
+        
         
         <section className="date-card place-detail-card">
           <header>
@@ -5710,11 +6034,75 @@ function PlacesScreen() {
   );
 }
 
+function KeepsakeIllustration({ kind }: { kind: string }) {
+  const type = kind.toLowerCase();
+  return (
+    <svg className="keepsake-illustration" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+      <ellipse cx="48" cy="82" rx="25" ry="5" fill="currentColor" opacity=".12" />
+      {type === "flower" ? (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M48 49 C46 60 51 69 47 79" fill="none" />
+          <path d="M48 66 C35 55 29 65 43 72 M48 57 C61 47 69 57 53 65" fill="#9baf82" />
+          <g fill="#c87986">
+            <ellipse cx="48" cy="32" rx="8" ry="15" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(72 48 32)" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(144 48 32)" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(216 48 32)" />
+            <ellipse cx="48" cy="32" rx="8" ry="15" transform="rotate(288 48 32)" />
+          </g>
+          <circle cx="48" cy="32" r="5" fill="#e9c77c" />
+        </g>
+      ) : type === "ticket" || type === "receipt" ? (
+        <g stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M22 27 Q28 27 28 21 H68 Q68 27 74 27 V68 Q68 68 68 74 H28 Q28 68 22 68 Z" fill="#f7e8bd" />
+          <path d="M36 38 H61 M36 47 H56 M36 56 H51" fill="none" strokeDasharray="2 3" />
+          <path d="M31 21 V74" fill="none" strokeDasharray="2 4" opacity=".45" />
+        </g>
+      ) : type === "drink" ? (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M33 31 H65 L61 72 Q60 77 55 77 H43 Q38 77 37 72 Z" fill="#f1d6c1" />
+          <path d="M54 30 L64 14 M37 45 H63 M41 83 H59" fill="none" strokeLinecap="round" />
+          <path d="M37 45 H63" fill="none" stroke="#b66e75" strokeWidth="5" opacity=".7" />
+        </g>
+      ) : type === "dessert" || type === "food" || type === "snack" ? (
+        <g stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M21 67 Q48 82 75 67 L70 75 Q48 87 26 75 Z" fill="#ead5c1" />
+          <path d="M31 60 L36 37 Q48 28 60 37 L65 60 Z" fill="#e8b6ad" />
+          <path d="M34 48 Q48 55 62 48" fill="none" />
+          <path d="M47 34 C42 26 51 22 55 29" fill="none" stroke="#9baf82" />
+          <circle cx="48" cy="36" r="3" fill="#b74f5c" />
+        </g>
+      ) : type === "gift" || type === "souvenir" || type === "purchase" ? (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M25 42 H71 V75 H25 Z" fill="#d8a2a0" />
+          <path d="M21 34 H75 V45 H21 Z" fill="#f0d7c4" />
+          <path d="M48 34 V75" fill="none" stroke="#8d4550" strokeWidth="4" />
+          <path d="M48 34 C28 31 30 17 41 21 C47 23 48 34 48 34 Z M48 34 C68 31 66 17 55 21 C49 23 48 34 48 34 Z" fill="#b96c79" />
+        </g>
+      ) : type === "photo" ? (
+        <g stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+          <path d="M26 17 H70 V78 H26 Z" fill="#fff9ef" />
+          <path d="M32 24 H64 V58 H32 Z" fill="#d7b7a7" />
+          <circle cx="55" cy="35" r="6" fill="#e8c77c" stroke="none" />
+          <path d="M32 57 L43 44 L51 52 L57 47 L64 56" fill="#91a27e" stroke="none" />
+          <path d="M39 68 H57" fill="none" strokeDasharray="2 3" />
+        </g>
+      ) : (
+        <g stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round">
+          <path d="M29 35 L48 24 L67 35 V70 L48 81 L29 70 Z" fill="#e7d0bc" />
+          <path d="M29 35 L48 46 L67 35 M48 46 V81" fill="none" />
+          <path d="M39 29 Q48 15 57 29 M39 55 Q48 47 57 55" fill="none" stroke="#b96c79" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 function KeepsakesScreen() {
   const { session } = usePrivateDiario();
 
   const [keepsakeView, setKeepsakeView] =
-    useState<"all" | "home" | "stored" | "gone">("all");
+    useState<"all" | "home" | "stored" | "gone" | "archived">("all");
 
   const [keepsakes, setKeepsakes] =
     useState<DiarioItem[]>([]);
@@ -5773,16 +6161,7 @@ function KeepsakesScreen() {
   const [keepsakeMediaById, setKeepsakeMediaById] =
     useState<Record<string, string>>({});
 
-  const [
-    keepsakeVisualBusy,
-    setKeepsakeVisualBusy,
-  ] = useState<Record<string, boolean>>({});
 
-  const keepsakeVisualInFlight =
-    useRef(new Set<string>());
-
-  const keepsakeVisualFailed =
-    useRef(new Set<string>());
 
 
   const [editTitle, setEditTitle] =
@@ -5856,7 +6235,8 @@ function KeepsakesScreen() {
     try {
       const loaded =
         await getKeepsakes(
-          session.user.id
+          session.user.id,
+          true
         );
 
       setKeepsakes(loaded);
@@ -5995,144 +6375,8 @@ function KeepsakesScreen() {
     };
   }, [keepsakes]);
 
-  useEffect(() => {
-    const next = keepsakes.find(
-      (item) =>
-        item.title?.trim() &&
-        !(
-          typeof item.data
-            ?.storage_path ===
-          "string"
-        ) &&
-        !keepsakeVisualInFlight.current.has(
-          item.id
-        ) &&
-        !keepsakeVisualFailed.current.has(
-          item.id
-        )
-    );
-
-    if (!next) {
-      return;
-    }
-
-    keepsakeVisualInFlight.current.add(
-      next.id
-    );
-
-    setKeepsakeVisualBusy(
-      (current) => ({
-        ...current,
-        [next.id]:
-          true,
-      })
-    );
-
-    const type =
-      typeof next.data
-        ?.keepsakeType ===
-      "string"
-        ? next.data
-            .keepsakeType
-        : "object";
-
-    const origin =
-      typeof next.data
-        ?.origin ===
-      "string"
-        ? next.data
-            .origin
-        : null;
-
-    void import(
-      "@/lib/object-visual"
-    )
-      .then(
-        ({
-          generateObjectVisual,
-        }) =>
-          generateObjectVisual({
-            userId:
-              session.user.id,
-            name:
-              next.title ??
-              "Keepsake",
-            kind:
-              type,
-            description:
-              next.body,
-            placeName:
-              origin,
-          })
-      )
-      .then(
-        async (
-          generated
-        ) => {
-          const {
-            setKeepsakeGeneratedVisual,
-          } = await import(
-            "@/lib/keepsake-flow"
-          );
-
-          const updated =
-            await setKeepsakeGeneratedVisual({
-              userId:
-                session.user.id,
-              keepsake:
-                next,
-              storageBucket:
-                generated.storageBucket,
-              storagePath:
-                generated.storagePath,
-              provider:
-                generated.provider,
-              model:
-                generated.model,
-            });
-
-          setKeepsakeMediaById(
-            (current) => ({
-              ...current,
-              [next.id]:
-                generated.url,
-            })
-          );
-
-          replaceKeepsake(
-            updated
-          );
-        }
-      )
-      .catch(
-        (visualError) => {
-          console.error(
-            "Could not make automatic Keepsake visual:",
-            visualError
-          );
-
-          keepsakeVisualFailed.current.add(
-            next.id
-          );
-        }
-      )
-      .finally(() => {
-        keepsakeVisualInFlight.current.delete(
-          next.id
-        );
-
-        setKeepsakeVisualBusy(
-          (current) => ({
-            ...current,
-            [next.id]:
-              false,
-          })
-        );
-      });
-  }, [
-    keepsakes,
-    session.user.id,
-  ]);
+  // Keepsakes use local illustrations by default; no automatic paid image generation.
+  // Existing stored object visuals remain available and are never removed.
 
   useEffect(() => {
     if (!editKeepsakeImageFile) {
@@ -6174,28 +6418,28 @@ function KeepsakesScreen() {
   ]);
 
   const visibleKeepsakes =
-    keepsakeView === "all"
-      ? keepsakes
-      : keepsakes.filter(
-          (item) =>
-            locationOf(item) ===
-            keepsakeView
-        );
+    keepsakes.filter((item) => {
+      if (keepsakeView === "archived") return item.status === "archived";
+      if (item.status !== "active") return false;
+      return keepsakeView === "all" || locationOf(item) === keepsakeView;
+    });
+
+  const activeKeepsakes = keepsakes.filter((item) => item.status === "active");
 
   const homeKeepsakes =
-    keepsakes.filter(
+    activeKeepsakes.filter(
       (item) =>
         locationOf(item) === "home"
     );
 
   const storedKeepsakes =
-    keepsakes.filter(
+    activeKeepsakes.filter(
       (item) =>
         locationOf(item) === "stored"
     );
 
   const consumedKeepsakes =
-    keepsakes.filter(
+    activeKeepsakes.filter(
       (item) =>
         locationOf(item) === "gone"
     );
@@ -6441,6 +6685,27 @@ function KeepsakesScreen() {
     }
   };
 
+  const archiveKeepsake = async (item: DiarioItem, archived: boolean) => {
+    if (!archived && !window.confirm("Return this keepsake to your collection?")) return;
+    if (archived && !window.confirm("Move this item out of the keepsake box? It will stay safely archived and can be restored later.")) return;
+    setSavingKeepsake(true);
+    setKeepsakeError(null);
+    try {
+      const updated = await setKeepsakeArchived({
+        userId: session.user.id,
+        keepsake: item,
+        archived,
+      });
+      replaceKeepsake(updated);
+      if (selectedKeepsakeId === item.id) setSelectedKeepsakeId(null);
+    } catch (error) {
+      console.error("Could not archive Keepsake:", error);
+      setKeepsakeError("This keepsake could not be moved right now.");
+    } finally {
+      setSavingKeepsake(false);
+    }
+  };
+
   const toggleConnection = async (
   item: DiarioItem
 ) => {
@@ -6648,35 +6913,27 @@ const openConnectionManager =
           </p>
         </ScreenIntro>
 
-        {keepsakeMediaById[
-          selectedKeepsake.id
-        ] && (
-          <button
-            type="button"
-            className="keepsake-detail-visual"
-            onClick={() =>
-              setConnectionDetailId(
-                selectedKeepsake.id
-              )
-            }
-          >
+        <button
+          type="button"
+          className="keepsake-detail-visual"
+          onClick={() =>
+            setConnectionDetailId(
+              selectedKeepsake.id
+            )
+          }
+        >
+          {keepsakeMediaById[selectedKeepsake.id] ? (
             <img
-              src={
-                keepsakeMediaById[
-                  selectedKeepsake.id
-                ]
-              }
-              alt={
-                selectedKeepsake.title ??
-                "Keepsake"
-              }
+              src={keepsakeMediaById[selectedKeepsake.id]}
+              alt={selectedKeepsake.title ?? "Keepsake"}
             />
-
-            <span>
-              view object
-            </span>
-          </button>
-        )}
+          ) : (
+            <KeepsakeIllustration kind={type} />
+          )}
+          <span>
+            {keepsakeMediaById[selectedKeepsake.id] ? "view object" : "illustrated object"}
+          </span>
+        </button>
 
         <section className="date-card keepsake-detail-card">
           <header>
@@ -6957,6 +7214,14 @@ const openConnectionManager =
                   }
                 >
                   Edit
+                </button>
+
+                <button
+                  type="button"
+                  disabled={savingKeepsake}
+                  onClick={() => void archiveKeepsake(selectedKeepsake, selectedKeepsake.status !== "archived")}
+                >
+                  {selectedKeepsake.status === "archived" ? "Restore to box" : "Remove from box"}
                 </button>
 
                 {location !== "gone" && (
@@ -7277,7 +7542,15 @@ const openConnectionManager =
             setKeepsakeView("gone")
           }
         >
-          Consumed
+          Traces
+        </button>
+
+        <button
+          type="button"
+          className={keepsakeView === "archived" ? "active" : ""}
+          onClick={() => setKeepsakeView("archived")}
+        >
+          Archived
         </button>
       </div>
 
@@ -7345,7 +7618,7 @@ const openConnectionManager =
                   </strong>
 
                   <small>
-                    optional · otherwise Diário makes the object visual automatically
+                    optional · each object gets its own illustrated keepsake art
                   </small>
                 </>
               )}
@@ -7535,142 +7808,62 @@ const openConnectionManager =
       ) : visibleKeepsakes.length ===
         0 ? (
         <section className="keepsakes-empty">
-          <BoxIcon
-            size={27}
-            strokeWidth={1.3}
-          />
+          <section className="keepsakes-memory-box keepsakes-memory-box-empty" aria-hidden="true">
+            <header className="keepsakes-box-lid">
+              <div>
+                <small>OUR LITTLE BOX</small>
+                <strong>things that stayed</strong>
+              </div>
+              <span>0</span>
+            </header>
+            <div className="keepsakes-box-tray">
+              <div className="keepsakes-empty-box-object">
+                <KeepsakeIllustration kind="gift" />
+              </div>
+            </div>
+            <footer><span>letters · little gifts · tiny traces</span></footer>
+          </section>
 
           <small>
-            {keepsakeView === "gone"
-              ? "things we had"
-              : keepsakeView === "stored"
-                ? "stored away"
-                : keepsakeView === "home"
-                  ? "at home"
-                  : "objects"}
+            {keepsakeView === "archived"
+              ? "kept out of sight"
+              : keepsakeView === "gone"
+                ? "things we had"
+                : keepsakeView === "stored"
+                  ? "stored away"
+                  : keepsakeView === "home"
+                    ? "at home"
+                    : "objects"}
           </small>
 
           <h2>
-            Nothing here yet.
+            {keepsakeView === "archived"
+              ? "Nothing tucked away."
+              : keepsakeView === "all"
+                ? "A little box, waiting for its first surprise."
+                : "Nothing here yet."}
           </h2>
 
           <p>
-            Keep a physical object and
-            connect it to the moments it
-            belongs to.
+            {keepsakeView === "archived"
+              ? "Archived objects stay safe here until you want them back."
+              : keepsakeView === "all"
+                ? "Letters, small gifts and keepsakes Dominic chooses to leave for you will live here. You can also keep an object yourself."
+                : "Keep a real object and connect it to the moment it belongs to."}
           </p>
 
-          <button
-            type="button"
-            className="gallery-add-button"
-            onClick={() =>
-              setAddingKeepsake(
-                true
-              )
-            }
-          >
-            ＋ Keep an object
-          </button>
+          {keepsakeView !== "archived" && (
+            <button
+              type="button"
+              className="gallery-add-button"
+              onClick={() => setAddingKeepsake(true)}
+            >
+              ＋ Keep an object
+            </button>
+          )}
         </section>
       ) : (
         <>
-          <section className="keepsake-box">
-            <header>
-              <div>
-                <small>
-                  our little box
-                </small>
-
-                <strong>
-                  Things that stayed
-                </strong>
-              </div>
-
-              <span>
-                {visibleKeepsakes.length}
-              </span>
-            </header>
-
-            <div className="keepsake-box-lid" aria-hidden="true" />
-
-            <div className="keepsake-box-inside">
-              {visibleKeepsakes
-                .slice(0, 6)
-                .map(
-                  (
-                    item,
-                    index
-                  ) => {
-                    const type =
-                      typeof item
-                        .data
-                        ?.keepsakeType ===
-                      "string"
-                        ? item
-                            .data
-                            .keepsakeType
-                        : "object";
-
-                    return (
-                      <button
-                        type="button"
-                        key={
-                          item.id
-                        }
-                        className="keepsake-box-object"
-                        data-keepsake-type={
-                          type
-                        }
-                        data-slot={
-                          index
-                        }
-                        onClick={() =>
-                          setSelectedKeepsakeId(
-                            item.id
-                          )
-                        }
-                      >
-                        <span className="keepsake-box-object-visual">
-                          {keepsakeMediaById[
-                            item.id
-                          ] ? (
-                            <img
-                              src={
-                                keepsakeMediaById[
-                                  item.id
-                                ]
-                              }
-                              alt=""
-                            />
-                          ) : (
-                            <BoxIcon
-                              size={18}
-                              strokeWidth={1.2}
-                            />
-                          )}
-                        </span>
-
-                        <strong>
-                          {item.title ??
-                            "Untitled"}
-                        </strong>
-                      </button>
-                    );
-                  }
-                )}
-            </div>
-
-            {visibleKeepsakes.length >
-              6 && (
-              <p>
-                +{" "}
-                {visibleKeepsakes.length -
-                  6}{" "}
-                more in the drawer
-              </p>
-            )}
-          </section>
-
           <section className="keepsakes-memory-box">
             <header className="keepsakes-box-lid">
               <div>
@@ -7729,11 +7922,7 @@ const openConnectionManager =
                           item.id
                         ]
                           ? "keepsake-index-visual has-image"
-                          : keepsakeVisualBusy[
-                                item.id
-                              ]
-                            ? "keepsake-index-visual generating"
-                            : "keepsake-index-visual"
+                          : "keepsake-index-visual illustrated"
                       }
                       aria-hidden="true"
                     >
@@ -7750,18 +7939,7 @@ const openConnectionManager =
                         />
                       ) : (
                         <>
-                          <BoxIcon
-                            size={21}
-                            strokeWidth={1.2}
-                          />
-
-                          {keepsakeVisualBusy[
-                            item.id
-                          ] && (
-                            <small>
-                              developing…
-                            </small>
-                          )}
+                          <KeepsakeIllustration kind={type} />
                         </>
                       )}
                     </div>
@@ -7784,22 +7962,30 @@ const openConnectionManager =
                     </header>
 
                     <div className="date-place">
-                      <BoxIcon
-                        size={15}
-                      />
-
+                      <BoxIcon size={15} />
                       <span>
-                        {location === "home"
-                          ? "At home"
-                          : location === "gone"
-                            ? "Consumed · only the trace stayed"
-                            : "Stored"}
-
-                        {origin
-                          ? ` · From ${origin}`
-                          : ""}
+                        {item.status === "archived"
+                          ? "Archived"
+                          : location === "home"
+                            ? "At home"
+                            : location === "gone"
+                              ? "Only the trace stayed"
+                              : "Stored"}
+                        {origin ? ` · From ${origin}` : ""}
                       </span>
                     </div>
+
+                    <button
+                      type="button"
+                      className="keepsake-archive-action"
+                      disabled={savingKeepsake}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void archiveKeepsake(item, item.status !== "archived");
+                      }}
+                    >
+                      {item.status === "archived" ? "Restore" : "Put away"}
+                    </button>
 
                     {item.body && (
                       <p>
@@ -8524,6 +8710,19 @@ function MusicScreen({
   const [musicError, setMusicError] =
     useState<string | null>(null);
 
+  const [spotifyConnectError, setSpotifyConnectError] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    const consumePendingSpotifyError = () => {
+      const pending = consumeSpotifyConnectionError();
+      if (pending) setSpotifyConnectError(pending);
+    };
+    consumePendingSpotifyError();
+    window.addEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+    return () => window.removeEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+  }, []);
+
   const [spotifyPlayerState, setSpotifyPlayerState] =
   useState<DiarioSpotifyState | null>(null);
 
@@ -9212,10 +9411,27 @@ setAddingSong(false);
           <div className="spotify-idle-state">
             <div className="spotify-idle-record"><Disc3 size={30} strokeWidth={1.1} /></div>
             <div><small>SPOTIFY · DIÁRIO PLAYER</small><strong>Your music, right here.</strong><span>Play a track below and it will stay here while you wander through the Diário.</span></div>
-            <button type="button" onClick={() => void connectSpotify()}>{isSpotifyConnected() ? "Reconnect Spotify" : "Connect Spotify"}</button>
+            <button
+              type="button"
+              onClick={() => {
+                setSpotifyConnectError(null);
+                void connectSpotify().catch((error) => {
+                  setSpotifyConnectError(error instanceof Error ? error.message : "Spotify login could not be started.");
+                });
+              }}
+            >
+              {isSpotifyConnected() ? "Reconnect Spotify" : "Connect Spotify"}
+            </button>
           </div>
         )}
       </section>
+
+      {spotifyConnectError && (
+        <p className="spotify-connection-error" role="alert">
+          {spotifyConnectError}
+          <small>Spotify must have this exact redirect URI registered: {getSpotifyRedirectUri()}</small>
+        </p>
+      )}
 
       {spotifyQueueOpen && (
   <section className="spotify-queue-panel">
@@ -10199,7 +10415,7 @@ const openTimelineItem = (
   break;
 
 case "place":
-  onOpen("places");
+  onOpen("world");
   break;
 
 case "keepsake":
@@ -11805,562 +12021,9 @@ const visibleMemories =
         />
 
         <p>
-          Gallery keeps the media. Memories connects it
+          Gallery keeps the media. Moments connects it
           to what happened. Calendar keeps the date.
           Timeline keeps the continuity.
-        </p>
-      </section>
-    </section>
-  );
-}
-function MorningNightScreen({
-  time,
-  onOpen,
-}: {
-  time: TimeMoodState;
-  onOpen: (screen: Screen) => void;
-}) {
-  const { session } = usePrivateDiario();
-
-  const currentHour =
-    new Date().getHours();
-
-  const defaultView:
-    | "morning"
-    | "night" =
-    currentHour >= 6 &&
-    currentHour < 18
-      ? "morning"
-      : "night";
-
-  const [
-    dayView,
-    setDayView,
-  ] = useState<
-    "morning" | "night"
-  >(defaultView);
-
-  const [
-    dayItems,
-    setDayItems,
-  ] = useState<DiarioItem[]>([]);
-
-  const [
-    loadingDay,
-    setLoadingDay,
-  ] = useState(true);
-
-  const [
-    dayError,
-    setDayError,
-  ] = useState<string | null>(
-    null
-  );
-
-  useEffect(() => {
-    let active = true;
-
-    setLoadingDay(true);
-    setDayError(null);
-
-    getTimelineItems(
-      session.user.id
-    )
-      .then((items) => {
-        if (!active) return;
-
-        const today =
-          getLocalDateKey();
-
-        const todaysItems =
-          items.filter(
-            (item) => {
-              const dateValue =
-                item.event_at ??
-                item.planned_for;
-
-              if (!dateValue) {
-                return false;
-              }
-
-              return (
-                getLocalDateKey(
-                  new Date(
-                    dateValue
-                  )
-                ) === today
-              );
-            }
-          );
-
-        setDayItems(
-          todaysItems
-        );
-
-        setLoadingDay(false);
-      })
-      .catch((loadError) => {
-        if (!active) return;
-
-        console.error(
-          "Could not load Morning / Night:",
-          loadError
-        );
-
-        setDayError(
-          "Today's moments could not be opened."
-        );
-
-        setLoadingDay(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [session.user.id]);
-
-  const itemHour = (
-    item: DiarioItem
-  ) => {
-    const dateValue =
-      item.event_at ??
-      item.planned_for;
-
-    if (!dateValue) {
-      return 12;
-    }
-
-    return new Date(
-      dateValue
-    ).getHours();
-  };
-
-  const morningMoments =
-    dayItems.filter(
-      (item) => {
-        const hour =
-          itemHour(item);
-
-        return (
-          hour >= 5 &&
-          hour < 18
-        );
-      }
-    );
-
-  const nightMoments =
-    dayItems.filter(
-      (item) => {
-        const hour =
-          itemHour(item);
-
-        return (
-          hour >= 18 ||
-          hour < 5
-        );
-      }
-    );
-
-  const activeMoments =
-    dayView === "morning"
-      ? morningMoments
-      : nightMoments;
-
-  const isCurrentPhase =
-    dayView === defaultView;
-
-  const momentLabel = (
-    item: DiarioItem
-  ) => {
-    if (
-      item.kind ===
-      "story_memory"
-    ) {
-      return "Memory";
-    }
-
-    if (
-      item.kind ===
-      "home_change"
-    ) {
-      return "Home";
-    }
-
-    return (
-      item.kind
-        .charAt(0)
-        .toUpperCase() +
-      item.kind.slice(1)
-    );
-  };
-
-  const momentTime = (
-    item: DiarioItem
-  ) => {
-    const dateValue =
-      item.event_at ??
-      item.planned_for;
-
-    if (!dateValue) {
-      return null;
-    }
-
-    return new Intl.DateTimeFormat(
-      "en-US",
-      {
-        hour: "numeric",
-        minute: "2-digit",
-      }
-    ).format(
-      new Date(dateValue)
-    );
-  };
-
-  const openDayMoment = (
-  item: DiarioItem
-) => {
-  switch (item.kind) {
-    case "story_memory":
-      onOpen("memories");
-      break;
-
-    case "photo":
-      onOpen("gallery");
-      break;
-
-    case "letter":
-      onOpen("letters");
-      break;
-
-    case "song":
-      onOpen("music");
-      break;
-
-    case "date":
-      onOpen("dates");
-      break;
-
-    case "diary":
-      onOpen("diary");
-      break;
-
-    case "place":
-      onOpen("places");
-      break;
-
-    case "keepsake":
-      onOpen("keepsakes");
-      break;
-
-    case "clothing":
-    case "look":
-      onOpen("wardrobe");
-      break;
-
-    case "home_change":
-      onOpen("home");
-      break;
-
-    default:
-      break;
-  }
-};
-  
-  return (
-    <section className="day-cycle-screen">
-      <ScreenIntro
-        eyebrow={`${time.dateLabel} · ${time.timeLabel}`}
-        title="Morning / Night"
-      >
-        <p className="intro-copy">
-          the same apartment changes with
-          the real time around you.
-        </p>
-      </ScreenIntro>
-
-      <div
-        className="day-cycle-tabs"
-        role="tablist"
-        aria-label="Time of day"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            dayView === "morning"
-          }
-          className={
-            dayView === "morning"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setDayView(
-              "morning"
-            )
-          }
-        >
-          Morning
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={
-            dayView === "night"
-          }
-          className={
-            dayView === "night"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setDayView(
-              "night"
-            )
-          }
-        >
-          Night
-        </button>
-      </div>
-
-      <section
-        className={`day-cycle-current day-cycle-${dayView}`}
-      >
-        <div className="day-cycle-image">
-          <img
-            src={
-              dayView ===
-              "morning"
-                ? bedroomEmpty
-                : room
-            }
-            alt={
-              dayView ===
-              "morning"
-                ? "The apartment bedroom in the morning"
-                : "The apartment at night"
-            }
-          />
-        </div>
-
-        <div className="day-cycle-copy">
-          <small>
-            {isCurrentPhase
-              ? "right now"
-              : "other side of the day"}
-          </small>
-
-          <h2>
-            {dayView ===
-            "morning"
-              ? "A new day starts here."
-              : "The apartment gets quieter."}
-          </h2>
-
-          <p>
-            {dayView ===
-            "morning"
-              ? "What actually belongs to the first part of today appears here."
-              : "What actually belongs to the later part of today appears here."}
-          </p>
-        </div>
-      </section>
-
-      <section className="day-cycle-context">
-        <header>
-          <span>
-            real time
-          </span>
-
-          <strong>
-            {time.greeting}
-          </strong>
-        </header>
-
-        <p>
-          {time.homeLine}
-        </p>
-
-        <small>
-          mood: {time.mood}
-        </small>
-      </section>
-
-      <section className="day-cycle-moments">
-        <header>
-          <div>
-            <span>
-              {dayView}
-            </span>
-
-            <strong>
-              Today's moments
-            </strong>
-          </div>
-
-          <small>
-            {activeMoments.length}
-          </small>
-        </header>
-
-        {loadingDay ? (
-          <div className="day-cycle-empty">
-            <p>
-              Opening today…
-            </p>
-          </div>
-        ) : activeMoments.length ===
-          0 ? (
-          <div className="day-cycle-empty">
-            {dayView ===
-            "morning" ? (
-              <LampDesk
-                size={23}
-                strokeWidth={1.3}
-              />
-            ) : (
-              <Disc3
-                size={23}
-                strokeWidth={1.3}
-              />
-            )}
-
-            <p>
-              Nothing recorded here yet.
-            </p>
-
-            <small>
-              This fills from things
-              that actually happen during
-              this part of the day.
-            </small>
-          </div>
-        ) : (
-          <div className="day-cycle-moment-list">
-        {activeMoments.map(
-  (moment) => (
-    <button
-      key={moment.id}
-      type="button"
-      className="day-cycle-moment"
-      onClick={() =>
-        openDayMoment(moment)
-      }
-    >
-                  <header>
-                    <span>
-                      {momentLabel(
-                        moment
-                      )}
-                    </span>
-
-                    {momentTime(
-                      moment
-                    ) && (
-                      <time>
-                        {momentTime(
-                          moment
-                        )}
-                      </time>
-                    )}
-                  </header>
-
-                  <strong>
-                    {moment.title ??
-                      (moment.kind ===
-                      "diary"
-                        ? "Diary entry"
-                        : "Untitled")}
-                  </strong>
-
-                  {moment.body && (
-                    <p>
-                      {moment.body}
-                    </p>
-                  )}
-
-                  {!moment.event_at &&
-                    moment.planned_for && (
-                      <small>
-                        planned
-                      </small>
-                    )}
-               </button>
-              )
-            )}
-          </div>
-        )}
-      </section>
-
-      {dayError && (
-        <p role="alert">
-          {dayError}
-        </p>
-      )}
-
-    <section className="day-cycle-links">
-  <button
-    type="button"
-    onClick={() => onOpen("diary")}
-  >
-    <BookOpen
-      size={18}
-      strokeWidth={1.35}
-    />
-
-    <span>
-      <strong>Diary</strong>
-
-      <small>
-        writing from this day
-      </small>
-    </span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => onOpen("calendar")}
-  >
-    <CalendarIcon
-      size={18}
-      strokeWidth={1.35}
-    />
-
-    <span>
-      <strong>Calendar</strong>
-
-      <small>
-        today's plans and events
-      </small>
-    </span>
-  </button>
-
-  <button
-    type="button"
-    onClick={() => onOpen("memories")}
-  >
-    <Heart
-      size={18}
-      strokeWidth={1.35}
-    />
-
-    <span>
-      <strong>Memories</strong>
-
-      <small>
-        only if something stays
-      </small>
-    </span>
-  </button>
-</section>
-      
-      <section className="day-cycle-rule">
-        <p>
-          Morning and Night never create
-          history by themselves. They only
-          show real objects already belonging
-          to this day.
         </p>
       </section>
     </section>
@@ -12421,6 +12084,16 @@ const [
 ] = useState<string | null>(
   null
 );
+
+useEffect(() => {
+  const consumePendingSpotifyError = () => {
+    const pending = consumeSpotifyConnectionError();
+    if (pending) setSpotifyError(pending);
+  };
+  consumePendingSpotifyError();
+  window.addEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+  return () => window.removeEventListener("diario:spotify-connection-error", consumePendingSpotifyError);
+}, []);
   
   const [
     voiceEnabled,
@@ -12430,6 +12103,15 @@ const [
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [pushError, setPushError] = useState<string | null>(null);
+  const [notificationPreferences, setNotificationPreferences] = useState<DiarioNotificationPreferences>({
+    push_enabled: false,
+    quiet_hours_enabled: true,
+    quiet_hours_start: "22:00",
+    quiet_hours_end: "07:00",
+    time_zone: "America/Sao_Paulo",
+  });
+  const [notificationPreferencesBusy, setNotificationPreferencesBusy] = useState(false);
+  const [notificationPreferencesSaved, setNotificationPreferencesSaved] = useState(false);
 
   const [
     loadingSettings,
@@ -12454,9 +12136,14 @@ const [
   ] = useState(false);
 
   useEffect(() => {
+    let active = true;
     void getDiarioPushStatus(session.user.id)
-      .then(setPushEnabled)
+      .then((enabled) => { if (active) setPushEnabled(enabled); })
       .catch((error) => console.error("Could not read notification status:", error));
+    void getDiarioNotificationPreferences(session.user.id)
+      .then((preferences) => { if (active) setNotificationPreferences(preferences); })
+      .catch((error) => console.error("Could not read notification preferences:", error));
+    return () => { active = false; };
   }, [session.user.id]);
 
   const handlePushEnable = async () => {
@@ -12465,12 +12152,51 @@ const [
     const result = await enableDiarioPush(session.user.id);
     setPushBusy(false);
     setPushEnabled(result.enabled);
+    setNotificationPreferences((current) => ({ ...current, push_enabled: result.enabled }));
     if (!result.enabled) {
       setPushError(result.reason === "permission_denied"
         ? "Notifications were not allowed on this device."
         : result.diagnostic
           ? `OneSignal debug · ${result.diagnostic}`
           : "Notifications could not be enabled yet.");
+    }
+  };
+
+  const handlePushDisable = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    try {
+      await disableDiarioPush(session.user.id);
+      setPushEnabled(false);
+      setNotificationPreferences((current) => ({ ...current, push_enabled: false }));
+    } catch (error) {
+      console.error("Could not disable notifications:", error);
+      setPushError("Notifications could not be disabled. Please try again.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const handleNotificationPreferencesSave = async () => {
+    if (
+      notificationPreferences.quiet_hours_enabled &&
+      notificationPreferences.quiet_hours_start.slice(0, 5) === notificationPreferences.quiet_hours_end.slice(0, 5)
+    ) {
+      setPushError("Choose two different times for the quiet-hours window.");
+      return;
+    }
+    setPushError(null);
+    setNotificationPreferencesBusy(true);
+    setNotificationPreferencesSaved(false);
+    try {
+      const saved = await saveDiarioNotificationPreferences(session.user.id, notificationPreferences);
+      setNotificationPreferences(saved);
+      setNotificationPreferencesSaved(true);
+    } catch (error) {
+      console.error("Could not save notification preferences:", error);
+      setPushError("Notification preferences could not be saved. Please try again.");
+    } finally {
+      setNotificationPreferencesBusy(false);
     }
   };
 
@@ -12546,7 +12272,9 @@ useEffect(() => {
       );
 
       setSpotifyError(
-        "Spotify could not be connected."
+        error instanceof Error
+          ? `Spotify could not be connected: ${error.message}`
+          : "Spotify could not be connected. Check the Spotify redirect URI and try again."
       );
     });
 
@@ -12585,7 +12313,9 @@ useEffect(() => {
       );
 
       setSpotifyError(
-        "Spotify login could not be started."
+        error instanceof Error
+          ? `Spotify login could not be started: ${error.message}`
+          : "Spotify login could not be started. Check the redirect URI and try again."
       );
 
       setSpotifyConnecting(false);
@@ -12915,20 +12645,75 @@ const handleSpotifyDisconnect =
             <button
               type="button"
               className="settings-row"
-              onClick={() => { if (!pushEnabled) void handlePushEnable(); }}
+              onClick={() => { if (pushEnabled) void handlePushDisable(); else void handlePushEnable(); }}
               aria-pressed={pushEnabled}
-              disabled={pushBusy || pushEnabled}
+              disabled={pushBusy}
             >
               <div>
                 <Send size={19} strokeWidth={1.4} />
                 <span>
-                  <strong>{pushEnabled ? "Notifications enabled" : "Enable notifications"}</strong>
-                  <small>{pushBusy ? "asking this device…" : pushEnabled ? "Dominic can notify this device when you're away" : "allow Dominic to reach you when Diário is closed"}</small>
+                  <strong>{pushEnabled ? "Disable notifications" : "Enable notifications"}</strong>
+                  <small>{pushBusy ? "updating this device…" : pushEnabled ? "Dominic can reach this device when Diário is closed" : "allow Dominic to reach you when Diário is closed"}</small>
                 </span>
               </div>
               <i className={pushEnabled ? "settings-toggle on" : "settings-toggle"} aria-hidden="true" />
             </button>
             {pushError && <p role="alert">{pushError}</p>}
+          </section>
+
+          <section className="settings-group notification-preferences-group" aria-label="Quiet hours">
+            <header>
+              <span>gentle boundaries</span>
+              <strong>Quiet hours</strong>
+            </header>
+            <label className="settings-row notification-quiet-toggle">
+              <span>
+                <strong>Pause push overnight</strong>
+                <small>Chat messages stay in Diário; push waits until quiet hours end.</small>
+              </span>
+              <input
+                type="checkbox"
+                checked={notificationPreferences.quiet_hours_enabled}
+                onChange={(event) => {
+                  setNotificationPreferences((current) => ({ ...current, quiet_hours_enabled: event.target.checked }));
+                  setNotificationPreferencesSaved(false);
+                }}
+              />
+            </label>
+            <div className="notification-quiet-hours-fields">
+              <label>
+                <span>From</span>
+                <input
+                  type="time"
+                  value={notificationPreferences.quiet_hours_start.slice(0, 5)}
+                  onChange={(event) => {
+                    setNotificationPreferences((current) => ({ ...current, quiet_hours_start: event.target.value }));
+                    setNotificationPreferencesSaved(false);
+                  }}
+                  disabled={!notificationPreferences.quiet_hours_enabled}
+                />
+              </label>
+              <label>
+                <span>Until</span>
+                <input
+                  type="time"
+                  value={notificationPreferences.quiet_hours_end.slice(0, 5)}
+                  onChange={(event) => {
+                    setNotificationPreferences((current) => ({ ...current, quiet_hours_end: event.target.value }));
+                    setNotificationPreferencesSaved(false);
+                  }}
+                  disabled={!notificationPreferences.quiet_hours_enabled}
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="notification-preferences-save"
+              onClick={() => void handleNotificationPreferencesSave()}
+              disabled={notificationPreferencesBusy}
+            >
+              {notificationPreferencesBusy ? "Saving…" : notificationPreferencesSaved ? "Preferences saved" : "Save notification preferences"}
+            </button>
           </section>
 
           <section className="settings-group">
@@ -12991,10 +12776,14 @@ const handleSpotifyDisconnect =
 </button>
 
 {spotifyError && (
-  <p role="alert">
+  <p role="alert" className="spotify-connection-error">
     {spotifyError}
   </p>
 )}
+<p className="spotify-redirect-help">
+  Spotify Developer Dashboard must list this exact redirect URI:
+  <code>{getSpotifyRedirectUri()}</code>
+</p>
            <button
   type="button"
   className="settings-row"
@@ -13183,7 +12972,7 @@ function BottomNav({ active, onOpen }: { active: Screen; onOpen: (screen: Screen
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
       {navItems.map(({ id, label, icon: Icon }) => (
-        <button key={id} className={active === id ? "active" : ""} onClick={() => onOpen(id)}>
+        <button key={id} className={active === id ? "active" : ""} aria-current={active === id ? "page" : undefined} onClick={() => onOpen(id)}>
           <Icon size={20} strokeWidth={1.6} />
           <span>{label}</span>
         </button>

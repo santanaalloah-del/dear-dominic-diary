@@ -440,6 +440,52 @@ export async function getLetters(
   return (data ?? []) as DiarioItem[];
 }
 
+export async function addPhotosToLetter({
+  userId,
+  letterId,
+  photoIds,
+}: {
+  userId: string;
+  letterId: string;
+  photoIds: string[];
+}): Promise<void> {
+  const uniquePhotoIds = Array.from(new Set(photoIds.filter(Boolean)));
+  if (uniquePhotoIds.length === 0) return;
+
+  const { error } = await diarioSupabase
+    .from("diario_links")
+    .upsert(
+      uniquePhotoIds.map((photoId) => ({
+        user_id: userId,
+        source_item_id: letterId,
+        target_item_id: photoId,
+        relation: "contains_photo",
+        data: { source: "letter_attachment" },
+      })),
+      { onConflict: "user_id,source_item_id,target_item_id,relation" },
+    );
+
+  if (error) throw error;
+}
+
+export async function getLetterPhotoIds({
+  userId,
+  letterId,
+}: {
+  userId: string;
+  letterId: string;
+}): Promise<string[]> {
+  const { data, error } = await diarioSupabase
+    .from("diario_links")
+    .select("target_item_id")
+    .eq("user_id", userId)
+    .eq("source_item_id", letterId)
+    .eq("relation", "contains_photo");
+
+  if (error) throw error;
+  return (data ?? []).map((link: { target_item_id: string }) => link.target_item_id);
+}
+
 export async function createLetter({
   userId,
   owner,
@@ -533,6 +579,7 @@ export async function openLetter({
 type UploadGalleryPhotoInput = {
   userId: string;
   file: File;
+  source?: "device_upload" | "chatgpt";
 };
 
 export type GalleryPhoto = {
@@ -622,10 +669,17 @@ export async function uploadHomeObjectImage({
 export async function uploadGalleryPhoto({
   userId,
   file,
+  source = "device_upload",
 }: UploadGalleryPhotoInput): Promise<GalleryPhoto> {
   if (!file.type.startsWith("image/")) {
     throw new Error(
       "Only image files can be added to the Gallery right now."
+    );
+  }
+  const maxGalleryPhotoBytes = 25 * 1024 * 1024;
+  if (file.size > maxGalleryPhotoBytes) {
+    throw new Error(
+      "This photo is larger than 25 MB. Please choose a smaller image."
     );
   }
 
@@ -664,10 +718,9 @@ export async function uploadGalleryPhoto({
       kind: "photo",
       owner: "alloah",
       status: "active",
-      title: file.name || "Photo",
+      title: null,
       body: null,
-      event_at:
-        new Date().toISOString(),
+      event_at: new Date().toISOString(),
       data: {
         storage_bucket:
           "diario-media",
@@ -679,8 +732,18 @@ export async function uploadGalleryPhoto({
           file.type,
         size:
           file.size,
-        favorite:
-          false,
+        favorite: false,
+        source,
+        source_label: source === "chatgpt" ? "Imported from ChatGPT" : "Imported from device",
+        provenance: {
+          source,
+          source_label: source === "chatgpt" ? "Imported from ChatGPT" : "Imported from device",
+          declared_by_user: true,
+          user_approved: true,
+          imported_at: new Date().toISOString(),
+          import_method: "gallery_file_picker",
+          context_version: source === "chatgpt" ? "chatgpt-photo-context-v1" : null,
+        },
       },
     })
     .select("*")
@@ -791,21 +854,69 @@ export async function setGalleryPhotoFavorite({
     favorite,
   };
 
-  const {
-    data,
-    error,
-  } = await diarioSupabase
+  const { data, error } = await diarioSupabase
     .from("diario_items")
-    .update({
-      data: nextData,
-    })
+    .update({ data: nextData })
     .eq("id", photo.id)
     .eq("user_id", userId)
     .select("*")
     .single();
 
-  if (error) {
-    throw error;
+  if (error) throw error;
+
+  // Gallery uploads stay in Gallery. Only an explicit favorite creates a Moment.
+  const { data: existingMoment, error: momentLookupError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("kind", "story_memory")
+    .contains("data", { source_gallery_photo_id: photo.id })
+    .maybeSingle();
+
+  if (momentLookupError) throw momentLookupError;
+
+  if (favorite) {
+    let moment = existingMoment as DiarioItem | null;
+    if (moment?.status === "archived") {
+      const { data: restored, error: restoreError } = await diarioSupabase
+        .from("diario_items")
+        .update({ status: "active", data: { ...(moment.data ?? {}), favorite_removed_at: null } })
+        .eq("id", moment.id)
+        .eq("user_id", userId)
+        .select("*")
+        .single();
+      if (restoreError) throw restoreError;
+      moment = restored as DiarioItem;
+    }
+    if (!moment) {
+      const { data: created, error: createError } = await diarioSupabase
+        .from("diario_items")
+        .insert({
+          user_id: userId,
+          kind: "story_memory",
+          owner: "shared",
+          status: "active",
+          title: photo.title || "A photo we wanted to keep",
+          body: photo.body || "A photograph chosen from our Gallery.",
+          event_at: photo.event_at ?? photo.created_at,
+          data: { source_gallery_photo_id: photo.id },
+        })
+        .select("*")
+        .single();
+      if (createError) throw createError;
+      moment = created as DiarioItem;
+    }
+    await addItemToMemory({ userId, memoryId: moment.id, itemId: photo.id });
+  } else if (existingMoment?.status === "active") {
+    const { error: archiveError } = await diarioSupabase
+      .from("diario_items")
+      .update({
+        status: "archived",
+        data: { ...(existingMoment.data ?? {}), favorite_removed_at: new Date().toISOString() },
+      })
+      .eq("id", existingMoment.id)
+      .eq("user_id", userId);
+    if (archiveError) throw archiveError;
   }
 
   return data as DiarioItem;
@@ -859,7 +970,7 @@ export async function createGalleryAlbum({
       user_id: userId,
       kind: "album",
       owner: "alloah",
-      status: "active",
+      status: initialStatus,
       title: cleanTitle,
       body: null,
       event_at: null,
@@ -959,11 +1070,107 @@ export async function removePhotoFromGalleryAlbum({
     throw error;
   }
 }
+
+/**
+ * Archive a Gallery photo without deleting its Storage object or any
+ * cross-module links. Other records may still reference the original photo.
+ */
+export async function archiveGalleryPhoto({
+  userId,
+  photo,
+}: {
+  userId: string;
+  photo: DiarioItem;
+}): Promise<DiarioItem> {
+  const { data: existing, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", photo.id)
+    .eq("kind", "photo")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!existing) throw new Error("This photo could not be found.");
+  if (existing.status === "archived") return existing as DiarioItem;
+  if (existing.status !== "active") throw new Error("This photo cannot be archived from its current state.");
+
+  const { data, error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      status: "archived",
+      data: {
+        ...(existing.data ?? photo.data ?? {}),
+        gallery_archived: true,
+        gallery_archived_at: new Date().toISOString(),
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", photo.id)
+    .eq("kind", "photo")
+    .eq("status", "active")
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as DiarioItem;
+}
+
+/**
+ * Remove album organization only. The original photo records and Storage
+ * objects remain untouched; only this album's contains links are removed.
+ */
+export async function archiveGalleryAlbum({
+  userId,
+  albumId,
+}: {
+  userId: string;
+  albumId: string;
+}): Promise<void> {
+  const { data: album, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", albumId)
+    .eq("kind", "album")
+    .eq("status", "active")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!album) throw new Error("This album could not be found.");
+
+  const { error: linksError } = await diarioSupabase
+    .from("diario_links")
+    .delete()
+    .eq("user_id", userId)
+    .eq("source_item_id", albumId)
+    .eq("relation", "contains");
+
+  if (linksError) throw linksError;
+
+  const { error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      status: "archived",
+      data: {
+        ...(album.data ?? {}),
+        gallery_album_archived: true,
+        gallery_album_archived_at: new Date().toISOString(),
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", albumId)
+    .eq("kind", "album")
+    .eq("status", "active");
+
+  if (error) throw error;
+}
 type CreateMemoryInput = {
   userId: string;
   title: string;
   body?: string;
   eventAt?: string;
+  sourceChatMessageId?: string;
 };
 
 export async function getMemories(
@@ -995,6 +1202,7 @@ export async function createMemory({
   title,
   body,
   eventAt,
+  sourceChatMessageId,
 }: CreateMemoryInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
   const cleanBody =
@@ -1021,7 +1229,9 @@ export async function createMemory({
       event_at:
         eventAt ??
         new Date().toISOString(),
-      data: {},
+      data: sourceChatMessageId
+        ? { source_chat_message_id: sourceChatMessageId }
+        : {},
     })
     .select("*")
     .single();
@@ -1032,6 +1242,91 @@ export async function createMemory({
 
   return data as DiarioItem;
 }
+export async function setChatMessageMomentFavorite({
+  userId,
+  messageId,
+  favorite,
+  title,
+  body,
+  eventAt,
+  diaryItemId,
+}: {
+  userId: string;
+  messageId: string;
+  favorite: boolean;
+  title: string;
+  body: string;
+  eventAt: string;
+  diaryItemId?: string;
+}): Promise<DiarioItem | null> {
+  const { data: existing, error: lookupError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("kind", "story_memory")
+    .contains("data", { source_chat_message_id: messageId })
+    .maybeSingle();
+
+  if (lookupError) throw lookupError;
+
+  if (!favorite) {
+    if (!existing || existing.status !== "active") return null;
+    const { error } = await diarioSupabase
+      .from("diario_items")
+      .update({
+        status: "archived",
+        data: {
+          ...(existing.data ?? {}),
+          favorite_removed_at: new Date().toISOString(),
+        },
+      })
+      .eq("id", existing.id)
+      .eq("user_id", userId);
+    if (error) throw error;
+    return null;
+  }
+
+  let memory: DiarioItem;
+  if (existing) {
+    if (existing.status === "active") {
+      memory = existing as DiarioItem;
+    } else {
+      const { data, error } = await diarioSupabase
+        .from("diario_items")
+        .update({
+          status: "active",
+          title,
+          body,
+          event_at: eventAt,
+          data: {
+            ...(existing.data ?? {}),
+            source_chat_message_id: messageId,
+            favorite_removed_at: null,
+          },
+        })
+        .eq("id", existing.id)
+        .eq("user_id", userId)
+        .select("*")
+        .single();
+      if (error) throw error;
+      memory = data as DiarioItem;
+    }
+  } else {
+    memory = await createMemory({
+      userId,
+      title,
+      body,
+      eventAt,
+      sourceChatMessageId: messageId,
+    });
+  }
+
+  if (diaryItemId) {
+    await addItemToMemory({ userId, memoryId: memory.id, itemId: diaryItemId });
+  }
+  return memory;
+}
+
 export async function addItemToMemory({
   userId,
   memoryId,
@@ -1321,29 +1616,51 @@ type CreateKeepsakeInput = {
   sourceDateId?: string | null | undefined;
   sourcePurchaseId?: string | null | undefined;
   givenBy?: "alloah" | "dominic" | null | undefined;
+  initialStatus?: "active" | "pending_gift";
 };
 
 export async function getKeepsakes(
-  userId: string
+  userId: string,
+  includeArchived = false
 ): Promise<DiarioItem[]> {
-  const {
-    data,
-    error,
-  } = await diarioSupabase
+  let query = diarioSupabase
     .from("diario_items")
     .select("*")
     .eq("user_id", userId)
-    .eq("kind", "keepsake")
-    .eq("status", "active")
-    .order("created_at", {
-      ascending: false,
-    });
+    .eq("kind", "keepsake");
 
-  if (error) {
-    throw error;
-  }
+  query = includeArchived
+    ? query.in("status", ["active", "archived"])
+    : query.eq("status", "active");
 
+  const { data, error } = await query.order("created_at", {
+    ascending: false,
+  });
+
+  if (error) throw error;
   return (data ?? []) as DiarioItem[];
+}
+
+export async function setKeepsakeArchived({
+  userId,
+  keepsake,
+  archived,
+}: {
+  userId: string;
+  keepsake: DiarioItem;
+  archived: boolean;
+}): Promise<DiarioItem> {
+  const { data, error } = await diarioSupabase
+    .from("diario_items")
+    .update({ status: archived ? "archived" : "active" })
+    .eq("user_id", userId)
+    .eq("id", keepsake.id)
+    .eq("kind", "keepsake")
+    .select("*")
+    .single();
+
+  if (error) throw error;
+  return data as DiarioItem;
 }
 
 export async function createKeepsake({
@@ -1358,6 +1675,7 @@ export async function createKeepsake({
   sourceDateId,
   sourcePurchaseId,
   givenBy,
+  initialStatus = "active",
 }: CreateKeepsakeInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -1376,7 +1694,7 @@ export async function createKeepsake({
       user_id: userId,
       kind: "keepsake",
       owner: "shared",
-      status: "active",
+      status: initialStatus,
       title: cleanTitle,
       body:
         note?.trim() || null,
@@ -1393,6 +1711,7 @@ export async function createKeepsake({
           origin?.trim() || null,
         given_by:
           givenBy ?? null,
+        saved_to_box: initialStatus === "active",
         storage_bucket:
           storagePath ? "diario-media" : null,
         storage_path:
@@ -1414,6 +1733,112 @@ export async function createKeepsake({
 
   return data as DiarioItem;
 }
+export async function saveGiftToKeepsakes({
+  userId,
+  keepsakeId,
+}: {
+  userId: string;
+  keepsakeId: string;
+}): Promise<DiarioItem> {
+  const { data: current, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!current) throw new Error("This gift could not be found.");
+
+  // Make the action safe to retry after a slow response or a double tap.
+  // A successful first save remains successful even if the client retries.
+  if (current.status === "active" && current.data?.saved_to_box === true) {
+    return current as DiarioItem;
+  }
+
+  if (current.status !== "pending_gift") {
+    throw new Error("This gift is no longer waiting to be saved.");
+  }
+
+  const { data, error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      status: "active",
+      data: { ...(current.data ?? {}), saved_to_box: true },
+    })
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .eq("status", "pending_gift")
+    .select("*")
+    .maybeSingle();
+
+  if (error) throw error;
+  if (data) return data as DiarioItem;
+
+  // Another in-flight save may have won the race. Confirm its persisted state.
+  const { data: saved, error: confirmError } = await diarioSupabase
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .maybeSingle();
+
+  if (confirmError) throw confirmError;
+  if (saved?.status === "active" && saved.data?.saved_to_box === true) {
+    return saved as DiarioItem;
+  }
+
+  throw new Error("This gift could not be saved yet. Please try again.");
+}
+
+export async function updateKeepsakeGeneratedVisual({
+  userId,
+  keepsakeId,
+  storageBucket,
+  storagePath,
+  provider,
+  model,
+}: {
+  userId: string;
+  keepsakeId: string;
+  storageBucket: string;
+  storagePath: string;
+  provider?: string | null;
+  model?: string | null;
+}): Promise<void> {
+  const { data: current, error: readError } = await diarioSupabase
+    .from("diario_items")
+    .select("data")
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!current) throw new Error("Gift record was not found.");
+
+  const { error } = await diarioSupabase
+    .from("diario_items")
+    .update({
+      data: {
+        ...(current.data ?? {}),
+        storage_bucket: storageBucket,
+        storage_path: storagePath,
+        generated_object_visual: true,
+        object_visual_provider: provider ?? null,
+        object_visual_model: model ?? null,
+      },
+    })
+    .eq("user_id", userId)
+    .eq("id", keepsakeId)
+    .eq("kind", "keepsake");
+
+  if (error) throw error;
+}
+
 export async function updateKeepsakeLocation({
   userId,
   keepsake,
@@ -1936,8 +2361,10 @@ type CreatePlaceInput = {
   title: string;
   neighborhood?: string;
   placeType?: string;
-  placeStatus: "saved" | "visited";
+  placeStatus: "saved" | "visited" | "preview";
   note?: string;
+  worldPlaceId?: string;
+  worldContentState?: "kept" | "preview";
 };
 
 export async function getPlaces(
@@ -1970,6 +2397,8 @@ export async function createPlace({
   placeType,
   placeStatus,
   note,
+  worldPlaceId,
+  worldContentState,
 }: CreatePlaceInput): Promise<DiarioItem> {
   const cleanTitle = title.trim();
 
@@ -2003,6 +2432,13 @@ export async function createPlace({
         placeType:
           placeType?.trim() || "place",
         placeStatus,
+        ...(worldPlaceId ? {
+          world: {
+            catalogId: worldPlaceId,
+            contentState: worldContentState ?? "kept",
+            catalogVersion: 1,
+          },
+        } : {}),
       },
     })
     .select("*")

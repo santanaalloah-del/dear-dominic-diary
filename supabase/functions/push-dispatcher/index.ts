@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { isWithinQuietHours } from "../_shared/quiet-hours.ts";
 
 const APP_ID = Deno.env.get("ONESIGNAL_APP_ID") || "16858aa1-a487-41b1-9ac6-1a97684f240b";
 const ONESIGNAL_KEY =
@@ -84,7 +85,7 @@ Deno.serve(async (req: Request) => {
       dry_run: true,
       onesignal_key_configured: Boolean(ONESIGNAL_KEY),
       pending_recent_messages: pending.count ?? 0,
-      older_pending_messages_not_sent: stale.count ?? 0,
+      older_pending_messages_included_in_dispatch: stale.count ?? 0,
       active_web_subscriptions: devices.count ?? 0,
     }, ONESIGNAL_KEY ? 200 : 503);
   }
@@ -136,26 +137,74 @@ Deno.serve(async (req: Request) => {
     }, testPayload?.id ? 200 : 502);
   }
 
-  if (!ONESIGNAL_KEY) {
-    return json({ ok: false, error: "onesignal_rest_api_key_missing" }, 503);
+  // Deliver only follow-ups drafted inside an active Chat completion.
+  // Background dispatch must never invoke the opportunity scheduler or paid AI authoring path.
+  let preparedFollowups: unknown = null;
+  try {
+    const followupResponse = await fetch(`${supabaseUrl}/functions/v1/proactive-brain`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${serviceRoleKey}`,
+        apikey: serviceRoleKey,
+        "x-push-dispatch-secret": dispatchSecret,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ source: "push-dispatcher", only_prepared_followups: true }),
+    });
+    preparedFollowups = {
+      status: followupResponse.status,
+      body: (await followupResponse.text()).slice(0, 800),
+    };
+  } catch (followupError) {
+    preparedFollowups = {
+      error: followupError instanceof Error ? followupError.message : String(followupError),
+    };
   }
 
-  // A previous interrupted invocation may have left a claimed row behind.
-  // OneSignal idempotency keys make a retry safe if the provider accepted it.
-  const { error: recoveryError } = await admin.from("push_outbox")
-    .update({ status: "pending" })
+  if (!ONESIGNAL_KEY) {
+    return json({
+      ok: false,
+      error: "onesignal_rest_api_key_missing",
+      prepared_followups: preparedFollowups,
+    }, 503);
+  }
+
+  // Recover only claims old enough to be abandoned. Never reset a row that
+  // another dispatcher invocation may still be sending.
+  const { data: processingRows, error: recoveryReadError } = await admin.from("push_outbox")
+    .select("id,failure_reason,created_at")
     .eq("status", "processing")
     .eq("notification_type", "message");
-  if (recoveryError) {
-    console.error("Could not recover interrupted push claims:", recoveryError.message);
-    return json({ ok: false, error: "claim_recovery_failed" }, 500);
+  if (recoveryReadError) {
+    console.error("Could not inspect interrupted push claims:", recoveryReadError.message);
+    return json({ ok: false, error: "claim_recovery_read_failed" }, 500);
+  }
+  const recoveryNow = Date.now();
+  for (const processingRow of processingRows ?? []) {
+    const marker = typeof processingRow.failure_reason === "string"
+      ? processingRow.failure_reason.match(/^processing_started_at:(.+)$/)
+      : null;
+    const claimedAt = Date.parse(marker?.[1] ?? processingRow.created_at);
+    const staleAfterMs = marker ? 20 * 60_000 : 30 * 60_000;
+    if (!Number.isFinite(claimedAt) || recoveryNow - claimedAt < staleAfterMs) continue;
+
+    let recoveryQuery = admin.from("push_outbox")
+      .update({ status: "pending", failure_reason: "recovered_stale_processing_claim" })
+      .eq("id", processingRow.id)
+      .eq("status", "processing");
+    if (marker) recoveryQuery = recoveryQuery.eq("failure_reason", processingRow.failure_reason);
+    const { error: recoveryError } = await recoveryQuery;
+    if (recoveryError) {
+      console.error("Could not recover stale push claim:", processingRow.id, recoveryError.message);
+      return json({ ok: false, error: "claim_recovery_failed" }, 500);
+    }
   }
 
   const { data: rows, error: rowsError } = await admin.from("push_outbox")
     .select("id,user_id,message_id,title,body,target_route,metadata,created_at")
     .eq("status", "pending")
     .eq("notification_type", "message")
-    .gte("created_at", cutoff)
+    // Deliver older pending rows too; the 24-hour cutoff is diagnostic only.
     .order("created_at", { ascending: true })
     .limit(5);
 
@@ -167,10 +216,11 @@ Deno.serve(async (req: Request) => {
   let sent = 0;
   let failed = 0;
   let deferred = 0;
+  let cancelled = 0;
 
   for (const row of rows ?? []) {
     const { data: claimed, error: claimError } = await admin.from("push_outbox")
-      .update({ status: "processing", failure_reason: null })
+      .update({ status: "processing", failure_reason: `processing_started_at:${new Date().toISOString()}` })
       .eq("id", row.id)
       .eq("status", "pending")
       .select("id")
@@ -183,6 +233,44 @@ Deno.serve(async (req: Request) => {
     }
     if (!claimed) continue;
 
+    const { data: preferences, error: preferencesError } = await admin
+      .from("notification_preferences")
+      .select("push_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,time_zone")
+      .eq("user_id", row.user_id)
+      .maybeSingle();
+
+    if (preferencesError) {
+      await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `notification_preferences_retry:${preferencesError.message.slice(0, 240)}`,
+      }).eq("id", row.id).eq("status", "processing");
+      deferred++;
+      continue;
+    }
+
+    if (!preferences?.push_enabled) {
+      await admin.from("push_outbox").update({
+        status: "cancelled",
+        failure_reason: "user_disabled_push_notifications",
+      }).eq("id", row.id).eq("status", "processing");
+      cancelled++;
+      continue;
+    }
+
+    if (preferences.quiet_hours_enabled && isWithinQuietHours(
+      new Date(),
+      preferences.quiet_hours_start,
+      preferences.quiet_hours_end,
+      preferences.time_zone || "America/Sao_Paulo",
+    )) {
+      await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `quiet_hours_deferred:${preferences.quiet_hours_start}-${preferences.quiet_hours_end}`,
+      }).eq("id", row.id).eq("status", "processing");
+      deferred++;
+      continue;
+    }
+
     const { data: device, error: deviceError } = await admin.from("push_devices")
       .select("push_token")
       .eq("user_id", row.user_id)
@@ -192,15 +280,50 @@ Deno.serve(async (req: Request) => {
       .limit(1)
       .maybeSingle();
 
-    if (deviceError || !device?.push_token) {
-      await admin.from("push_outbox").update({
+    if (deviceError) {
+      const { error: retryError } = await admin.from("push_outbox").update({
+        status: "pending",
+        failure_reason: `device_lookup_retry:${deviceError.message.slice(0, 300)}`,
+      }).eq("id", row.id).eq("status", "processing");
+      if (retryError) {
+        console.error("Could not requeue push after device lookup error:", row.id, retryError.message);
+      }
+      deferred++;
+      break;
+    }
+    if (!device?.push_token) {
+      const { error: noDeviceError } = await admin.from("push_outbox").update({
         status: "failed",
         failed_at: new Date().toISOString(),
-        failure_reason: deviceError ? "device_lookup_failed" : "no_active_onesignal_subscription",
+        failure_reason: "no_active_onesignal_subscription",
       }).eq("id", row.id).eq("status", "processing");
+      if (noDeviceError) {
+        console.error("Could not finalize push without active subscription:", row.id, noDeviceError.message);
+        deferred++;
+        break;
+      }
       failed++;
       continue;
     }
+
+    const metadata = row.metadata && typeof row.metadata === "object"
+      ? row.metadata as Record<string, any>
+      : {};
+    const worldActionType = typeof metadata.world_action_type === "string"
+      ? metadata.world_action_type
+      : null;
+    const musicShare = metadata.music_share && typeof metadata.music_share === "object"
+      ? metadata.music_share as Record<string, unknown>
+      : null;
+    const pushTitle = worldActionType === "letter"
+      ? "A letter from Dominic"
+      : worldActionType === "gift"
+        ? "A little gift from Dominic"
+        : worldActionType === "date_idea"
+          ? "A date idea from Dominic"
+          : musicShare
+            ? "A song for you"
+            : String(row.title || "Dominic").slice(0, 80);
 
     const idempotencyKey = await stableIdempotencyKey(Number(row.id));
     let providerResponse: Response;
@@ -218,12 +341,21 @@ Deno.serve(async (req: Request) => {
           app_id: APP_ID,
           include_subscription_ids: [device.push_token],
           target_channel: "push",
-          headings: { en: String(row.title || "Dominic").slice(0, 80) },
+          headings: { en: pushTitle },
           contents: { en: String(row.body || "").slice(0, 180) },
           data: {
             route: String(row.target_route || "chat"),
             message_id: row.message_id,
             outbox_id: row.id,
+            gesture_type: worldActionType ?? (musicShare ? "music" : null),
+            gesture_title: typeof metadata.world_action_title === "string"
+              ? metadata.world_action_title
+              : typeof musicShare?.title === "string" ? musicShare.title : null,
+            music_share: musicShare ? {
+              title: musicShare.title ?? null,
+              artist: musicShare.artist ?? null,
+              url: musicShare.url ?? null,
+            } : null,
           },
           idempotency_key: idempotencyKey,
         }),
@@ -231,10 +363,14 @@ Deno.serve(async (req: Request) => {
       providerText = await providerResponse.text();
     } catch (error) {
       const detail = error instanceof Error ? error.message : "network_error";
-      await admin.from("push_outbox").update({
+      const { error: networkRetryError } = await admin.from("push_outbox").update({
         status: "pending",
         failure_reason: `onesignal_network_error:${detail.slice(0, 300)}`,
       }).eq("id", row.id).eq("status", "processing");
+      if (networkRetryError) {
+        console.error("Could not requeue push after network error:", row.id, networkRetryError.message);
+        return json({ ok: false, error: "network_retry_persistence_failed", outbox_id: row.id }, 500);
+      }
       deferred++;
       break;
     }
@@ -253,11 +389,15 @@ Deno.serve(async (req: Request) => {
         providerResponse.status === 429 ||
         providerResponse.status >= 500;
 
-      await admin.from("push_outbox").update({
+      const { error: providerUpdateError } = await admin.from("push_outbox").update({
         status: transient ? "pending" : "failed",
         ...(transient ? {} : { failed_at: new Date().toISOString() }),
         failure_reason: `onesignal_http_${providerResponse.status}:${detail}`,
       }).eq("id", row.id).eq("status", "processing");
+      if (providerUpdateError) {
+        console.error("Could not persist OneSignal delivery outcome:", row.id, providerUpdateError.message);
+        return json({ ok: false, error: "provider_outcome_persistence_failed", outbox_id: row.id }, 500);
+      }
 
       if (transient) {
         deferred++;
@@ -268,11 +408,15 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!providerPayload?.id) {
-      await admin.from("push_outbox").update({
+      const { error: invalidAcceptanceError } = await admin.from("push_outbox").update({
         status: "failed",
         failed_at: new Date().toISOString(),
         failure_reason: "onesignal_accepted_without_notification_id_no_valid_subscription",
       }).eq("id", row.id).eq("status", "processing");
+      if (invalidAcceptanceError) {
+        console.error("Could not persist invalid OneSignal acceptance:", row.id, invalidAcceptanceError.message);
+        return json({ ok: false, error: "invalid_acceptance_persistence_failed", outbox_id: row.id }, 500);
+      }
       failed++;
       continue;
     }
@@ -298,5 +442,5 @@ Deno.serve(async (req: Request) => {
     sent++;
   }
 
-  return json({ ok: true, processed: sent + failed + deferred, sent, failed, deferred });
+  return json({ ok: true, processed: sent + failed + deferred + cancelled, sent, failed, deferred, cancelled, prepared_followups: preparedFollowups });
 });

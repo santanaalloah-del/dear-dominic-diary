@@ -20,7 +20,6 @@ const PRIMARY_SCREEN_LABELS: Record<string, string> = {
 const MORE_SCREEN_LABELS: Record<string, string> = {
   memories: "Memories",
   gallery: "Gallery",
-  "photo-engine": "Photo Engine",
   references: "References",
   letters: "Letters",
   calendar: "Calendar",

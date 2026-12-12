@@ -32,6 +32,7 @@ import {
 } from "@/components/date-history-panel";
 
 import { DateHerePanel } from "@/components/date-here-panel";
+import { DateSceneExperience } from "@/components/date-scene-experience";
 
 import "@/components/date-movement-controls.css";
 
@@ -101,6 +102,8 @@ type DateView =
   | "ideas";
 
 type DateOpenScreen =
+  | "chat"
+  | "world"
   | "wardrobe"
   | "gallery"
   | "music"
@@ -585,11 +588,16 @@ function purchaseKindIcon(
 
 export function DatesExperienceScreen({
   onOpen,
+  initialDateId,
+  onInitialDateHandled,
 }: {
   onOpen?: (
     screen:
-      DateOpenScreen
+      DateOpenScreen,
+    targetId?: string
   ) => void;
+  initialDateId?: string | null;
+  onInitialDateHandled?: () => void;
 }) {
   const {
     session,
@@ -804,24 +812,7 @@ export function DatesExperienceScreen({
     Record<string, string>
   >({});
 
-  const [
-    purchaseVisualBusy,
-    setPurchaseVisualBusy,
-  ] = useState<
-    Record<string, boolean>
-  >({});
-
-  const purchaseVisualInFlight =
-    useRef(
-      new Set<string>()
-    );
-
-  const purchaseVisualFailed =
-    useRef(
-      new Set<string>()
-    );
-
-  const selectedDate =
+const selectedDate =
     dates.find(
       (
         date
@@ -938,6 +929,26 @@ export function DatesExperienceScreen({
   ]);
 
   useEffect(() => {
+    if (!initialDateId || loading || handledInitialDateId.current === initialDateId) {
+      return;
+    }
+
+    const targetDate = dates.find((date) => date.id === initialDateId);
+    handledInitialDateId.current = initialDateId;
+
+    if (!targetDate) {
+      setError("The Date idea was created, but it could not be reopened. You can find it in Ideas.");
+      onInitialDateHandled?.();
+      return;
+    }
+
+    const state = getDateFlowState(targetDate);
+    setView(state === "past" ? "past" : state === "idea" ? "ideas" : "upcoming");
+    setSelectedDateId(targetDate.id);
+    onInitialDateHandled?.();
+  }, [initialDateId, loading, dates, onInitialDateHandled]);
+
+  useEffect(() => {
   const returnDateId =
     consumeDatePlaceReturnId();
 
@@ -949,37 +960,6 @@ export function DatesExperienceScreen({
     returnDateId
   );
 }, []);
-
-  useEffect(() => {
-    if (
-      !selectedDateId
-    ) {
-      return;
-    }
-
-    void loadDateExtras(
-      selectedDateId
-    );
-  }, [
-    selectedDateId,
-    session.user.id,
-  ]);
-
-  useEffect(() => {
-    const timer =
-      window.setInterval(
-        () =>
-          setLifecycleNow(
-            new Date()
-          ),
-        30_000
-      );
-
-    return () =>
-      window.clearInterval(
-        timer
-      );
-  }, []);
 
   useEffect(() => {
     if (!selectedDate) {
@@ -1038,6 +1018,8 @@ export function DatesExperienceScreen({
     selectedDate?.id,
     selectedDate?.data?.venueWorld,
   ]);
+
+
 
   useEffect(() => {
     if (!selectedDate) {
@@ -1159,6 +1141,40 @@ export function DatesExperienceScreen({
     selectedDate?.data?.venueWorld,
     session.user.id,
   ]);
+
+
+  useEffect(() => {
+    if (
+      !selectedDateId
+    ) {
+      return;
+    }
+
+    void loadDateExtras(
+      selectedDateId
+    );
+  }, [
+    selectedDateId,
+    session.user.id,
+  ]);
+
+  useEffect(() => {
+    const timer =
+      window.setInterval(
+        () =>
+          setLifecycleNow(
+            new Date()
+          ),
+        30_000
+      );
+
+    return () =>
+      window.clearInterval(
+        timer
+      );
+  }, []);
+
+
 
   useEffect(() => {
     if (
@@ -2072,7 +2088,7 @@ export function DatesExperienceScreen({
       );
 
     return (
-      <section className="dates-experience">
+      <section className="dates-experience visual-polished">
         <button
           type="button"
           className="date-flow-back"
@@ -2109,6 +2125,18 @@ export function DatesExperienceScreen({
             {selectedDate.title ??
               "Untitled Date"}
           </h1>
+
+          {typeof selectedDate.data?.world_place_id === "string" && (
+            <div className="date-world-origin">
+              <span>FROM THE WORLD</span>
+              <p>{typeof selectedDate.data?.world_neighborhood === "string"
+                ? selectedDate.data.world_neighborhood
+                : "City exploration"}{place ? " · " + place : ""}</p>
+              <button type="button" onClick={() => onOpen?.("world", selectedDate.data?.world_place_id as string)}>
+                Return to this place
+              </button>
+            </div>
+          )}
 
           <div className="date-flow-actions">
             <button
@@ -2700,6 +2728,13 @@ export function DatesExperienceScreen({
                 : "What happened"}
             </h2>
 
+            <DateSceneExperience
+              userId={session.user.id}
+              date={selectedDate}
+              readOnly={state === "past"}
+              onDateUpdated={replaceDate}
+            />
+
             {state ===
               "live" && (
               <>
@@ -2826,9 +2861,7 @@ export function DatesExperienceScreen({
                         >
                           <div
                             className={
-                              purchaseVisualUrls[
-                                purchase.id
-                              ]
+                              purchaseVisualUrls[purchase.id]
                                 ? "date-object-visual has-image"
                                 : purchaseVisualBusy[
                                       purchase.id
@@ -2855,7 +2888,6 @@ export function DatesExperienceScreen({
                                 {purchaseKindIcon(
                                   purchase
                                 )}
-
                                 {purchaseVisualBusy[
                                   purchase.id
                                 ] && (
@@ -2930,11 +2962,7 @@ export function DatesExperienceScreen({
                                 purchase.id
                               ]
                                 ? "date-object-visual has-image"
-                                : purchaseVisualBusy[
-                                      purchase.id
-                                    ]
-                                  ? "date-object-visual generating"
-                                  : "date-object-visual"
+                                : "date-object-visual"
                             }
                           >
                             {purchaseVisualUrls[
@@ -2954,14 +2982,6 @@ export function DatesExperienceScreen({
                               <>
                                 {purchaseKindIcon(
                                   purchase
-                                )}
-
-                                {purchaseVisualBusy[
-                                  purchase.id
-                                ] && (
-                                  <small>
-                                    developing…
-                                  </small>
                                 )}
                               </>
                             )}
@@ -3394,7 +3414,7 @@ export function DatesExperienceScreen({
     });
 
   return (
-    <section className="dates-experience">
+    <section className="dates-experience visual-polished">
       <header className="date-flow-intro">
         <p className="date-flow-eyebrow">
           Plans · getting ready · lived days
@@ -3405,11 +3425,20 @@ export function DatesExperienceScreen({
         </h1>
 
         <p>
-          Add whatever you already know.
-          The Date becomes an idea or a plan
-          from the context itself.
+          A shared plan, from the first little idea to the memory you keep.
         </p>
       </header>
+
+      <section className="date-planner-bridge">
+        <div className="date-planner-bridge-copy">
+          <span>LET'S MAKE A PLAN</span>
+          <strong>Start with a conversation.</strong>
+          <p>Ask Dominic for a date idea, talk through the details and bring the invitation back here when you are ready.</p>
+        </div>
+        <button type="button" onClick={() => onOpen?.("chat")}>
+          Plan with Dominic <ChevronRight size={15} />
+        </button>
+      </section>
 
       <div
         className="date-flow-tabs"
@@ -3418,6 +3447,8 @@ export function DatesExperienceScreen({
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={view === "upcoming"}
           className={
             view ===
             "upcoming"
@@ -3435,36 +3466,22 @@ export function DatesExperienceScreen({
 
         <button
           type="button"
-          className={
-            view ===
-            "past"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setView(
-              "past"
-            )
-          }
+          role="tab"
+          aria-selected={view === "ideas"}
+          className={view === "ideas" ? "active" : ""}
+          onClick={() => setView("ideas")}
         >
-          Past
+          Ideas
         </button>
 
         <button
           type="button"
-          className={
-            view ===
-            "ideas"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setView(
-              "ideas"
-            )
-          }
+          role="tab"
+          aria-selected={view === "past"}
+          className={view === "past" ? "active" : ""}
+          onClick={() => setView("past")}
         >
-          Ideas
+          Past
         </button>
       </div>
 
@@ -3667,9 +3684,15 @@ export function DatesExperienceScreen({
       ) : visibleDates.length ===
         0 ? (
         <div className="date-flow-empty">
-          <CalendarDays
-            size={24}
-          />
+          <div className="date-flow-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 120 82" fill="none">
+              <path d="M16 22 Q16 14 24 14 H96 Q104 14 104 22 V60 Q104 68 96 68 H24 Q16 68 16 60Z" fill="#F2DFCC" stroke="#936B60" strokeWidth="3.5"/>
+              <path d="M16 30 H104" stroke="#B98778" strokeWidth="3" strokeDasharray="4 5"/>
+              <path d="M33 14 V27 M87 14 V27" stroke="#936B60" strokeWidth="4" strokeLinecap="round"/>
+              <path d="M42 47 C42 39 52 37 57 46 C62 37 73 39 73 47 C73 57 57 63 57 63 C57 63 42 56 42 47Z" fill="#C98D8D" stroke="#936B60" strokeWidth="2.5"/>
+              <path d="M8 10 L12 4 M110 10 L114 4 M8 72 L13 77 M109 72 L114 77" stroke="#D2A77C" strokeWidth="3" strokeLinecap="round"/>
+            </svg>
+          </div>
 
           <strong>
             {view ===
@@ -3678,12 +3701,13 @@ export function DatesExperienceScreen({
               : view ===
                   "past"
                 ? "No past Dates yet."
-                : "No Date ideas yet."}
+                : "Waiting for a little invitation."}
           </strong>
 
           <span>
-            The world gets fuller as things
-            actually happen.
+            {view === "ideas"
+              ? "Date ideas and invitations Dominic creates will appear here, with the place and the little details."
+              : "The world gets fuller as things actually happen."}
           </span>
         </div>
       ) : (
