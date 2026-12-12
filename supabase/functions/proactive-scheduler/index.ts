@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
       ok: true,
       processed: false,
       reason:
-        "Proactive system is disabled.",
+        "Background initiative scheduling is disabled.",
     });
   }
 
