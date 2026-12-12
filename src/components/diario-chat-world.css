@@ -1207,3 +1207,14 @@
 .messenger-chat.chat-bubbles-postcard .messenger-bubble { border-radius:3px 16px 3px 16px!important;border:1px solid rgba(125,87,73,.22)!important;background-image:repeating-linear-gradient(180deg,transparent 0 25px,rgba(111,79,71,.055) 25px 26px)!important;box-shadow:2px 4px 0 rgba(90,60,54,.06)!important; }
 .messenger-chat.chat-bubbles-outline .messenger-bubble { background:transparent!important;border:1.5px solid color-mix(in oklab,var(--chat-accent) 48%,var(--chat-ink))!important;border-radius:17px!important;box-shadow:none!important; }
 .messenger-chat.chat-bubbles-outline .messenger-message.is-user .messenger-bubble { background:color-mix(in oklab,var(--chat-mine) 18%,transparent)!important; }
+
+
+/* Keep the appearance/profile drawers fully reachable on short mobile viewports. */
+.chat-settings-sheet,
+.chat-profile-sheet{
+  max-height:min(86dvh,760px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important;
+}
