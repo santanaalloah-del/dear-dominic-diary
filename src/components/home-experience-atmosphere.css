@@ -316,3 +316,53 @@
   max-height:100%!important;
   object-fit:cover!important;
 }
+
+
+/* Home Gallery picker: use non-button tiles to isolate them from app-wide button positioning rules. */
+section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-grid{
+  display:grid!important;
+  position:relative!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(0,1fr)!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:8px!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+}
+section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-grid>div[role="button"]{
+  position:relative!important;
+  inset:auto!important;
+  display:block!important;
+  float:none!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:1/1!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  transform:none!important;
+  border:2px solid transparent!important;
+  border-radius:10px!important;
+  background:var(--cream)!important;
+  cursor:pointer!important;
+}
+section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-grid>div[role="button"].selected{
+  border-color:var(--wine)!important;
+  box-shadow:0 0 0 2px color-mix(in oklab,var(--rose) 25%,transparent)!important;
+}
+section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-grid>div[role="button"]>img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  margin:0!important;
+  object-fit:cover!important;
+  transform:none!important;
+}
