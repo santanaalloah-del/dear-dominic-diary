@@ -47,7 +47,7 @@ describe("no-cost proactive follow-ups", () => {
     expect(malformed.candidate).toBeNull();
   });
 
-  test("clamps follow-up delays to at least one hour and at most one day", () => {
+  test("clamps follow-up delays to at least one hour and at most three hours", () => {
     const short = extractProactiveFollowup(
       '<PROACTIVE_FOLLOWUP>{"message":"Checking in","reason":"A specific unfinished topic","delay_minutes":2}</PROACTIVE_FOLLOWUP>',
     );
@@ -55,7 +55,7 @@ describe("no-cost proactive follow-ups", () => {
       '<PROACTIVE_FOLLOWUP>{"message":"Checking in","reason":"A specific unfinished topic","delay_minutes":5000}</PROACTIVE_FOLLOWUP>',
     );
     expect(short.candidate?.delayMinutes).toBe(60);
-    expect(long.candidate?.delayMinutes).toBe(1440);
+    expect(long.candidate?.delayMinutes).toBe(180);
   });
 
   test("keeps daytime deliveries unchanged in São Paulo", () => {
