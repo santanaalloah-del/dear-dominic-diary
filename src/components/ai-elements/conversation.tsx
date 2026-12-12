@@ -30,15 +30,41 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
 
   useEffect(() => {
     if (!enabled) return;
+
     let secondFrame = 0;
+    const settleTimers: number[] = [];
+    let cancelled = false;
+
+    const restoreLatest = () => {
+      if (!cancelled) scrollToBottom();
+    };
+
+    // The history is rendered asynchronously and image/media dimensions can
+    // change after the first paint. Re-assert the latest position briefly
+    // while layout settles, but stop immediately if the reader starts scrolling.
     const firstFrame = window.requestAnimationFrame(() => {
-      secondFrame = window.requestAnimationFrame(() => {
-        scrollToBottom();
-      });
+      secondFrame = window.requestAnimationFrame(restoreLatest);
+      settleTimers.push(
+        window.setTimeout(restoreLatest, 120),
+        window.setTimeout(restoreLatest, 320),
+        window.setTimeout(restoreLatest, 600),
+      );
     });
+
+    const cancelRestore = () => {
+      cancelled = true;
+      settleTimers.forEach(window.clearTimeout);
+    };
+    window.addEventListener("wheel", cancelRestore, { passive: true, once: true });
+    window.addEventListener("touchstart", cancelRestore, { passive: true, once: true });
+
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(firstFrame);
       if (secondFrame) window.cancelAnimationFrame(secondFrame);
+      settleTimers.forEach(window.clearTimeout);
+      window.removeEventListener("wheel", cancelRestore);
+      window.removeEventListener("touchstart", cancelRestore);
     };
   }, [enabled, scrollToBottom]);
 
@@ -88,15 +114,16 @@ export type ConversationScrollButtonProps = ComponentProps<typeof Button>;
 
 export const ConversationScrollButton = ({
   className,
+  alwaysVisible = false,
   ...props
-}: ConversationScrollButtonProps) => {
+}: ConversationScrollButtonProps & { alwaysVisible?: boolean }) => {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
 
   const handleScrollToBottom = useCallback(() => {
     scrollToBottom();
   }, [scrollToBottom]);
 
-  if (isAtBottom) return null;
+  if (isAtBottom && !alwaysVisible) return null;
 
   return (
     <Button
