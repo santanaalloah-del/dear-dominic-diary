@@ -783,13 +783,10 @@ Deno.serve(async (req) => {
     let requestBody: Record<string, unknown> = {};
     try { requestBody = await req.json(); } catch { /* empty scheduled request */ }
     const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
-    // The 15-minute cron processes due scheduled initiatives and retries.
-    // The push dispatcher opts into prepared follow-ups explicitly.
-    const onlyScheduledInitiatives =
-      requestBody.only_scheduled_initiatives === true ||
-      requestBody.source === "cron";
 
-    if (!onlyPreparedFollowups && !onlyScheduledInitiatives) {
+    // This function is delivery-only. Paid authoring and fictional-life
+    // generation happen during an active Chat completion, never on a cron.
+    if (!onlyPreparedFollowups) {
       return jsonResponse({
         ok: true,
         processed: false,
@@ -831,18 +828,8 @@ Deno.serve(async (req) => {
       .order("scheduled_for", { ascending: true })
       .limit(1);
 
-    // Safe mode only selects prewritten Chat follow-ups and cannot reach a paid model path.
-    if (onlyPreparedFollowups) {
-      dueQuery = dueQuery.eq("event_type", "chat_followup");
-    } else if (onlyScheduledInitiatives) {
-      // Generic contact and verified music shares are written by Brain2.
-      dueQuery = dueQuery.or(
-        'and(event_type.eq.conversation_opportunity,context->>generated_by.eq.proactive-scheduler),and(event_type.eq.life_consequence,context->>source.eq.dominic_music_autonomy)',
-      );
-    } else {
-      // Prepared Chat follow-ups are never eligible for the legacy paid brain path.
-      dueQuery = dueQuery.neq("event_type", "chat_followup");
-    }
+    // Only messages drafted during an active Chat completion are eligible.
+    dueQuery = dueQuery.eq("event_type", "chat_followup");
 
     const { data: dueEvents, error: dueError } = await dueQuery;
 
