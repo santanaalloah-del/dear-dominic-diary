@@ -15602,3 +15602,70 @@ circle at var(--lamp-x, 72%) var(--lamp-y, 48%),
 }
 
 
+
+
+/* =========================================================
+   GALLERY · quiet physical-photo interactions
+   Additive polish only: the camera roll, albums and photo actions
+   keep their existing state and data flow.
+   ========================================================= */
+.gallery-live .gallery-photo-item{
+  isolation:isolate;
+  transform:translateZ(0);
+  transition:
+    transform 220ms cubic-bezier(.2,.7,.25,1),
+    box-shadow 220ms ease;
+}
+.gallery-live .gallery-photo-item img{
+  transition:
+    transform 420ms cubic-bezier(.2,.7,.25,1),
+    filter 260ms ease;
+}
+.gallery-live .gallery-photo-item:active{
+  transform:scale(.985);
+}
+.gallery-live .gallery-favorite-button{
+  z-index:3;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+.gallery-live .gallery-favorite-button:active{
+  transform:scale(.9);
+}
+.gallery-live .gallery-album-item{
+  transition:
+    transform 220ms cubic-bezier(.2,.7,.25,1),
+    box-shadow 220ms ease;
+}
+.gallery-live .gallery-album-item:active{
+  transform:translateY(1px) rotate(0deg) !important;
+  box-shadow:1px 2px 0 rgba(72,22,30,.10) !important;
+}
+.gallery-live :where(button,input):focus-visible{
+  outline:2px solid var(--archive-accent,#a84d59);
+  outline-offset:3px;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .gallery-live .gallery-photo-item:hover{
+    z-index:2;
+    box-shadow:0 5px 14px rgba(45,14,20,.16);
+  }
+  .gallery-live .gallery-photo-item:hover img{
+    transform:scale(1.035);
+    filter:saturate(1.035);
+  }
+  .gallery-live .gallery-album-item:hover{
+    transform:translateY(-2px) rotate(-.35deg);
+    box-shadow:3px 5px 0 rgba(72,22,30,.12) !important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .gallery-live .gallery-photo-item,
+  .gallery-live .gallery-photo-item img,
+  .gallery-live .gallery-favorite-button,
+  .gallery-live .gallery-album-item{
+    transition:none !important;
+  }
+}

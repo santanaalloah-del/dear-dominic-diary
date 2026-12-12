@@ -1,8 +1,10 @@
 const SPOTIFY_CLIENT_ID =
   "39401033dc1a4636a9e49e37674c8967";
 
-const SPOTIFY_REDIRECT_URI =
-  "https://dear-dominic-diary.vercel.app/";
+export function getSpotifyRedirectUri() {
+  if (typeof window !== "undefined") return `${window.location.origin}/`;
+  return "https://dear-dominic-diary.vercel.app/";
+}
 
 const SPOTIFY_TOKEN_KEY =
   "diario_spotify_token";
@@ -12,6 +14,49 @@ const SPOTIFY_VERIFIER_KEY =
 
 const SPOTIFY_STATE_KEY =
   "diario_spotify_state";
+
+const SPOTIFY_CREATED_AT_KEY =
+  "diario_spotify_created_at";
+
+const SPOTIFY_CONNECTION_ERROR_KEY =
+  "diario_spotify_connection_error";
+
+export function storeSpotifyConnectionError(error: unknown) {
+  if (typeof window === "undefined") return;
+  const message = error instanceof Error
+    ? error.message
+    : "Spotify could not complete sign-in. Check the redirect URI and try again.";
+  try {
+    localStorage.setItem(SPOTIFY_CONNECTION_ERROR_KEY, message);
+    window.dispatchEvent(new CustomEvent("diario:spotify-connection-error"));
+  } catch {
+    // The sign-in error is still logged by the caller if storage is unavailable.
+  }
+}
+
+export function consumeSpotifyConnectionError() {
+  if (typeof window === "undefined") return null;
+  try {
+    const message = localStorage.getItem(SPOTIFY_CONNECTION_ERROR_KEY);
+    if (message) localStorage.removeItem(SPOTIFY_CONNECTION_ERROR_KEY);
+    return message;
+  } catch {
+    return null;
+  }
+}
+
+function clearSpotifyAuthAttempt() {
+  localStorage.removeItem(SPOTIFY_VERIFIER_KEY);
+  localStorage.removeItem(SPOTIFY_STATE_KEY);
+  localStorage.removeItem(SPOTIFY_CREATED_AT_KEY);
+}
+
+function cleanSpotifyCallbackUrl(url: URL) {
+  url.searchParams.delete("code");
+  url.searchParams.delete("state");
+  url.searchParams.delete("error");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+}
 
 const SPOTIFY_SCOPES = [
   "streaming",
@@ -174,14 +219,19 @@ export async function connectSpotify() {
   const state =
     randomString(32);
 
-  sessionStorage.setItem(
+  localStorage.setItem(
     SPOTIFY_VERIFIER_KEY,
     verifier
   );
 
-  sessionStorage.setItem(
+  localStorage.setItem(
     SPOTIFY_STATE_KEY,
     state
+  );
+
+  localStorage.setItem(
+    SPOTIFY_CREATED_AT_KEY,
+    String(Date.now())
   );
 
   const authUrl =
@@ -197,7 +247,7 @@ export async function connectSpotify() {
       response_type: "code",
 
       redirect_uri:
-        SPOTIFY_REDIRECT_URI,
+        getSpotifyRedirectUri(),
 
       scope:
         SPOTIFY_SCOPES,
@@ -216,7 +266,18 @@ export async function connectSpotify() {
   );
 }
 
-export async function finishSpotifyConnection() {
+let spotifyFinishPromise: Promise<boolean> | null = null;
+
+export function finishSpotifyConnection() {
+  if (!spotifyFinishPromise) {
+    spotifyFinishPromise = finishSpotifyConnectionOnce().finally(() => {
+      spotifyFinishPromise = null;
+    });
+  }
+  return spotifyFinishPromise;
+}
+
+async function finishSpotifyConnectionOnce() {
   if (
     typeof window === "undefined"
   ) {
@@ -234,9 +295,9 @@ export async function finishSpotifyConnection() {
     );
 
   if (spotifyError) {
-    throw new Error(
-      `Spotify authorization failed: ${spotifyError}`
-    );
+    clearSpotifyAuthAttempt();
+    cleanSpotifyCallbackUrl(url);
+    throw new Error(`Spotify authorization failed: ${spotifyError}`);
   }
 
   const code =
@@ -254,29 +315,33 @@ export async function finishSpotifyConnection() {
     );
 
   const expectedState =
-    sessionStorage.getItem(
+    localStorage.getItem(
       SPOTIFY_STATE_KEY
     );
+
+  const verifier =
+    localStorage.getItem(
+      SPOTIFY_VERIFIER_KEY
+    );
+
+  const createdAt = Number(
+    localStorage.getItem(
+      SPOTIFY_CREATED_AT_KEY
+    )
+  );
 
   if (
     !returnedState ||
     !expectedState ||
-    returnedState !==
-      expectedState
+    !verifier ||
+    !createdAt ||
+    Date.now() - createdAt > 15 * 60 * 1000 ||
+    returnedState !== expectedState
   ) {
+    clearSpotifyAuthAttempt();
+    cleanSpotifyCallbackUrl(url);
     throw new Error(
-      "Spotify authorization state did not match."
-    );
-  }
-
-  const verifier =
-    sessionStorage.getItem(
-      SPOTIFY_VERIFIER_KEY
-    );
-
-  if (!verifier) {
-    throw new Error(
-      "Spotify authorization verifier was lost."
+      "Spotify sign-in expired or could not be verified. Please tap Connect Spotify and try again."
     );
   }
 
@@ -302,7 +367,7 @@ export async function finishSpotifyConnection() {
             code,
 
             redirect_uri:
-              SPOTIFY_REDIRECT_URI,
+              getSpotifyRedirectUri(),
 
             code_verifier:
               verifier,
@@ -311,8 +376,11 @@ export async function finishSpotifyConnection() {
     );
 
   if (!response.ok) {
+    const responseBody = await response.text();
+    clearSpotifyAuthAttempt();
+    cleanSpotifyCallbackUrl(url);
     throw new Error(
-      "Spotify connection could not be completed."
+      `Spotify token exchange failed (${response.status}): ${responseBody.slice(0, 320)}`
     );
   }
 
@@ -324,13 +392,7 @@ export async function finishSpotifyConnection() {
 
   saveSpotifyToken(token);
 
-  sessionStorage.removeItem(
-    SPOTIFY_VERIFIER_KEY
-  );
-
-  sessionStorage.removeItem(
-    SPOTIFY_STATE_KEY
-  );
+  clearSpotifyAuthAttempt();
 
   url.searchParams.delete(
     "code"
