@@ -3,7 +3,7 @@ import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-au
 
 const TIME_ZONE = "America/Sao_Paulo";
 
-const PROACTIVE_ENABLED = true; // One required daily message + fictional life event + private diary page.
+const PROACTIVE_ENABLED = false; // Background initiative scheduling is disabled; active-Chat follow-ups remain deliverable.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
