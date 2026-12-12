@@ -809,6 +809,7 @@ Deno.serve(async (req) => {
         decision_reason: "stale_processing_recovered",
       })
       .eq("status", "processing")
+      .eq("event_type", "chat_followup")
       .or(`processed_at.lt.${staleClaimBefore},processed_at.is.null`);
     if (staleClaimRecoveryError) throw staleClaimRecoveryError;
 
