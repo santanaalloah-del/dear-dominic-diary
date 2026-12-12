@@ -15,7 +15,7 @@ const PROACTIVE_MODEL =
   Deno.env.get("CHAT_MODEL") ||
   "google/gemini-3.8-flash";
 
-const PROACTIVE_ENABLED = true; // User explicitly wants spontaneous messages enabled.
+const PROACTIVE_ENABLED = true; // Prepared follow-up delivery is enabled; background message authoring remains disabled.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
