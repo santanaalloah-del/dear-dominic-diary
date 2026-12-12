@@ -676,6 +676,12 @@ export async function uploadGalleryPhoto({
       "Only image files can be added to the Gallery right now."
     );
   }
+  const maxGalleryPhotoBytes = 25 * 1024 * 1024;
+  if (file.size > maxGalleryPhotoBytes) {
+    throw new Error(
+      "This photo is larger than 25 MB. Please choose a smaller image."
+    );
+  }
 
   const fileName = safeFileName(
     file.name || "photo.jpg"
