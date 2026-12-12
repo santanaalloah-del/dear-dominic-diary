@@ -187,38 +187,36 @@ describe("Dominic spontaneous opportunity scheduling", () => {
     expect(dispatcher).not.toContain('.update({ status: "pending" })\n    .eq("status", "processing")');
   });
 
-  test("keeps the push dispatcher delivery-only while enabling scheduled fictional-life authoring", () => {
-    expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
-    expect(brain).toContain("if (!onlyPreparedFollowups && !onlyScheduledInitiatives)");
+  test("keeps background delivery limited to follow-ups drafted during active Chat", () => {
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false;");
+    expect(brain).toContain("if (!onlyPreparedFollowups)");
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).not.toContain("/functions/v1/proactive-scheduler");
-    expect(dispatcher).not.toContain("only_scheduled_initiatives: true");
-    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups && !onlyScheduledInitiatives)");
-    const databaseRead = brain.indexOf('.from("proactive_events")', backgroundGuard);
+    expect(brain).not.toContain("only_scheduled_initiatives");
+    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups)");
     const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
     expect(backgroundGuard).toBeGreaterThan(-1);
-    expect(backgroundGuard).toBeLessThan(databaseRead);
     expect(backgroundGuard).toBeLessThan(paidModelPath);
   });
 
-  test("keeps scheduled generic opportunities active and handed to Brain2", () => {
-    expect(scheduler).toContain("const PROACTIVE_ENABLED = true");
-    expect(scheduler).toContain("One required proactive opportunity per Brazil calendar day");
-    expect(brain).toContain("only_scheduled_initiatives");
+  test("does not schedule generic background opportunities", () => {
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false;");
+    expect(brain).toContain("Background AI authoring is disabled");
+    expect(brain).not.toContain("only_scheduled_initiatives");
     expect(dispatcher).toContain("prepared_followups: preparedFollowups");
     expect(dispatcher).not.toContain("proactiveSchedule");
   });
+
 });
 
 describe("Dominic initiative decisions require action", () => {
-  test("Brain2 requires a send plus new life and diary artifacts", () => {
-    expect(brain).toContain('if (parsed.decision !== "send")');
-    expect(brain).not.toContain('decision === "skip"');
-    expect(brain).not.toContain('decision === "reschedule"');
-    expect(brain).toContain("The only valid decision is \"send\".");
-    expect(brain).toContain("Required life_event:");
-    expect(brain).toContain("diary_entry is REQUIRED");
-    expect(brain).not.toContain('status: "skipped"');
+  test("background Brain2 authoring has no message, event, or diary quota", () => {
+    expect(brain).toContain("Background AI authoring is disabled");
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    expect(brain).not.toContain("There is no silent outcome");
+    expect(brain).not.toContain("The only valid decision is");
+    expect(brain).not.toContain("diary_entry is REQUIRED");
   });
 
   test("legacy heartbeat is retired instead of running a second personality pipeline", () => {
@@ -227,16 +225,16 @@ describe("Dominic initiative decisions require action", () => {
     expect(heartbeat).not.toContain('status: "skipped"');
   });
 
-  test("state check-ins are never scheduled less than eight minutes from now", () => {
+  test("state transitions do not enqueue background check-ins", () => {
     const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("Math.max(\n      now + 8 * 60_000");
-    expect(schedulerBody).toContain("Math.min(now + delayMinutes * 60_000, nextChangeOrFallback)");
+    expect(schedulerBody).toContain("Background AI authoring is disabled");
+    expect(schedulerBody).not.toContain('.from("proactive_events")');
   });
 
-  test("state-check-in scheduling surfaces database read and insert failures", () => {
-    const schedulerBody = state.slice(state.indexOf("export async function scheduleDominicStateCheckIn"), state.indexOf("export type DominicInteractionDecision"));
-    expect(schedulerBody).toContain("if (pendingError) throw pendingError;");
-    expect(schedulerBody).toContain("if (insertError) throw insertError;");
+  test("legacy state-check-in processing is retired", () => {
+    const processorBody = state.slice(state.indexOf("export async function processDominicStateCheckIns"), state.indexOf("export async function recordDominicAction"));
+    expect(processorBody).toContain("Legacy state-check-in events are retired");
+    expect(processorBody).not.toContain('.from("proactive_events")');
   });
 
   test("the legacy state helper and chat delivery helper retain their retry safeguards", () => {
@@ -249,12 +247,14 @@ describe("Dominic initiative decisions require action", () => {
     expect(chat).toContain("Dominic state unavailable; retry after context refresh.");
   });
 
-  test("ordinary chat boundary cannot disable proactive fictional-life actions", () => {
+  test("ordinary Chat may prepare an optional follow-up without background authoring", () => {
     expect(service).toContain("AUTONOMY AND BACKGROUND ACTIVITY BOUNDARY:");
     expect(service).toContain("separate proactive-brain system");
-    expect(brain).toContain("Every scheduled opportunity MUST produce a new message");
-    expect(brain).toContain("Original fictional events in Dominic's own world are explicitly required and welcome.");
+    expect(service).toContain("extractProactiveFollowup(rawReply)");
+    expect(brain).toContain("only_prepared_followups");
+    expect(brain).toContain("Background AI authoring is disabled");
   });
+
 });
 
 describe("meaningful song sharing is event-driven and verifiable", () => {
@@ -290,10 +290,10 @@ describe("meaningful song sharing is event-driven and verifiable", () => {
   });
 });
 describe("proactive AI spend and feature boundaries", () => {
-  test("does not suppress a due initiative because chat was recently active", () => {
-    expect(brain).not.toContain("recent_active_conversation");
-    expect(brain).not.toContain("deferred_until_chat_is_quiet");
-    expect(brain).not.toContain("deferred_after_recent_proactive_message");
+  test("background delivery is restricted to already-prepared Chat follow-ups", () => {
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    expect(dispatcher).toContain("only_prepared_followups: true");
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false;");
   });
 
   test("keeps proactive text separate from Photo Engine", () => {
