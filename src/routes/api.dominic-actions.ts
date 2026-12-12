@@ -39,8 +39,7 @@ type DominicWorldAction =
       type: "create_letter";
       title: string;
       body: string;
-      presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
-      deliveryLocation?: string;
+      presentation?: "envelope" | "napkin_note";
     }
   | {
       type: "give_gift";
@@ -133,7 +132,6 @@ const ACTION_ITEM_SCHEMA = {
     "venueAction",
     "photoId",
     "presentation",
-    "deliveryLocation",
     "keepsakeType",
     "keepsakeLocation",
     "origin",
@@ -232,11 +230,10 @@ body:
 
     presentation: {
       anyOf: [
-        { type: "string", enum: ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"] },
+        { type: "string", enum: ["envelope", "napkin_note"] },
         { type: "null" },
       ],
     },
-    deliveryLocation: nullableStringSchema,
     keepsakeType: nullableStringSchema,
     keepsakeLocation: {
       anyOf: [
@@ -596,15 +593,14 @@ if (!title) {
     }
 
     const presentation = cleanString(raw.presentation);
-    const allowedPresentations = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
+    const allowedPresentations = ["envelope", "napkin_note"];
     return {
       type,
       title,
       body,
       presentation: presentation && allowedPresentations.includes(presentation)
-        ? presentation as "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"
+        ? presentation as "envelope" | "napkin_note"
         : "envelope",
-      deliveryLocation: cleanString(raw.deliveryLocation) ?? undefined,
     };
   }
 
@@ -991,13 +987,11 @@ Use ONLY for an actually mutually agreed shared plan with a usable place AND a p
 
 create_letter
 
-Use when Dominic actually writes, leaves, or sends a meaningful letter or handwritten note in his reply.
+Use when Dominic writes a meaningful letter or handwritten note to share with Alloah in the app.
 
 The body must be the actual words he wrote, not a summary or a promise to write later.
 
-Choose presentation from the concrete scene: "napkin_note" for a note written on a restaurant napkin or receipt during a shared outing; "hand_delivered_note" for a small note he physically hands her; "left_at_home" for a letter he actually leaves at home for her to find while he is away; otherwise "envelope".
-
-Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
+Use "napkin_note" only when an active Date scene explicitly supports a note on a napkin or receipt; otherwise use "envelope". This action creates an in-app letter only. Never represent Dominic physically delivering or leaving a letter somewhere, and never specify a physical delivery location.
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
 

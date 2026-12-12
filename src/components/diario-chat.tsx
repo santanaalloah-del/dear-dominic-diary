@@ -147,9 +147,7 @@ type DominicWorldAction =
       body:
         string;
 
-      presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
-
-      deliveryLocation?: string;
+      presentation?: "envelope" | "napkin_note";
     }
   | {
       type: "give_gift";
@@ -2354,7 +2352,6 @@ async function applyDominicAction(
         body:
           action.body,
         presentation: action.presentation,
-        deliveryLocation: action.deliveryLocation,
       });
   } else if (action.type === "give_gift") {
     created = await createKeepsake({

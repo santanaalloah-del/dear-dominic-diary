@@ -24,7 +24,7 @@ const corsHeaders = {
 };
 
 type ProactiveWorldAction =
-  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"; delivery_location?: string | null }
+  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" }
   | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null }
   | { type: "date_idea"; title: string; place: string | null; note: string };
 
@@ -300,13 +300,12 @@ async function callGemini(
   if (rawAction?.type === "letter" &&
       typeof rawAction.title === "string" && rawAction.title.trim() &&
       typeof rawAction.body === "string" && rawAction.body.trim()) {
-    const allowed = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
+    const allowed = ["envelope", "napkin_note"];
     parsed.world_action = {
       type: "letter",
       title: rawAction.title.trim().slice(0, 120),
       body: rawAction.body.trim().slice(0, 6000),
       presentation: allowed.includes(rawAction.presentation) ? rawAction.presentation : "envelope",
-      delivery_location: typeof rawAction.delivery_location === "string" ? rawAction.delivery_location.trim().slice(0, 180) || null : null,
     };
   } else if (rawAction?.type === "gift" &&
       typeof rawAction.title === "string" && rawAction.title.trim() &&
@@ -394,7 +393,7 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
       user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
       body: action.body, event_at: now, planned_for: null,
       data: { state: "written", opened: false, presentation: action.presentation,
-        delivery_location: action.delivery_location ?? null, written_by: "dominic",
+        delivery_location: null, written_by: "dominic",
         source: "proactive-brain", proactive_event_id: eventId },
     } : {
       user_id: userId, kind: "keepsake", owner: "shared", status: "active", title: action.title,
@@ -1486,7 +1485,7 @@ IF SEND
 - usually concise.
 - multiple ideas may still be written naturally, but do not generate an essay.
 - Include optional world_action only when Dominic actually completes one concrete letter/note, gift, or a specific Date invitation; otherwise set it to null.
-- Letter: {"type":"letter","title":"...","body":"the exact note or letter","presentation":"napkin_note|hand_delivered_note|left_at_home|envelope","delivery_location":"... or null"}.
+- Letter: {"type":"letter","title":"...","body":"the exact note or letter","presentation":"napkin_note|envelope"}. This is an in-app letter; do not describe physical delivery or a drop-off location.
 - Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
 - Date idea: {"type":"date_idea","title":"a specific, unconfirmed idea","place":"a real in-world place name or null","note":"why this idea appeals to Dominic and what they could do"}.
 - Optional music_intent: {"artist":"...","track":"...","reason":"why this real song matters","reaction":"his genuine reaction or null","share_reason":"why he wants Alloah to hear it","affinity":0-100} or null. Use only when the message is genuinely about sharing that song; the server verifies it and adds the link/card.
