@@ -102,7 +102,7 @@ describe("ChatGPT identity reference export", () => {
     expect(references).toContain("downloadIdentityReference");
     expect(references).toContain("Download for ChatGPT");
     expect(references).toContain("Download ${subject === \"alloah\" ? \"Alloah's\" : \"Dominic's\"} face reference");
-    expect(references).toContain('reference_strength === "primary"');
+    expect(references).toContain('item.reference.reference_strength === "primary"');
     expect(references).toContain("URL.createObjectURL(blob)");
     expect(references).not.toContain("Photo Engine");
   });
