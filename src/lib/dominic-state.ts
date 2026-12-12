@@ -2211,6 +2211,10 @@ function outCandidates(
   return candidates;
 }
 
+// Temporary product preference: Dominic's autonomous routine stays at home.
+// Explicit user-approved world actions may still create an outside scene.
+const DOMINIC_HOME_ONLY_AUTONOMY = true;
+
 function candidatesAfter(
   previous: DominicState | null,
   hour: number
@@ -2333,30 +2337,34 @@ export function createNextDominicState(
   at = new Date(),
   worldContext: DominicWorldContext[] = [],
   recentActions: DominicRecentAction[] = [],
-commitments: DominicCommitment[] = []
+  commitments: DominicCommitment[] = []
 ): DominicState {
-const candidate = weightedPick(
-  applyCommitmentBias(
+  const hour = getBrazilHour(at);
+  const biasedCandidates = applyCommitmentBias(
     applyWorldContextBias(
       applyInternalStateBias(
         applyDailyHistoryBias(
-          applyRecentPenalty(
-            candidatesAfter(
-              previous,
-              getBrazilHour(at)
-            ),
-            previous
-          ),
-          recentActions
+          applyRecentPenalty(candidatesAfter(previous, hour), previous),
+          recentActions,
         ),
-        previous
+        previous,
       ),
-      worldContext
+      worldContext,
     ),
     commitments,
-    at
-  )
-);
+    at,
+  );
+  const eligibleCandidates = DOMINIC_HOME_ONLY_AUTONOMY
+    ? biasedCandidates.filter(
+        (item) => item.location !== "out" && item.activity !== "leaving_home",
+      )
+    : biasedCandidates;
+  const homeFallback = homeCandidates(hour).filter(
+    (item) => item.location !== "out" && item.activity !== "leaving_home",
+  );
+  const candidate = weightedPick(
+    eligibleCandidates.length > 0 ? eligibleCandidates : homeFallback,
+  );
   
   const [minMinutes, maxMinutes] =
     ACTIVITY_DURATION[
