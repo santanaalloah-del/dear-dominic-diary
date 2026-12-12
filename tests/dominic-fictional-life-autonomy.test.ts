@@ -21,14 +21,11 @@ describe("Dominic fictional life persistence", () => {
     expect(brain).toContain("diary_source_event_ids: [lifeEventId]");
   });
 
-  test("the diary source is a newly generated Dominic event, never chat messages", () => {
-    expect(brain).toContain('String(item.domain) !== "chat"');
-    expect(brain).toContain('["dominic_fictional_life", "character_action"].includes(String(item.source_type))');
-    expect(brain).toContain("The event itself must come from Dominic's independent fictional world, not from a chat exchange.");
-    expect(brain).toContain("The page may reflect his affection, longing, worries, hopes, emotional reactions, shared history");
-    expect(brain).toContain("It must NOT quote, copy, paraphrase, summarize, or retell any chat message or conversation.");
-    expect(brain).toContain("DIARY AND RELATIONSHIP CONTEXT — OVERRIDES OLDER DIARY WORDING");
-    expect(brain).toContain("based on life_event and, when natural, an original reflection on his relationship");
+  test("background processing only delivers prepared follow-ups", () => {
+    expect(brain).toContain("if (!onlyPreparedFollowups)");
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    expect(brain).toContain("BACKGROUND AUTHORING IS DISABLED");
+    expect(brain).not.toContain("Every scheduled opportunity MUST produce");
   });
 
   test("chat presence is tracked separately and never changes physical co-presence", () => {
