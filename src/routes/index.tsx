@@ -504,7 +504,7 @@ function DiarioApp() {
               style={{ display: screen === "chat" ? "contents" : "none" }}
               aria-hidden={screen !== "chat"}
             >
-              <DiarioChat onOpen={openScreen} />
+              <DiarioChat onOpen={openScreen} active={screen === "chat"} />
             </div>
           )}
 
