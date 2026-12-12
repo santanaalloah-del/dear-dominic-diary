@@ -31,40 +31,108 @@ export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => 
   useEffect(() => {
     if (!enabled) return;
 
-    let secondFrame = 0;
-    const settleTimers: number[] = [];
     let cancelled = false;
+    let userHasTakenControl = false;
+    let frames: number[] = [];
+    let timers: number[] = [];
+    const root = document.querySelector<HTMLElement>(".messenger-conversation");
+    const content = root?.querySelector<HTMLElement>(".messenger-messages");
 
-    const restoreLatest = () => {
-      if (!cancelled) scrollToBottom();
+    // StickToBottom owns the viewport. Find that viewport (never the inner
+    // content node) so the DOM fallback remains correct if its API runs before
+    // the mobile layout has finished mounting.
+    const findViewport = () => {
+      if (!root) return null;
+      const candidates = [
+        root,
+        ...Array.from(root.querySelectorAll<HTMLElement>("*")),
+      ];
+      return candidates.find((node) => {
+        if (node === content) return false;
+        const style = window.getComputedStyle(node);
+        return node.scrollHeight > node.clientHeight + 2 &&
+          /auto|scroll|overlay/.test(style.overflowY);
+      }) ?? null;
     };
 
-    // The history is rendered asynchronously and image/media dimensions can
-    // change after the first paint. Re-assert the latest position briefly
-    // while layout settles, but stop immediately if the reader starts scrolling.
-    const firstFrame = window.requestAnimationFrame(() => {
-      secondFrame = window.requestAnimationFrame(restoreLatest);
-      settleTimers.push(
-        window.setTimeout(restoreLatest, 120),
-        window.setTimeout(restoreLatest, 320),
-        window.setTimeout(restoreLatest, 600),
-      );
-    });
-
-    const cancelRestore = () => {
-      cancelled = true;
-      settleTimers.forEach(window.clearTimeout);
+    const restore = () => {
+      if (cancelled || userHasTakenControl) return;
+      scrollToBottom();
+      const viewport = findViewport();
+      if (viewport) viewport.scrollTop = viewport.scrollHeight;
     };
-    window.addEventListener("wheel", cancelRestore, { passive: true, once: true });
-    window.addEventListener("touchstart", cancelRestore, { passive: true, once: true });
+
+    const scheduleRestore = () => {
+      if (cancelled || userHasTakenControl) return;
+      frames.push(window.requestAnimationFrame(() => {
+        frames.push(window.requestAnimationFrame(restore));
+      }));
+    };
+
+    const settle = () => {
+      scheduleRestore();
+      [80, 180, 400, 800, 1200, 1800].forEach((delay) => {
+        timers.push(window.setTimeout(restore, delay));
+      });
+    };
+
+    const takeControl = () => {
+      userHasTakenControl = true;
+      timers.forEach(window.clearTimeout);
+      timers = [];
+    };
+
+    const releaseForReentry = () => {
+      userHasTakenControl = false;
+      settle();
+    };
+
+    const viewport = findViewport();
+    viewport?.addEventListener("wheel", takeControl, { passive: true });
+    viewport?.addEventListener("touchmove", takeControl, { passive: true });
+    viewport?.addEventListener("pointerdown", takeControl, { passive: true });
+
+    const resizeObserver = content && typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => {
+          if (!userHasTakenControl) scheduleRestore();
+        })
+      : null;
+    if (content) resizeObserver?.observe(content);
+
+    const mutationObserver = content && typeof MutationObserver !== "undefined"
+      ? new MutationObserver(() => {
+          if (!userHasTakenControl) scheduleRestore();
+        })
+      : null;
+    if (content) mutationObserver?.observe(content, { childList: true, subtree: true });
+
+    const intersectionObserver = root && typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver((entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) releaseForReentry();
+        }, { threshold: 0.01 })
+      : null;
+    if (root) intersectionObserver?.observe(root);
+
+    const onReturn = () => releaseForReentry();
+    window.addEventListener("focus", onReturn);
+    window.addEventListener("pageshow", onReturn);
+    document.addEventListener("visibilitychange", onReturn);
+
+    settle();
 
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(firstFrame);
-      if (secondFrame) window.cancelAnimationFrame(secondFrame);
-      settleTimers.forEach(window.clearTimeout);
-      window.removeEventListener("wheel", cancelRestore);
-      window.removeEventListener("touchstart", cancelRestore);
+      frames.forEach(window.cancelAnimationFrame);
+      timers.forEach(window.clearTimeout);
+      resizeObserver?.disconnect();
+      mutationObserver?.disconnect();
+      intersectionObserver?.disconnect();
+      viewport?.removeEventListener("wheel", takeControl);
+      viewport?.removeEventListener("touchmove", takeControl);
+      viewport?.removeEventListener("pointerdown", takeControl);
+      window.removeEventListener("focus", onReturn);
+      window.removeEventListener("pageshow", onReturn);
+      document.removeEventListener("visibilitychange", onReturn);
     };
   }, [enabled, scrollToBottom]);
 
@@ -139,6 +207,7 @@ export const ConversationScrollButton = ({
       title="Go to newest message"
     >
       <ArrowDownIcon className="size-4" />
+      <span className="conversation-scroll-label">Latest</span>
     </Button>
   );
 };
