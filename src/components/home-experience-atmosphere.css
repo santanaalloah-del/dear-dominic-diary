@@ -370,3 +370,44 @@ section.home-photo-frame-section div.home-photo-picker div.home-photo-picker-gri
   object-fit:cover!important;
   transform:none!important;
 }
+
+
+/* Final mobile-safe picker layout: flex rows avoid overlapping implicit grid tracks. */
+section.home-photo-frame-section .home-photo-picker .home-photo-picker-grid{
+  display:flex!important;
+  flex-wrap:wrap!important;
+  align-content:flex-start!important;
+  align-items:flex-start!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:300px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+}
+section.home-photo-frame-section .home-photo-picker .home-photo-picker-grid>div[role="button"]{
+  position:relative!important;
+  display:block!important;
+  flex:0 0 calc((100% - 16px)/3)!important;
+  width:calc((100% - 16px)/3)!important;
+  height:auto!important;
+  aspect-ratio:1/1!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  contain:layout paint!important;
+  transform:none!important;
+}
+section.home-photo-frame-section .home-photo-picker .home-photo-picker-grid>div[role="button"]>img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:cover!important;
+}
