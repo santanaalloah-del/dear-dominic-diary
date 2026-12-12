@@ -198,3 +198,42 @@
     transition:none !important;
   }
 }
+
+
+/* Reading view: a full keepsake sheet with a generous, uninterrupted letter block. */
+.journal-paper {
+  min-height: 760px;
+  padding: 48px 34px 54px;
+  background-color: #f5ecd9;
+}
+.journal-writing.journal-reading {
+  min-height: 620px;
+  padding: 34px 24px 42px;
+  border: 0 !important;
+  background: rgba(255, 250, 239, .58) !important;
+  color: inherit !important;
+  font-size: 20px;
+  line-height: 1.95;
+  letter-spacing: .012em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: inset 0 0 0 1px rgba(111, 75, 61, .035);
+}
+.journal-font--handwritten .journal-writing.journal-reading {
+  font-size: 22px;
+  line-height: 1.85;
+}
+.journal-size--small .journal-writing.journal-reading { font-size: 18px; }
+.journal-size--large .journal-writing.journal-reading { font-size: 23px; }
+@media (max-width: 430px) {
+  .journal-paper {
+    min-height: 700px;
+    padding: 36px 19px 42px;
+  }
+  .journal-writing.journal-reading {
+    min-height: 590px;
+    padding: 28px 16px 36px;
+    font-size: 19px;
+    line-height: 1.9;
+  }
+}
