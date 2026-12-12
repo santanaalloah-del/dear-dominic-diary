@@ -1164,12 +1164,12 @@
 
 
 /* Reserve the floating bottom navigation area so it never covers the composer. */
-.screen-scroll:has(.messenger-chat) {
+.screen-chat:has(.messenger-chat) {
   padding-bottom: var(--app-content-bottom-space) !important;
   overflow: hidden;
   min-height: 0;
 }
-.screen-scroll:has(.messenger-chat) .messenger-chat {
+.screen-chat:has(.messenger-chat) .messenger-chat {
   height: 100% !important;
   min-height: 0 !important;
   max-height: 100% !important;
@@ -1261,26 +1261,18 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 7px !important;
-  width: auto !important;
+  width: 44px !important;
   min-width: 44px !important;
-  height: 40px !important;
-  padding: 0 14px !important;
+  height: 44px !important;
+  padding: 0 !important;
   border: 1px solid color-mix(in oklab, var(--chat-accent) 48%, var(--chat-ink)) !important;
-  border-radius: 999px !important;
+  border-radius: 50% !important;
   background: color-mix(in oklab, var(--chat-panel) 96%, white) !important;
   color: var(--chat-ink) !important;
   box-shadow: 0 5px 18px color-mix(in oklab, var(--chat-ink) 18%, transparent) !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
-}
-.screen-chat .conversation-scroll-label {
-  display: inline !important;
-  max-width: none !important;
-  overflow: visible !important;
-  white-space: nowrap !important;
-  font: 11px/1 var(--font-body, sans-serif) !important;
 }
 .screen-chat .messenger-header {
   min-height: 76px !important;
