@@ -850,7 +850,7 @@ onOpen: (
       })
       .catch((error) => console.warn("Chat favorites could not be loaded:", error));
     return () => { active = false; };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   const toggleMessageFavorite = async (message: ChatMessage) => {
     if (favoriteBusyMessageIds.includes(message.id)) return;
@@ -1309,23 +1309,29 @@ useEffect(() => {
   let cancelled = false;
 
   const refreshChatPresence = () => {
-    const active = document.visibilityState === "visible";
+    const chatIsVisible = active && document.visibilityState === "visible";
     setDominicPresence((current) => ({
       togetherNow: current?.togetherNow ?? false,
       reason: current?.reason ?? "separate",
       place: current?.place ?? null,
       dateId: current?.dateId ?? null,
-      chatActive: active,
+      chatActive: chatIsVisible,
     }));
-    void setDominicChatInteraction(session.user.id, active)
+    void setDominicChatInteraction(session.user.id, chatIsVisible)
       .catch((error) => console.error("Could not refresh active Dominic chat:", error));
   };
+  if (!active) {
+    void setDominicChatInteraction(session.user.id, false)
+      .catch((error) => console.error("Could not close Dominic chat presence:", error));
+    return;
+  }
   refreshChatPresence();
   const chatHeartbeat = window.setInterval(refreshChatPresence, 2 * 60_000);
   document.addEventListener("visibilitychange", refreshChatPresence);
 
   const refreshDominicState =
     async () => {
+      if (!active || document.visibilityState !== "visible") return;
       try {
         // Advance Dominic from the persisted state when its planned transition
         // is due. This is deterministic local state work, not an AI generation call.
