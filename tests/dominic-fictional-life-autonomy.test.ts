@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 const brain = readFileSync(new URL("../supabase/functions/proactive-brain/index.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261212213403_align_dominic_autonomy_and_emoji_defaults.sql", import.meta.url), "utf8");
+const lifeEventMigration = readFileSync(new URL("../supabase/migrations/20261211223330_dominic_fictional_life_autonomy.sql", import.meta.url), "utf8");
 const state = readFileSync(new URL("../src/lib/dominic-state.ts", import.meta.url), "utf8");
 const chat = readFileSync(new URL("../src/components/diario-chat.tsx", import.meta.url), "utf8");
 const chatBrain = readFileSync(new URL("../supabase/functions/clever-service/index.ts", import.meta.url), "utf8");
@@ -11,7 +12,7 @@ describe("Dominic fictional life persistence", () => {
   test("a proactive event has one canonical fictional life-event record", () => {
     expect(brain).toContain('source_type: "dominic_fictional_life"');
     expect(brain).toContain('.eq("source_id", sourceId)');
-    expect(migration).toContain("lived_events_unique_dominic_fictional_source_idx");
+    expect(lifeEventMigration).toContain("lived_events_unique_dominic_fictional_source_idx");
   });
 
   test("a retry refreshes the same life event and diary page instead of duplicating either", () => {
