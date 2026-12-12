@@ -102,7 +102,7 @@ describe("same-completion follow-up integration", () => {
     expect(brain).toContain("only_prepared_followups");
     expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
     const staleRecoveryStart = brain.indexOf("const staleClaimBefore");
-    const staleRecoveryEnd = brain.indexOf("const dueEvents", staleRecoveryStart);
+    const staleRecoveryEnd = brain.indexOf("const { data: dueEvents", staleRecoveryStart);
     expect(staleRecoveryStart).toBeGreaterThan(-1);
     expect(brain.slice(staleRecoveryStart, staleRecoveryEnd)).toContain('.eq("event_type", "chat_followup")');
     expect(brain).toContain("Background AI authoring is disabled");
