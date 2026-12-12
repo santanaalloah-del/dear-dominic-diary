@@ -210,9 +210,25 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
             {galleryPhotos.length > 0 ? (
               <div className="home-photo-picker-grid">
                 {galleryPhotos.map((photo) => (
-                  <button type="button" key={photo.item.id} className={photoFrame.photoId === photo.item.id ? "selected" : ""} onClick={() => { setPhotoFrame((current) => ({ ...current, photoId: photo.item.id })); setPhotoPickerOpen(false); setPhotoAdjustOpen(true); }}>
+                  <div
+                    key={photo.item.id}
+                    className={photoFrame.photoId === photo.item.id ? "selected" : ""}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Choose ${photo.item.title || "Gallery photo"}`}
+                    aria-pressed={photoFrame.photoId === photo.item.id}
+                    onClick={() => { setPhotoFrame((current) => ({ ...current, photoId: photo.item.id })); setPhotoPickerOpen(false); setPhotoAdjustOpen(true); }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setPhotoFrame((current) => ({ ...current, photoId: photo.item.id }));
+                        setPhotoPickerOpen(false);
+                        setPhotoAdjustOpen(true);
+                      }
+                    }}
+                  >
                     <img src={photo.url} alt={photo.item.title || "Gallery photo"} />
-                  </button>
+                  </div>
                 ))}
               </div>
             ) : (
