@@ -2072,43 +2072,38 @@ const [selectedPhotoId, setSelectedPhotoId] =
       setUploading(true);
       setError(null);
 
-      let addedCount = 0;
-      const failedFiles: string[] = [];
+      try {
+        let addedCount = 0;
+        const failedFiles: string[] = [];
 
-      // Upload one image at a time. Parallel uploads of full-resolution phone
-      // photos can exhaust mobile memory/network resources and freeze the app.
-      for (const file of files) {
-        try {
-          const uploadedPhoto = await uploadGalleryPhoto({
-            userId: session.user.id,
-            file,
-            source: pendingUploadSource,
-          });
-          setPhotos((currentPhotos) => [uploadedPhoto, ...currentPhotos]);
-          addedCount += 1;
-        } catch (uploadError) {
-          console.error("Could not upload Gallery photo:", file.name, uploadError);
-          failedFiles.push(file.name || "Untitled photo");
+        // Upload one image at a time. Parallel full-resolution phone photo uploads
+        // can exhaust mobile memory/network resources and freeze the app.
+        for (const file of files) {
+          try {
+            const uploadedPhoto = await uploadGalleryPhoto({
+              userId: session.user.id,
+              file,
+              source: pendingUploadSource,
+            });
+            setPhotos((currentPhotos) => [uploadedPhoto, ...currentPhotos]);
+            addedCount += 1;
+          } catch (uploadError) {
+            console.error("Could not upload Gallery photo:", file.name, uploadError);
+            failedFiles.push(file.name || "Untitled photo");
+          }
         }
-      }
 
-      if (failedFiles.length > 0) {
-        setError(
-          addedCount > 0
-            ? `${addedCount} photo(s) added. ${failedFiles.length} could not be added: ${failedFiles.slice(0, 2).join(", ")}.`
-            : `The selected photo(s) could not be added: ${failedFiles.slice(0, 2).join(", ")}. Please use images smaller than 25 MB.`
-        );
-      }
-      finally {
+        if (failedFiles.length > 0) {
+          setError(
+            addedCount > 0
+              ? `${addedCount} photo(s) added. ${failedFiles.length} could not be added: ${failedFiles.slice(0, 2).join(", ")}.`
+              : `The selected photo(s) could not be added: ${failedFiles.slice(0, 2).join(", ")}. Please use images smaller than 25 MB.`
+          );
+        }
+      } finally {
         setUploading(false);
         setPendingUploadSource("device_upload");
-
-        if (
-          fileInputRef.current
-        ) {
-          fileInputRef.current.value =
-            "";
-        }
+        if (fileInputRef.current) fileInputRef.current.value = "";
       }
     };
 
