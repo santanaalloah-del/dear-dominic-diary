@@ -2,8 +2,7 @@ import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIco
 import { useEffect, useState, type CSSProperties } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
-import { getSongs, getMemories, type DiarioItem } from "@/lib/diario-world";
-import { HOME_SCENE_ASSETS } from "@/lib/home-scene-assets";
+import { getSongs, getMemories, getGalleryPhotos, type DiarioItem, type GalleryPhoto } from "@/lib/diario-world";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
@@ -17,7 +16,48 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const [worldSnapshot, setWorldSnapshot] = useState<{ latestDominicSong: DiarioItem | null }>({ latestDominicSong: null });
   const [recentMoments, setRecentMoments] = useState<DiarioItem[]>([]);
   const [dailyNote, setDailyNote] = useState<string | null>(null);
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([]);
+  const [photoFrame, setPhotoFrame] = useState({ photoId: "", x: 50, y: 50, zoom: 1 });
+  const [photoPickerOpen, setPhotoPickerOpen] = useState(false);
+  const [photoAdjustOpen, setPhotoAdjustOpen] = useState(false);
   const light = time.homeLight;
+  const selectedHomePhoto = galleryPhotos.find((photo) => photo.item.id === photoFrame.photoId) ?? null;
+
+  useEffect(() => {
+    let active = true;
+    const storageKey = `diario-home-photo-frame-v1:${session.user.id}`;
+    let saved: { photoId?: string; x?: number; y?: number; zoom?: number } = {};
+    try {
+      saved = JSON.parse(window.localStorage.getItem(storageKey) ?? "{}");
+    } catch {
+      window.localStorage.removeItem(storageKey);
+    }
+    getGalleryPhotos(session.user.id)
+      .then((photos) => {
+        if (!active) return;
+        setGalleryPhotos(photos);
+        setPhotoFrame({
+          photoId: typeof saved.photoId === "string" && photos.some((photo) => photo.item.id === saved.photoId) ? saved.photoId : "",
+          x: Number.isFinite(saved.x) ? Math.min(100, Math.max(0, Number(saved.x))) : 50,
+          y: Number.isFinite(saved.y) ? Math.min(100, Math.max(0, Number(saved.y))) : 50,
+          zoom: Number.isFinite(saved.zoom) ? Math.min(2.2, Math.max(1, Number(saved.zoom))) : 1,
+        });
+      })
+      .catch((error) => console.warn("Home gallery photos could not be loaded:", error));
+    return () => { active = false; };
+  }, [session.user.id]);
+
+  useEffect(() => {
+    if (!photoFrame.photoId) return;
+    try {
+      window.localStorage.setItem(
+        `diario-home-photo-frame-v1:${session.user.id}`,
+        JSON.stringify(photoFrame),
+      );
+    } catch (error) {
+      console.warn("Home photo framing could not be saved:", error);
+    }
+  }, [photoFrame, session.user.id]);
 
   useEffect(() => {
     let active = true;
@@ -132,13 +172,64 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
         </div>
       </header>
 
-      <div className="home-apartment-scene" data-home-phase={light.phase} style={sceneStyle} aria-label="Our apartment living room">
-        <div className="home-apartment-photo-stack" aria-hidden="true">
-          <img src={HOME_SCENE_ASSETS.living[time.homeScene.from]} alt="" style={{ opacity: 1 - time.homeScene.amount }} />
-          <img src={HOME_SCENE_ASSETS.living[time.homeScene.to]} alt="" style={{ opacity: time.homeScene.amount }} />
+      <section className="home-photo-frame-section" aria-label="Your photo on the Home page">
+        <div className="home-photo-frame-heading">
+          <div><span className="type-overline">A LITTLE PLACE OF OUR OWN</span><h2>Our photo</h2></div>
+          <button type="button" className="home-photo-frame-action" onClick={() => setPhotoPickerOpen((open) => !open)}>
+            <ImageIcon size={15} /> {selectedHomePhoto ? "Change photo" : "Choose photo"}
+          </button>
         </div>
-        <div className="home-scene-night" style={{ opacity: light.nightDepth }} />
-      </div>
+        <div className="home-photo-frame" aria-label="Square photo preview">
+          {selectedHomePhoto ? (
+            <img
+              src={selectedHomePhoto.url}
+              alt={selectedHomePhoto.item.title || "Selected Gallery photo"}
+              style={{
+                objectPosition: `${photoFrame.x}% ${photoFrame.y}%`,
+                transform: `scale(${photoFrame.zoom})`,
+              }}
+            />
+          ) : (
+            <button type="button" className="home-photo-frame-empty" onClick={() => setPhotoPickerOpen(true)}>
+              <ImageIcon size={30} strokeWidth={1.3} />
+              <strong>Choose a photo from your Gallery</strong>
+              <span>It will live right here on the Home page.</span>
+            </button>
+          )}
+        </div>
+        {selectedHomePhoto && (
+          <div className="home-photo-frame-tools">
+            <button type="button" className="home-photo-frame-action" onClick={() => setPhotoAdjustOpen((open) => !open)}>
+              {photoAdjustOpen ? "Done adjusting" : "Adjust framing"}
+            </button>
+            {photoAdjustOpen && (
+              <div className="home-photo-adjust-panel">
+                <label>Horizontal position <input type="range" min="0" max="100" value={photoFrame.x} onChange={(event) => setPhotoFrame((current) => ({ ...current, x: Number(event.target.value) }))} /></label>
+                <label>Vertical position <input type="range" min="0" max="100" value={photoFrame.y} onChange={(event) => setPhotoFrame((current) => ({ ...current, y: Number(event.target.value) }))} /></label>
+                <label>Zoom <input type="range" min="1" max="2.2" step="0.01" value={photoFrame.zoom} onChange={(event) => setPhotoFrame((current) => ({ ...current, zoom: Number(event.target.value) }))} /></label>
+                <button type="button" onClick={() => setPhotoFrame((current) => ({ ...current, x: 50, y: 50, zoom: 1 }))}>Reset framing</button>
+              </div>
+            )}
+          </div>
+        )}
+        {photoPickerOpen && (
+          <div className="home-photo-picker" role="dialog" aria-label="Choose a photo from Gallery">
+            <div className="home-photo-picker-heading"><strong>Choose from your Gallery</strong><button type="button" onClick={() => setPhotoPickerOpen(false)} aria-label="Close photo picker">×</button></div>
+            {galleryPhotos.length > 0 ? (
+              <div className="home-photo-picker-grid">
+                {galleryPhotos.map((photo) => (
+                  <button type="button" key={photo.item.id} className={photoFrame.photoId === photo.item.id ? "selected" : ""} onClick={() => { setPhotoFrame((current) => ({ ...current, photoId: photo.item.id })); setPhotoPickerOpen(false); setPhotoAdjustOpen(true); }}>
+                    <img src={photo.url} alt={photo.item.title || "Gallery photo"} />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="home-photo-picker-empty">There are no photos in your Gallery yet. Add a photo there first, then come back to choose it here.</p>
+            )}
+            <button type="button" className="home-photo-picker-gallery-link" onClick={() => onOpen("gallery")}>Open Gallery</button>
+          </div>
+        )}
+      </section>
 
       <section className="home-dominic-daily-note" aria-label={isNight ? "Good night note from Dominic" : "Good morning note from Dominic"}>
         <div className="home-daily-note-topline">
