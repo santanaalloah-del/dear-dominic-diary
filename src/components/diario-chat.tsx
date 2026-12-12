@@ -840,17 +840,17 @@ onOpen: (
 
   useEffect(() => {
     if (!active) return;
-    let active = true;
+    let requestIsCurrent = true;
     getMemories(session.user.id)
       .then((memories) => {
-        if (!active) return;
+        if (!requestIsCurrent) return;
         const ids = memories
           .map((memory) => memory.data?.source_chat_message_id)
           .filter((id): id is string => typeof id === "string" && id.length > 0);
         setFavoriteMessageIds(ids);
       })
       .catch((error) => console.warn("Chat favorites could not be loaded:", error));
-    return () => { active = false; };
+    return () => { requestIsCurrent = false; };
   }, [session.user.id, active]);
 
   const toggleMessageFavorite = async (message: ChatMessage) => {
@@ -992,7 +992,7 @@ onOpen: (
   useEffect(() => {
     if (!active || !invitationDateIdsKey) return;
     const dateIds = invitationDateIdsKey.split(",");
-    let active = true;
+    let requestIsCurrent = true;
     void supabase
       .from("diario_items")
       .select("id,data")
@@ -1000,7 +1000,7 @@ onOpen: (
       .eq("kind", "date")
       .in("id", dateIds)
       .then(({ data, error }) => {
-        if (!active) return;
+        if (!requestIsCurrent) return;
         if (error) {
           console.warn("Could not restore Date invitation responses:", error);
           return;
@@ -1024,7 +1024,7 @@ onOpen: (
           return next;
         });
       });
-    return () => { active = false; };
+    return () => { requestIsCurrent = false; };
   }, [active, invitationDateIdsKey, session.user.id]);
   const [visibleChatTimestamp, setVisibleChatTimestamp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
