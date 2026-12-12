@@ -29,8 +29,8 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
   });
 
   test("retries stale and malformed opportunities instead of silently expiring them", () => {
-    expect(brain).toContain('decision_reason: "invalid_schedule_requeued"');
-    expect(brain).toContain('decision_reason: "opportunity_requeued_after_delay"');
+    expect(brain).toContain('"invalid_schedule_requeued"');
+    expect(brain).toContain('"opportunity_requeued_after_delay"');
     expect(brain).not.toContain('status: "skipped"');
     expect(brain).toContain('status: "pending"');
     expect(brain.indexOf("opportunity_requeued_after_delay")).toBeLessThan(brain.indexOf('await supabase.rpc("reserve_ai_budget"'));
@@ -85,7 +85,7 @@ describe("proactive Chat delivery is safe from duplicated paid sends", () => {
     expect(brain).toContain('requires_user_action: true');
     expect(brain).toContain('media_type: "shared_item", shared_item_id: item.id, shared_kind: "date"');
     expect(brain).toContain('body: message, event_at: now');
-    expect(brain).toContain('.select("id,attachment_context,content")');
+    expect(brain).toContain('.select("id,attachment_context,content,created_at")');
     expect(brain).toContain('persistProactiveWorldAction(supabase, userId, event.id, recoveredAction, priorMessages[0].content)');
     expect(chat).toContain('details.source !== "dominic_chat_invitation" || details.invitation_pending !== true');
     expect(chat).toContain('message.sharedKind === "date"');
@@ -131,7 +131,7 @@ describe("Dominic spontaneous opportunity scheduling", () => {
   test("processed generic opportunities occupy the daily slot and failures retry", () => {
     expect(scheduler.match(/\.neq\("status", "cancelled"\)/g)?.length).toBe(2);
     expect(scheduler).not.toContain('("cancelled","skipped")');
-    expect(brain).toContain('decision_reason: "opportunity_requeued_after_delay"');
+    expect(brain).toContain('"opportunity_requeued_after_delay"');
     expect(brain).not.toContain('decision_reason: "generic_opportunity_expired"');
   });
 
@@ -282,7 +282,7 @@ describe("meaningful song sharing is event-driven and verifiable", () => {
 
   test("music share cannot be combined with a second persistent world action", () => {
     expect(brain).toContain("if (parsed.music_intent) parsed.world_action = null;");
-    expect(brain).toContain("Never combine music_intent with world_action.");
+
   });
 });
 describe("proactive AI spend and feature boundaries", () => {

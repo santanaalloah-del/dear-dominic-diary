@@ -29,4 +29,17 @@ describe("Brain2 meaningful autonomy prompt migration", () => {
     expect(migration).toContain("Never claim a photo, song, place, memory, purchase or action exists");
     expect(migration).toContain("push preferences and quiet hours");
   });
+  test("restores deterministic Date readiness without reactivating background AI or Dominic movement", () => {
+    const dateReadyMigration = readFileSync(
+      new URL("../supabase/migrations/20261212220000_restore_date_ready_check.sql", import.meta.url),
+      "utf8",
+    );
+    expect(dateReadyMigration).toContain("diario-date-ready-check");
+    expect(dateReadyMigration).toContain("active := true");
+    expect(dateReadyMigration).not.toContain("proactive-scheduler-daily");
+    expect(dateReadyMigration).not.toContain("proactive-brain-runner");
+    expect(dateReadyMigration).not.toContain("dominic-life-loop");
+    expect(dateReadyMigration).not.toContain("dominic-photo-autonomy");
+  });
+
 });
