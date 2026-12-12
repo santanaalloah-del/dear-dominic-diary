@@ -15,9 +15,11 @@ const budgetMigration = readFileSync(
 );
 
 describe("Dominic proactive opportunities and OpenRouter test usage", () => {
-  test("removes monthly proactive spend pacing while retaining accounting", () => {
-    expect(scheduler).toContain("return 1;");
-    expect(brain).toContain("Up to three unsolicited text initiatives in a Brazil calendar day");
+  test("keeps background authoring disabled while retaining accounting", () => {
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false;");
+    expect(brain).toContain("Background AI authoring is disabled");
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    expect(brain).not.toContain("Up to three unsolicited text initiatives in a Brazil calendar day");
     expect(brain).not.toContain("monthlyProactiveAllowance");
     expect(brain).not.toContain("proactive_monthly_pacing");
     expect(brain).not.toContain("monthly_ai_budget_exhausted");
@@ -33,15 +35,12 @@ describe("Dominic proactive opportunities and OpenRouter test usage", () => {
     expect(budgetMigration).not.toContain("p_estimated_usd >");
   });
 
-  test("keeps distinct windows and protects against duplicate schedule slots", () => {
-    expect(scheduler).toContain('name: "morning"');
-    expect(scheduler).toContain('name: "late_morning"');
-    expect(scheduler).toContain('name: "afternoon"');
-    expect(scheduler).toContain('name: "evening"');
-    expect(scheduler).toContain('name: "late_evening"');
-    expect(scheduler).toContain("const existingWindows = new Set<string>");
-    expect(scheduler).toContain(".filter((window) => !existingWindows.has(window.name))");
-    expect(scheduler).toContain("schedule_date: targetDateKey");
+  test("the disabled scheduler exits before creating any opportunity windows", () => {
+    expect(scheduler).toContain("if (!PROACTIVE_ENABLED)");
+    expect(scheduler).toContain("Background initiative scheduling is disabled");
+    expect(scheduler.indexOf("if (!PROACTIVE_ENABLED)")).toBeLessThan(
+      scheduler.indexOf("const existingWindows = new Set<string>"),
+    );
   });
 
   test("keeps proactive text separate from Photo Engine", () => {
