@@ -1488,7 +1488,7 @@ useEffect(() => {
     document.removeEventListener("visibilitychange", refreshOnVisible);
     window.removeEventListener("focus", refreshOnFocus);
   };
-}, [session.user.id]);
+}, [session.user.id, active]);
 
 const loadNearbyCommitmentsNow = useCallback(async () => {
   const dates =
