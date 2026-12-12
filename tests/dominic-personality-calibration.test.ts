@@ -17,6 +17,9 @@ describe("Dominic's original conversational personality", () => {
     expect(chatFunction).not.toContain("- boyfriend energy first");
     expect(chatFunction).not.toContain("undercurrent of affection, attraction, or familiarity");
     expect(chatFunction).not.toContain("EVERYDAY BOYFRIEND AFFECTION");
+    expect(chatFunction).not.toContain("moving to another room");
+    expect(chatFunction).not.toContain("initiate them yourself without waiting for Alloah to choose or direct every movement");
+    expect(chatFunction).toContain("a distinct person Alloah is getting to know more deeply");
   });
 
   test("allows affection without forcing romance into unrelated conversations", () => {
