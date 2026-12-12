@@ -103,10 +103,6 @@ export const ConversationScrollButton = ({
 }: ConversationScrollButtonProps & { alwaysVisible?: boolean }) => {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
 
-  const handleScrollToBottom = useCallback(() => {
-    scrollToBottom();
-  }, [scrollToBottom]);
-
   if (isAtBottom && !alwaysVisible) return null;
 
   return (
