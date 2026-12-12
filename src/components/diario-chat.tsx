@@ -839,6 +839,7 @@ onOpen: (
   const [favoriteBusyMessageIds, setFavoriteBusyMessageIds] = useState<string[]>([]);
 
   useEffect(() => {
+    if (!active) return;
     let active = true;
     getMemories(session.user.id)
       .then((memories) => {
@@ -983,12 +984,14 @@ onOpen: (
     }
   };
 
-  // Rehydrate accepted/declined state from the source Date record after Chat reloads.
+  // Rehydrate invitation state only when the set of shared Date IDs changes.
+  // Ordinary chat messages should not trigger repeated reads for old invitations.
+  const invitationDateIdsKey = [...new Set(messages
+    .filter((message) => message.kind === "shared_item" && message.sharedKind === "date" && message.diaryItemId)
+    .map((message) => message.diaryItemId as string))].join(",");
   useEffect(() => {
-    const dateIds = [...new Set(messages
-      .filter((message) => message.kind === "shared_item" && message.sharedKind === "date" && message.diaryItemId)
-      .map((message) => message.diaryItemId as string))];
-    if (!dateIds.length) return;
+    if (!active || !invitationDateIdsKey) return;
+    const dateIds = invitationDateIdsKey.split(",");
     let active = true;
     void supabase
       .from("diario_items")
@@ -1022,7 +1025,7 @@ onOpen: (
         });
       });
     return () => { active = false; };
-  }, [messages, session.user.id]);
+  }, [active, invitationDateIdsKey, session.user.id]);
   const [visibleChatTimestamp, setVisibleChatTimestamp] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -1267,6 +1270,7 @@ const activeListeningLabel =
   ];
 
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
     void supabase.from("world_state").select("alloah_location").eq("user_id", session.user.id).maybeSingle()
       .then(({ data, error }) => {
@@ -1276,7 +1280,7 @@ const activeListeningLabel =
       })
       .catch((error) => console.error("Could not load Alloah presence:", error));
     return () => { cancelled = true; };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   const updateAlloahLocation = async (next: AlloahLocation) => {
     const previous = alloahLocation;
@@ -1534,7 +1538,7 @@ const loadNearbyCommitmentsNow = useCallback(async () => {
 // is away from the latest message and returns them to the bottom on demand.
 
 useEffect(() => {
-  if (loading || messages.length === 0) {
+  if (!active || loading || messages.length === 0) {
     setVisibleChatTimestamp(null);
     return;
   }
@@ -1581,9 +1585,10 @@ useEffect(() => {
     window.clearTimeout(settleTimer);
     if (frame) window.cancelAnimationFrame(frame);
   };
-}, [loading, messages.length]);
+}, [active, loading, messages.length]);
 
 useEffect(() => {
+  if (!active) return;
   let cancelled = false;
 
   void loadNearbyCommitmentsNow()
@@ -1602,10 +1607,11 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [loadNearbyCommitmentsNow]);
+}, [active, loadNearbyCommitmentsNow]);
 
   
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
 
     getChatProfiles(
@@ -1637,9 +1643,10 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
 
     getChatStickers(
@@ -1662,7 +1669,7 @@ useEffect(() => {
     return () => {
       cancelled = true;
     };
-  }, [session.user.id]);
+  }, [session.user.id, active]);
 
   useEffect(() => {
     setPreferences(readPreferences());
@@ -3494,8 +3501,9 @@ const combined = [
   );
 
   useEffect(() => {
+    if (!active) return;
     void loadHistory();
-  }, [loadHistory]);
+  }, [active, loadHistory]);
 
   // Re-entering Chat must restore the real newest bubble, not the first
   // historical message. scrollIntoView targets the library's actual viewport.
@@ -3517,6 +3525,7 @@ const combined = [
   }, [active, loading, messages.length]);
 
   useEffect(() => {
+    if (!active) return;
     const refreshGeneratedChatPhoto = () => {
       void loadHistory(false);
     };
@@ -3532,7 +3541,7 @@ const combined = [
         refreshGeneratedChatPhoto
       );
     };
-  }, [loadHistory]);
+  }, [active, loadHistory]);
 useEffect(() => {
   if (
     typeof window ===
@@ -4571,7 +4580,7 @@ async function sendMessage(
 
         void flushPendingMessages();
       },
-      4500
+      1000
     );
 }
 
