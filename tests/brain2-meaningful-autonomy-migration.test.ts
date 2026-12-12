@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 
 const migration = readFileSync(
-  new URL("../supabase/migrations/20261210194500_brain2_meaningful_autonomy_contract.sql", import.meta.url),
+  new URL("../supabase/migrations/20261211104539_brain2_meaningful_autonomy_contract.sql", import.meta.url),
   "utf8",
 );
 
