@@ -384,3 +384,9 @@
 @media(prefers-reduced-motion:reduce){
   .world-experience-screen .world-place-photo{transition:none}
 }
+
+
+/* Make the selected neighborhood's destination easy to reach on mobile. */
+.world-experience-screen .world-places-section {
+  scroll-margin-top: 18px;
+}
