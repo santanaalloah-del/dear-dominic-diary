@@ -26,6 +26,9 @@ describe("Dominic's original conversational personality", () => {
     expect(chatFunction).toContain("Affection, romance and flirtation remain welcome parts of the relationship");
     expect(chatFunction).toContain("Do not convert unrelated subjects into romance");
     expect(chatFunction).toContain("Keep warmth proportionate to the moment");
+    expect(chatFunction).toContain("identity.system_prompt.slice(0,24000)");
+    expect(chatFunction).toContain("Do not default to a bubbly, sugary, constantly enthusiastic boyfriend tone");
+    expect(chatFunction).toContain("Avoid affectionate filler and automatic endearments");
   });
 
   test("makes proactive follow-ups optional rather than mandatory", () => {
