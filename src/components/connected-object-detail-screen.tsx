@@ -1139,6 +1139,7 @@ export function ConnectedObjectDetailScreen({
         Back
       </button>
 
+      {view.item.kind !== "photo" && (
       <header className="connected-screen-intro connected-object-detail-heading">
         <small>
           {connectedKindLabel(
