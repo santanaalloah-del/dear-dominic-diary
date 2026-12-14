@@ -242,16 +242,27 @@ export function AppShellContinuity() {
       }, 90);
     };
 
-    const observer = new MutationObserver(
-      syncShell
-    );
+    const observer = new MutationObserver(syncShell);
+    const shell = document.querySelector<HTMLElement>(".phone-shell");
+    const screenContainer = currentScreenElement();
 
-    observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["class"],
-    });
+    // Observe only navigation-level changes. Watching every descendant of
+    // document.body made every card/text update trigger a full shell sync and
+    // localStorage write, which is expensive on the large City/Diary screens.
+    if (shell) {
+      observer.observe(shell, {
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
+    if (screenContainer) {
+      observer.observe(screenContainer, {
+        childList: true,
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
 
     const handleScroll = () => {
       if (restoring) {
