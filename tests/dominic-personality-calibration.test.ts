@@ -32,6 +32,8 @@ describe("Dominic's original conversational personality", () => {
     expect(chatFunction).toContain("A follow-up is optional");
     expect(chatFunction).toContain("Silence is valid");
     expect(chatFunction).not.toContain("After every visible reply, you MUST append exactly one hidden marker");
+    expect(chatFunction).toContain(": followupExtraction.candidate;");
+    expect(chatFunction).not.toContain("A natural check-in after a quiet stretch.");
   });
 
   test("preserves the user's own presence while removing Dominic's tracked movement", () => {
