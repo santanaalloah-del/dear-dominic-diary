@@ -1160,6 +1160,7 @@ export function ConnectedObjectDetailScreen({
           nothing gets duplicated.
         </p>
       </header>
+      )}
 
       <section className="connected-object-detail-main">
         {view.item.kind === "photo" &&
@@ -1174,10 +1175,7 @@ export function ConnectedObjectDetailScreen({
             >
               <img
                 src={view.mediaUrl}
-                alt={
-                  view.item.title ??
-                  "Diary photo"
-                }
+                alt="Diary photo"
               />
 
               <span>
