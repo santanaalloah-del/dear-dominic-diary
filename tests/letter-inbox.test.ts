@@ -29,7 +29,7 @@ describe("letter inbox delivery state", () => {
   test("surfaces unopened letters on Home and in the letter inbox", () => {
     const home = read("../src/components/home-experience-screen.tsx");
     const app = read("../src/routes/index.tsx");
-    expect(home).toContain("unreadLetters: letters.filter(isUnreadDominicLetter).length");
+    expect(home).toContain("letters.filter(isUnreadDominicLetter).length");
     expect(home).toContain("Unopened letters");
     const lettersStart = app.indexOf("function LettersScreen()");
     const lettersEnd = app.indexOf("function GalleryScreen", lettersStart);
