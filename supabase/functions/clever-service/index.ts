@@ -354,7 +354,7 @@ const liveDatePrompt =
         : null;
 
     const rawAlloahLocation = persistedAlloahLocation ?? requestedAlloahLocationFallback;
-    const alloahLocation = rawAlloahLocation === "on_my_way" ? "out" : rawAlloahLocation;
+    const alloahLocation = rawAlloahLocation;
 
     const message =
       typeof body?.message === "string"
