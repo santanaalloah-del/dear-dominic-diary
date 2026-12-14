@@ -8,6 +8,7 @@ const chatStyles = read("../src/components/diary-visuals.css");
 const photoDetail = read("../src/components/connected-object-detail-screen.tsx");
 const photoCard = read("../src/components/connected-diary-object.tsx");
 const shell = read("../src/components/app-shell-continuity.tsx");
+const home = read("../src/components/home-experience-screen.tsx");
 
 describe("December release regressions", () => {
   test("keeps all four user presence choices distinct", () => {
@@ -35,6 +36,12 @@ describe("December release regressions", () => {
     expect(photoDetail).toContain('{view.item.kind !== "photo" && (');
     expect(photoDetail).toContain('alt="Diary photo"');
     expect(photoCard).toContain('alt={isPhotoObject ? "A saved photo" : connectedKindLabel(item.kind)}');
+  });
+
+  test("Home keeps its natural light, warmth and night depth tied to the continuous time mood", () => {
+    expect(home).toContain('"--home-natural-light": String(light.naturalLight * 100) + "%"');
+    expect(home).toContain('"--home-warmth": String(light.warmth * 100) + "%"');
+    expect(home).toContain('"--home-night-depth": String(light.nightDepth * 100) + "%"');
   });
 
   test("shell continuity does not observe every DOM mutation on the whole page", () => {
