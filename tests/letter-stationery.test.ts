@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf
 describe("Letters and stationery experience", () => {
   test("keeps one calm letter drawer instead of sender/unread filters", () => {
     const route = read("../src/routes/index.tsx");
-    const start = route.indexOf("function LettersScreen()");
+    const start = route.indexOf("function LettersScreen(");
     const end = route.indexOf("function GalleryScreen", start);
     const letters = route.slice(start, end);
     expect(letters).not.toContain("letters-filter");
