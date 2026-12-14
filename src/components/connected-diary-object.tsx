@@ -158,7 +158,7 @@ export function ConnectedDiaryObject({
         <div className="connected-object-photo">
           <img
             src={mediaUrl}
-            alt={item.title ?? connectedKindLabel(item.kind)}
+            alt={isPhotoObject ? "A saved photo" : connectedKindLabel(item.kind)}
             loading="lazy"
           />
         </div>

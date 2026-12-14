@@ -1139,6 +1139,7 @@ export function ConnectedObjectDetailScreen({
         Back
       </button>
 
+      {view.item.kind !== "photo" && (
       <header className="connected-screen-intro connected-object-detail-heading">
         <small>
           {connectedKindLabel(
@@ -1159,6 +1160,7 @@ export function ConnectedObjectDetailScreen({
           nothing gets duplicated.
         </p>
       </header>
+      )}
 
       <section className="connected-object-detail-main">
         {view.item.kind === "photo" &&
@@ -1173,10 +1175,7 @@ export function ConnectedObjectDetailScreen({
             >
               <img
                 src={view.mediaUrl}
-                alt={
-                  view.item.title ??
-                  "Diary photo"
-                }
+                alt="Diary photo"
               />
 
               <span>

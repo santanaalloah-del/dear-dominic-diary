@@ -1,5 +1,5 @@
 import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIcon, Mail, Music2, Sparkles } from "lucide-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
 import { getSongs, getMemories, getGalleryPhotos, type DiarioItem, type GalleryPhoto } from "@/lib/diario-world";
@@ -81,7 +81,6 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   }, [session.user.id]);
 
   const isNight = time.hour >= 18 || time.hour < 5;
-  const light = time.homeLight;
 
   useEffect(() => {
     let active = true;
@@ -156,14 +155,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
     }, 280);
   };
   return (
-    <section
-      className="home-experience-screen visual-polished"
-      style={{
-        "--home-natural-light": String(light.naturalLight * 100) + "%",
-        "--home-warmth": String(light.warmth * 100) + "%",
-        "--home-night-depth": String(light.nightDepth * 100) + "%",
-      } as CSSProperties}
-    >
+    <section className="home-experience-screen visual-polished">
       <header className="home-experience-heading home-experience-heading-quiet">
         <p className="type-overline">OUR APARTMENT · {time.dateLabel}</p>
         <div className="home-heading-row">

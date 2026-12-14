@@ -11702,12 +11702,24 @@ select {
 }
 
 .screen-chat .messenger-person h1 {
-  font-size: 24px !important;
-  line-height: .95 !important;
+  font-size: 16px !important;
+  line-height: 1.1 !important;
 }
 
 .screen-chat .messenger-person p {
   font-size: 10px !important;
+}
+
+.screen-chat .messenger-person-name { font-size: 16px !important; font-weight: 500 !important; }
+.screen-chat .messenger-person-heart { font-size: 12px !important; }
+.screen-chat .messenger-person-meta,
+.screen-chat .messenger-wearing {
+  max-width: min(100%, 150px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
 }
 
 /* now playing menor */
