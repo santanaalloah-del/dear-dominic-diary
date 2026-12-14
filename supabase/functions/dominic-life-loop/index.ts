@@ -14,7 +14,7 @@ Deno.serve((req: Request) => {
       ok: true,
       processed: false,
       disabled: true,
-      reason: "Autonomous Dominic features are disabled by the user.",
+      reason: "Dominic's physical location and movement simulation have been retired.",
     }),
     {
       status: 410,

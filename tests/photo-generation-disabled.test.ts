@@ -39,10 +39,12 @@ describe("ChatGPT-based photo workflow", () => {
 
   test("Chat offers a general photo context prompt without calling an image provider", () => {
     expect(chat).toContain("copyPhotoContextForChatGPT");
-    expect(chat).toContain("Prepare photo for ChatGPT");
+    expect(chat).toContain("Photo Engine · ChatGPT");
     expect(chat).toContain("navigator.clipboard");
     expect(chat).toContain("recentConversation");
-    expect(chat).toContain("dominicState");
+    expect(chat).toContain("dominicWearingLabel");
+    expect(chat).not.toContain("dominicState");
+    expect(chat).not.toContain("In-app location:");
     expect(chat).toContain("IDENTITY AND VISUAL REFERENCES — IMPORTANT");
     expect(chat).toContain("actual reference image files here");
     expect(chat).toContain("References > Identity");
@@ -79,13 +81,15 @@ describe("ChatGPT-based photo workflow", () => {
     expect(objectVisualApi).toContain("IMAGE_MODEL");
     expect(objectVisualClient).toContain("generateObjectVisual");
     expect(dates).toContain("generateObjectVisual");
-    expect(root).toContain("generateObjectVisual");
+    expect(chat).toContain("generateObjectVisual");
   });
 
   test("Gallery, visual references and real chat photo attachments remain available", () => {
     expect(root).toContain('target: "gallery"');
     expect(root).toContain('target: "references"');
-    expect(chat).toContain("Choose a photo");
+    expect(chat).toContain("onPhotos");
+    expect(chat).toContain("photoInputRef");
+    expect(chat).toContain("sendPhoto");
     expect(chat).toContain("cameraInputRef");
   });
 });
@@ -98,7 +102,7 @@ describe("ChatGPT identity reference export", () => {
     expect(references).toContain("downloadIdentityReference");
     expect(references).toContain("Download for ChatGPT");
     expect(references).toContain("Download ${subject === \"alloah\" ? \"Alloah's\" : \"Dominic's\"} face reference");
-    expect(references).toContain('reference_strength === "primary"');
+    expect(references).toContain('item.reference.reference_strength === "primary"');
     expect(references).toContain("URL.createObjectURL(blob)");
     expect(references).not.toContain("Photo Engine");
   });

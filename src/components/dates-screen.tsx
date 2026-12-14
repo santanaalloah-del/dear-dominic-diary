@@ -102,6 +102,7 @@ type DateView =
   | "ideas";
 
 type DateOpenScreen =
+  | "chat"
   | "world"
   | "wardrobe"
   | "gallery"
@@ -1018,63 +1019,7 @@ const selectedDate =
     selectedDate?.data?.venueWorld,
   ]);
 
-  useEffect(() => {
-    if (!selectedDate) {
-      setPurchaseVisualUrls({});
-      return;
-    }
 
-    let cancelled = false;
-
-    const purchases =
-      readDateVenueWorld(
-        selectedDate
-      ).purchases;
-
-    void Promise.all(
-      purchases.map(
-        async (purchase) => {
-          if (
-            !purchase.visualStoragePath ||
-            purchaseVisualUrls[
-              purchase.id
-            ]
-          ) {
-            return;
-          }
-
-          const url =
-            await signedObjectVisualUrl({
-              storageBucket:
-                purchase.visualStorageBucket ??
-                "diario-media",
-              storagePath:
-                purchase.visualStoragePath,
-            });
-
-          if (
-            !cancelled &&
-            url
-          ) {
-            setPurchaseVisualUrls(
-              (current) => ({
-                ...current,
-                [purchase.id]:
-                  url,
-              })
-            );
-          }
-        }
-      )
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    selectedDate?.id,
-    selectedDate?.data?.venueWorld,
-  ]);
 
   useEffect(() => {
     if (!selectedDate) {
@@ -1229,63 +1174,7 @@ const selectedDate =
       );
   }, []);
 
-  useEffect(() => {
-    if (!selectedDate) {
-      setPurchaseVisualUrls({});
-      return;
-    }
 
-    let cancelled = false;
-
-    const purchases =
-      readDateVenueWorld(
-        selectedDate
-      ).purchases;
-
-    void Promise.all(
-      purchases.map(
-        async (purchase) => {
-          if (
-            !purchase.visualStoragePath ||
-            purchaseVisualUrls[
-              purchase.id
-            ]
-          ) {
-            return;
-          }
-
-          const url =
-            await signedObjectVisualUrl({
-              storageBucket:
-                purchase.visualStorageBucket ??
-                "diario-media",
-              storagePath:
-                purchase.visualStoragePath,
-            });
-
-          if (
-            !cancelled &&
-            url
-          ) {
-            setPurchaseVisualUrls(
-              (current) => ({
-                ...current,
-                [purchase.id]:
-                  url,
-              })
-            );
-          }
-        }
-      )
-    );
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    selectedDate?.id,
-    selectedDate?.data?.venueWorld,
-  ]);
 
   useEffect(() => {
     if (
@@ -3536,11 +3425,20 @@ const selectedDate =
         </h1>
 
         <p>
-          Add whatever you already know.
-          The Date becomes an idea or a plan
-          from the context itself.
+          A shared plan, from the first little idea to the memory you keep.
         </p>
       </header>
+
+      <section className="date-planner-bridge">
+        <div className="date-planner-bridge-copy">
+          <span>LET'S MAKE A PLAN</span>
+          <strong>Start with a conversation.</strong>
+          <p>Ask Dominic for a date idea, talk through the details and bring the invitation back here when you are ready.</p>
+        </div>
+        <button type="button" onClick={() => onOpen?.("chat")}>
+          Plan with Dominic <ChevronRight size={15} />
+        </button>
+      </section>
 
       <div
         className="date-flow-tabs"
@@ -3549,6 +3447,8 @@ const selectedDate =
       >
         <button
           type="button"
+          role="tab"
+          aria-selected={view === "upcoming"}
           className={
             view ===
             "upcoming"
@@ -3566,36 +3466,22 @@ const selectedDate =
 
         <button
           type="button"
-          className={
-            view ===
-            "past"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setView(
-              "past"
-            )
-          }
+          role="tab"
+          aria-selected={view === "ideas"}
+          className={view === "ideas" ? "active" : ""}
+          onClick={() => setView("ideas")}
         >
-          Past
+          Ideas
         </button>
 
         <button
           type="button"
-          className={
-            view ===
-            "ideas"
-              ? "active"
-              : ""
-          }
-          onClick={() =>
-            setView(
-              "ideas"
-            )
-          }
+          role="tab"
+          aria-selected={view === "past"}
+          className={view === "past" ? "active" : ""}
+          onClick={() => setView("past")}
         >
-          Ideas
+          Past
         </button>
       </div>
 
@@ -3798,9 +3684,15 @@ const selectedDate =
       ) : visibleDates.length ===
         0 ? (
         <div className="date-flow-empty">
-          <CalendarDays
-            size={24}
-          />
+          <div className="date-flow-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 120 82" fill="none">
+              <path d="M16 22 Q16 14 24 14 H96 Q104 14 104 22 V60 Q104 68 96 68 H24 Q16 68 16 60Z" fill="#F2DFCC" stroke="#936B60" strokeWidth="3.5"/>
+              <path d="M16 30 H104" stroke="#B98778" strokeWidth="3" strokeDasharray="4 5"/>
+              <path d="M33 14 V27 M87 14 V27" stroke="#936B60" strokeWidth="4" strokeLinecap="round"/>
+              <path d="M42 47 C42 39 52 37 57 46 C62 37 73 39 73 47 C73 57 57 63 57 63 C57 63 42 56 42 47Z" fill="#C98D8D" stroke="#936B60" strokeWidth="2.5"/>
+              <path d="M8 10 L12 4 M110 10 L114 4 M8 72 L13 77 M109 72 L114 77" stroke="#D2A77C" strokeWidth="3" strokeLinecap="round"/>
+            </svg>
+          </div>
 
           <strong>
             {view ===
@@ -3809,12 +3701,13 @@ const selectedDate =
               : view ===
                   "past"
                 ? "No past Dates yet."
-                : "No Date ideas yet."}
+                : "Waiting for a little invitation."}
           </strong>
 
           <span>
-            The world gets fuller as things
-            actually happen.
+            {view === "ideas"
+              ? "Date ideas and invitations Dominic creates will appear here, with the place and the little details."
+              : "The world gets fuller as things actually happen."}
           </span>
         </div>
       ) : (
