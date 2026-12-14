@@ -41,6 +41,8 @@ describe("Dominic's original conversational personality", () => {
     expect(chatFunction).toContain("her Home, Work, or Out status");
     expect(migration).toContain("Dominic has no app-tracked physical location");
     expect(migration).toContain("Her status describes only her");
+    expect(chatFunction).toContain('const alloahLocation = rawAlloahLocation;');
+    expect(chatFunction).not.toContain('rawAlloahLocation === "on_my_way" ? "out"');
   });
 
   test("persists the calibration in both character configuration and Brain 2.0", () => {
