@@ -31,7 +31,7 @@ describe("letter inbox delivery state", () => {
     const app = read("../src/routes/index.tsx");
     expect(home).toContain("letters.filter(isUnreadDominicLetter).length");
     expect(home).toContain("Unopened letters");
-    const lettersStart = app.indexOf("function LettersScreen()");
+    const lettersStart = app.indexOf("function LettersScreen(");
     const lettersEnd = app.indexOf("function GalleryScreen", lettersStart);
     const letters = app.slice(lettersStart, lettersEnd);
     expect(letters).toContain("const visibleLetters = letters");
