@@ -2,7 +2,8 @@ import { ArrowUpRight, BookOpen, CalendarDays, Compass, Heart, Image as ImageIco
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrivateDiario } from "@/components/private-diario";
-import { getSongs, getMemories, getGalleryPhotos, type DiarioItem, type GalleryPhoto } from "@/lib/diario-world";
+import { getSongs, getMemories, getGalleryPhotos, getLetters, type DiarioItem, type GalleryPhoto } from "@/lib/diario-world";
+import { isUnreadDominicLetter } from "@/lib/letter-inbox";
 import type { TimeMoodState } from "@/lib/time-mood";
 import "./home-experience-atmosphere.css";
 import "./home-usability-fix.css";
@@ -15,6 +16,7 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
   const { session } = usePrivateDiario();
   const [worldSnapshot, setWorldSnapshot] = useState<{ latestDominicSong: DiarioItem | null }>({ latestDominicSong: null });
   const [recentMoments, setRecentMoments] = useState<DiarioItem[]>([]);
+  const [unreadLetterCount, setUnreadLetterCount] = useState(0);
   const [dailyNote, setDailyNote] = useState<string | null>(null);
   const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhoto[]>([]);
   const [photoFrame, setPhotoFrame] = useState({ photoId: "", x: 50, y: 50, zoom: 1 });
@@ -77,6 +79,16 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
     getMemories(session.user.id)
       .then((items) => { if (active) setRecentMoments(items.slice(0, 3)); })
       .catch((error) => console.warn("Home moments could not be loaded:", error));
+    return () => { active = false; };
+  }, [session.user.id]);
+
+  useEffect(() => {
+    let active = true;
+    getLetters(session.user.id)
+      .then((letters) => {
+        if (active) setUnreadLetterCount(letters.filter(isUnreadDominicLetter).length);
+      })
+      .catch((error) => console.warn("Home unopened letters could not be loaded:", error));
     return () => { active = false; };
   }, [session.user.id]);
 
@@ -302,6 +314,18 @@ export function HomeExperienceScreen({ time, onOpen }: Props) {
           </div>
           <button type="button" onClick={() => onOpen("music")} aria-label="Open shared music"><ArrowUpRight size={17} /></button>
         </section>
+      )}
+
+      {unreadLetterCount > 0 && (
+        <button type="button" className="home-world-link home-unopened-letters" onClick={() => onOpen("letters")}>
+          <span className="home-world-link-icon"><Mail size={20} /></span>
+          <span>
+            <small>WAITING IN YOUR INBOX</small>
+            <strong>Unopened letters</strong>
+            <em>{unreadLetterCount} unopened</em>
+          </span>
+          <ArrowUpRight size={17} />
+        </button>
       )}
 
       <section className="home-next-steps">
