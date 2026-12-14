@@ -128,9 +128,11 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(routeSource).toContain("<WorldExperienceScreen");
     expect(routeSource).toContain("initialPlaceId={worldPlaceToOpen}");
     expect(homeSource).not.toContain("time.homeLight");
-    expect(homeSource).toContain("getDates(session.user.id)");
-    expect(homeSource).toContain("getPlaces(session.user.id)");
-    expect(homeSource).toContain("Our world right now");
+    expect(homeSource).toContain("getGalleryPhotos(session.user.id)");
+    expect(homeSource).toContain("getMemories(session.user.id)");
+    expect(homeSource).toContain("getSongs(session.user.id)");
+    expect(homeSource).toContain('onOpen("world")');
+    expect(homeSource).toContain('onOpen("dates")');
     expect(worldSource).toContain("createContextualDate");
     expect(worldSource).toContain("worldPlaceId: place.id");
     expect(worldSource).toContain('onOpen("dates", linkedDate.id)');
