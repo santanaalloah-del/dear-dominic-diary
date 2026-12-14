@@ -9,6 +9,10 @@ const migration = readFileSync(
   new URL("../supabase/migrations/20261212224500_dominic_personality_calibration.sql", import.meta.url),
   "utf8",
 );
+const releaseMigration = readFileSync(
+  new URL("../supabase/migrations/20261214135500_dominic_personality_and_presence_calibration.sql", import.meta.url),
+  "utf8",
+);
 
 describe("Dominic's original conversational personality", () => {
   test("keeps him a person first instead of a constant boyfriend performance", () => {
@@ -29,6 +33,9 @@ describe("Dominic's original conversational personality", () => {
     expect(chatFunction).toContain("identity.system_prompt.slice(0,24000)");
     expect(chatFunction).toContain("Do not default to a bubbly, sugary, constantly enthusiastic boyfriend tone");
     expect(chatFunction).toContain("Avoid affectionate filler and automatic endearments");
+    expect(releaseMigration).toContain("DECEMBER 14 PERSONALITY CALIBRATION — AUTHORITATIVE");
+    expect(releaseMigration).toContain("Alloah's four statuses are separate and belong only to her: Home, Work, On my way, and Out.");
+    expect(releaseMigration).toContain("behavior.digital_physical");
   });
 
   test("makes proactive follow-ups optional rather than mandatory", () => {
