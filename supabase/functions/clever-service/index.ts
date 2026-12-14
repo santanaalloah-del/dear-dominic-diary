@@ -1382,17 +1382,9 @@ Reality and privacy rules:
     rawReply = followupExtraction.cleanReply;
     const explicitlyDeclinedFollowup =
       /\b(?:don't|do not)\s+(?:message|text|contact|follow up)|leave me alone|give me space|please don't contact|não me mande mensagem|nao me mande mensagem|não me chama|nao me chama|me deixa em paz|preciso de espaço|preciso de espaco|quero ficar sozinha|quero ficar sozinho\b/i.test(message);
-    const followupIsPortuguese =
-      /[ãõçáéíóú]|\b(você|voce|não|nao|pra|tô|to|estou|quero|saudade|amor|a gente|me conta|obrigada|obrigado)\b/i.test(message);
     const proactiveFollowup = explicitlyDeclinedFollowup
       ? null
-      : followupExtraction.candidate ?? {
-          message: followupIsPortuguese
-            ? "Ei, voltei pra roubar mais um minutinho seu. Como você tá agora?"
-            : "Hey, I came back to steal another minute of your attention. How are you doing now?",
-          reason: "A natural check-in after a quiet stretch.",
-          delayMinutes: 90,
-        };
+      : followupExtraction.candidate;
 
     // Extract a complementary spoken thought from this SAME completion.
     // No additional LLM request is made; the existing TTS character budget applies.
