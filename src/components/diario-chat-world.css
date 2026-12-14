@@ -1031,3 +1031,281 @@
   .screen-chat .date-invitation-chevron,
   .screen-chat .date-invitation-actions button { transition: none; }
 }
+
+
+/* A present from Dominic: a small piece of illustrated stationery inside Chat. */
+.screen-chat .chat-gift-reveal {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 310px);
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid rgb(126 67 67 / 22%);
+  border-radius: 5px 18px 5px 18px;
+  color: #542e2d;
+  background:
+    radial-gradient(circle at 92% 8%, rgb(176 112 118 / 15%), transparent 34%),
+    linear-gradient(145deg, #fffaf1, #f1e1d5);
+  box-shadow: 0 8px 22px rgb(70 38 34 / 10%);
+}
+.screen-chat .chat-gift-art {
+  display: grid;
+  min-height: 178px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid rgb(120 69 64 / 13%);
+  border-radius: 4px 13px 4px 13px;
+  background:
+    radial-gradient(circle at 50% 42%, #fffdf8 0, #f5e9dc 67%, #ead8ca 100%);
+}
+.screen-chat .chat-gift-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 230px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.screen-chat .chat-gift-art-placeholder {
+  display: grid;
+  width: 100%;
+  min-height: 178px;
+  place-items: center;
+  color: #9a5960;
+  background:
+    radial-gradient(ellipse at 50% 80%, rgb(179 123 111 / 17%), transparent 52%),
+    repeating-linear-gradient(45deg, transparent 0 12px, rgb(133 83 73 / 3%) 12px 13px);
+}
+.screen-chat .chat-gift-copy {
+  display: grid;
+  gap: 4px;
+  padding: 2px 3px;
+}
+.screen-chat .chat-gift-copy small {
+  color: #a05e64;
+  font: 8px/1.3 var(--font-body);
+  letter-spacing: .16em;
+}
+.screen-chat .chat-gift-copy strong {
+  color: #642d35;
+  font: 500 23px/1.08 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.screen-chat .chat-gift-copy span {
+  color: #805f56;
+  font: 11px/1.45 var(--font-body);
+}
+.screen-chat .chat-gift-save,
+.screen-chat .chat-gift-saved {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border: 1px solid #773744;
+  border-radius: 999px;
+  color: #fff8f0;
+  background: linear-gradient(135deg, #8c4855, #642b37);
+  box-shadow: 0 3px 9px rgb(100 43 55 / 18%);
+  font: 600 10px/1.25 var(--font-body);
+  cursor: pointer;
+}
+.screen-chat .chat-gift-saved {
+  border-color: rgb(119 55 68 / 20%);
+  color: #713b43;
+  background: #f4e8dc;
+  box-shadow: none;
+}
+.screen-chat .chat-gift-save:active { transform: scale(.98); }
+.screen-chat .chat-gift-save:disabled { opacity: .6; cursor: wait; }
+@media (prefers-reduced-motion: reduce) {
+  .screen-chat .chat-gift-save { transition: none; }
+}
+
+.screen-chat .chat-gift-copy p {
+  margin: 3px 0 0;
+  color: #684b46;
+  font: 12px/1.55 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.screen-chat .chat-gift-copy > small:last-child {
+  color: #9a5960;
+  font: 10px/1.4 var(--font-body);
+}
+.screen-chat .chat-gift-error {
+  color: #a13f4c;
+  font: 11px/1.4 var(--font-body);
+}
+
+
+/* Photo Engine is the featured action, not a buried utility. */
+.chat-actions-grid button.chat-action-featured {
+  grid-column: 1 / -1;
+  min-height: 68px;
+  border: 1px solid color-mix(in oklab, var(--wine) 26%, var(--divider));
+  border-radius: 20px;
+  background: linear-gradient(135deg, color-mix(in oklab, var(--blush) 42%, var(--paper)), color-mix(in oklab, var(--cream) 94%, white));
+  box-shadow: 0 8px 18px color-mix(in oklab, var(--wine) 8%, transparent), inset 0 1px 0 white;
+}
+.chat-actions-grid button.chat-action-featured > span {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: color-mix(in oklab, var(--blush) 54%, var(--paper));
+  color: var(--wine);
+}
+.chat-actions-grid button.chat-action-featured > span svg {
+  width: 22px;
+  height: 22px;
+}
+
+
+/* Reserve the floating bottom navigation area so it never covers the composer. */
+.screen-chat:has(.messenger-chat) {
+  padding-bottom: var(--app-content-bottom-space) !important;
+  overflow: hidden;
+  min-height: 0;
+}
+.screen-chat:has(.messenger-chat) .messenger-chat {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+
+
+.messenger-person-name{font:500 25px/.98 var(--font-display)!important;letter-spacing:-.025em}
+.alloah-presence-trigger{font:17px/1 var(--font-hand)!important;letter-spacing:.015em;color:var(--chat-accent)!important;-webkit-text-fill-color:var(--chat-accent)!important}
+
+.messenger-chat.chat-theme-cherry {
+  --chat-bg:#3b101b!important; --chat-panel:#501722!important;
+  --chat-mine:#8f3547!important; --chat-theirs:#ead2c9!important;
+  --chat-ink:#fff0e6!important; --chat-accent:#e0a0a2!important;
+  background-image:radial-gradient(ellipse at 12% 0%,rgba(196,94,111,.26),transparent 42%),linear-gradient(145deg,#3b101b,#561b2a 55%,#291019)!important;
+}
+.messenger-chat.chat-theme-garden {
+  --chat-bg:#dce2d0!important; --chat-panel:#e9eadc!important;
+  --chat-mine:#a8b79a!important; --chat-theirs:#fbf4e8!important;
+  --chat-ink:#354638!important; --chat-accent:#687e5c!important;
+  background-image:radial-gradient(circle at 15% 20%,rgba(102,132,91,.12),transparent 25%),repeating-linear-gradient(0deg,transparent 0 35px,rgba(83,111,75,.045) 35px 36px)!important;
+}
+.messenger-chat.chat-theme-lavender {
+  --chat-bg:#d9cbdc!important; --chat-panel:#e7dce8!important;
+  --chat-mine:#b49ab9!important; --chat-theirs:#faf1ed!important;
+  --chat-ink:#49364e!important; --chat-accent:#8b6594!important;
+  background-image:radial-gradient(ellipse at 80% 10%,rgba(255,242,247,.48),transparent 32%),linear-gradient(145deg,#d9cbdc,#c9b6cf)!important;
+}
+.messenger-chat.chat-theme-oxblood {
+  --chat-bg:#291017!important; --chat-panel:#3a1721!important;
+  --chat-mine:#692635!important; --chat-theirs:#e8d6c9!important;
+  --chat-ink:#f9eee4!important; --chat-accent:#c57c83!important;
+  background-image:radial-gradient(ellipse at 50% 0%,rgba(137,51,70,.26),transparent 45%),linear-gradient(160deg,#291017,#401925)!important;
+}
+.messenger-chat.chat-bubbles-rounded .messenger-bubble { border-radius:22px!important;padding:11px 15px!important;box-shadow:0 4px 13px rgba(45,25,29,.08)!important; }
+.messenger-chat.chat-bubbles-postcard .messenger-bubble { border-radius:3px 16px 3px 16px!important;border:1px solid rgba(125,87,73,.22)!important;background-image:repeating-linear-gradient(180deg,transparent 0 25px,rgba(111,79,71,.055) 25px 26px)!important;box-shadow:2px 4px 0 rgba(90,60,54,.06)!important; }
+.messenger-chat.chat-bubbles-outline .messenger-bubble { background:transparent!important;border:1.5px solid color-mix(in oklab,var(--chat-accent) 48%,var(--chat-ink))!important;border-radius:17px!important;box-shadow:none!important; }
+.messenger-chat.chat-bubbles-outline .messenger-message.is-user .messenger-bubble { background:color-mix(in oklab,var(--chat-mine) 18%,transparent)!important; }
+
+
+/* Keep the appearance/profile drawers fully reachable on short mobile viewports. */
+.chat-settings-sheet,
+.chat-profile-sheet{
+  max-height:min(86dvh,760px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important;
+}
+
+
+/* Mobile header polish: keep the user's profile photo fully inside its tap target. */
+.screen-chat .messenger-header-actions {
+  align-items: center !important;
+  min-width: 0 !important;
+  overflow: visible !important;
+}
+.screen-chat .messenger-self-avatar {
+  display: grid !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 1px !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid color-mix(in oklab, var(--chat-accent) 58%, var(--chat-ink)) !important;
+  border-radius: 50% !important;
+  clip-path: circle(50%) !important;
+}
+.screen-chat .messenger-self-avatar img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 28% !important;
+  border-radius: 50% !important;
+}
+
+
+/* Batch polish: visible latest-message control, calmer mobile header, live profile facts. */
+.screen-chat .messenger-conversation .conversation-scroll {
+  position: absolute !important;
+  right: 12px !important;
+  bottom: 12px !important;
+  z-index: 80 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border: 1px solid color-mix(in oklab, var(--chat-accent) 48%, var(--chat-ink)) !important;
+  border-radius: 50% !important;
+  background: color-mix(in oklab, var(--chat-panel) 96%, white) !important;
+  color: var(--chat-ink) !important;
+  box-shadow: 0 5px 18px color-mix(in oklab, var(--chat-ink) 18%, transparent) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.screen-chat .messenger-header {
+  min-height: 76px !important;
+  padding: 9px 12px !important;
+  gap: 9px !important;
+}
+.screen-chat .messenger-header-actions {
+  gap: 6px !important;
+  flex: 0 0 auto !important;
+}
+.screen-chat .messenger-person {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+.screen-chat .messenger-person h1 {
+  margin-bottom: 3px !important;
+}
+.screen-chat .messenger-presence-meta {
+  max-width: 100% !important;
+  line-height: 1.25 !important;
+}
+.chat-profile-live-details {
+  display: grid;
+  gap: 5px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--profile-muted, #80666a);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.chat-profile-live-details li::before {
+  content: "·";
+  margin-right: 6px;
+  color: var(--profile-accent, #9b5261);
+}

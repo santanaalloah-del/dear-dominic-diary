@@ -47,7 +47,7 @@ describe("no-cost proactive follow-ups", () => {
     expect(malformed.candidate).toBeNull();
   });
 
-  test("clamps follow-up delays to at least one hour and at most one day", () => {
+  test("clamps follow-up delays to at least one hour and at most three hours", () => {
     const short = extractProactiveFollowup(
       '<PROACTIVE_FOLLOWUP>{"message":"Checking in","reason":"A specific unfinished topic","delay_minutes":2}</PROACTIVE_FOLLOWUP>',
     );
@@ -55,7 +55,7 @@ describe("no-cost proactive follow-ups", () => {
       '<PROACTIVE_FOLLOWUP>{"message":"Checking in","reason":"A specific unfinished topic","delay_minutes":5000}</PROACTIVE_FOLLOWUP>',
     );
     expect(short.candidate?.delayMinutes).toBe(60);
-    expect(long.candidate?.delayMinutes).toBe(1440);
+    expect(long.candidate?.delayMinutes).toBe(180);
   });
 
   test("keeps daytime deliveries unchanged in São Paulo", () => {
@@ -91,28 +91,27 @@ describe("same-completion follow-up integration", () => {
     expect(chat.slice(start, end)).not.toContain("paidFetch(");
   });
 
-  test("delivers prepared follow-ups and spontaneous initiatives without send/skip gates", () => {
+  test("background delivery processes only follow-ups drafted during active Chat", () => {
     expect(dispatcher).toContain("only_prepared_followups: true");
     expect(dispatcher).toContain("/functions/v1/proactive-brain");
-    expect(brain).not.toContain("prepared_followup_deferred_during_quiet_hours");
-    expect(brain).not.toContain("prepared_followup_waiting_for_proactive_cooldown");
-    expect(dispatcher).toContain("x-push-dispatch-secret");
-    expect(dispatcher).toContain("prepared_followups: preparedFollowups");
-    expect(brain).toContain("only_prepared_followups");
-    expect(dispatcher).toContain("/functions/v1/proactive-scheduler");
-    expect(scheduler).toContain("only_scheduled_initiatives: true");
-    expect(scheduler).toContain("/functions/v1/proactive-brain");
-    expect(brain).toContain("event_type.eq.conversation_opportunity");
-    expect(brain).toContain("context->>generated_by.eq.proactive-scheduler");
-    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
-    expect(brain).toContain('event.context?.generated_by === "proactive-scheduler"');
-    expect(brain).toContain("genericInitiativeFallback(String(event.id))");
+    expect(dispatcher).not.toContain("/functions/v1/proactive-scheduler");
+    expect(dispatcher).not.toContain("proactiveSchedule");
     expect(dispatcher).not.toContain("openrouter.ai");
-    expect(scheduler).not.toContain("openrouter.ai");
-    expect(scheduler).not.toContain("reserve_ai_budget");
-    const deterministicFallback = brain.indexOf('event.context?.generated_by === "proactive-scheduler"');
-    const paidModelPath = brain.indexOf("if (!geminiApiKey)");
-    expect(deterministicFallback).toBeGreaterThan(-1);
-    expect(deterministicFallback).toBeLessThan(paidModelPath);
+    expect(dispatcher).toContain("prepared_followups: preparedFollowups");
+    expect(scheduler).toContain("const PROACTIVE_ENABLED = false;");
+    expect(brain).toContain("only_prepared_followups");
+    expect(brain).toContain('dueQuery = dueQuery.eq("event_type", "chat_followup")');
+    const staleRecoveryStart = brain.indexOf("const staleClaimBefore");
+    const staleRecoveryEnd = brain.indexOf("const { data: dueEvents", staleRecoveryStart);
+    expect(staleRecoveryStart).toBeGreaterThan(-1);
+    expect(brain.slice(staleRecoveryStart, staleRecoveryEnd)).toContain('.eq("event_type", "chat_followup")');
+    expect(brain).toContain("Background AI authoring is disabled");
+    const backgroundGuard = brain.indexOf("if (!onlyPreparedFollowups)");
+    const preparedFollowupDelivery = brain.indexOf('if (event.event_type === "chat_followup")');
+    const paidModelPath = brain.indexOf('await supabase.rpc("reserve_ai_budget"');
+    expect(backgroundGuard).toBeGreaterThan(-1);
+    expect(backgroundGuard).toBeLessThan(paidModelPath);
+    expect(preparedFollowupDelivery).toBeGreaterThan(backgroundGuard);
+    expect(preparedFollowupDelivery).toBeLessThan(paidModelPath);
   });
 });

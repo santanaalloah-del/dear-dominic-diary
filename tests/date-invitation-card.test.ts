@@ -24,7 +24,7 @@ describe("inline Date invitation card", () => {
   });
 
   test("restores prior responses after Chat reloads", () => {
-    expect(chat).toContain("Rehydrate accepted/declined state from the source Date record after Chat reloads.");
+    expect(chat).toContain("Rehydrate invitation state only when the set of shared Date IDs changes.");
     expect(chat).toContain('.in("id", dateIds)');
     expect(chat).toContain('details.accepted_by === "alloah"');
     expect(chat).toContain('details.declined_by === "alloah"');
