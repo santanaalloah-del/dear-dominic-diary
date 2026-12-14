@@ -48,9 +48,9 @@ describe("Dominic's original conversational personality", () => {
 
   test("preserves the user's own presence while removing Dominic's tracked movement", () => {
     expect(chatFunction).toContain("Dominic has no app-tracked physical presence");
-    expect(chatFunction).toContain("her Home/Work/On my way/Out status");
-    expect(migration).toContain("Dominic has no app-tracked physical location");
-    expect(migration).toContain("Her status describes only her");
+    expect(chatFunction).toContain("regardless of her Home, Work, On my way, or Out status");
+    expect(releaseMigration).toContain("Dominic has no app-tracked physical presence, location");
+    expect(releaseMigration).toContain("Her status describes only her");
     expect(chatFunction).toContain('const alloahLocation = rawAlloahLocation;');
     expect(chatFunction).not.toContain('rawAlloahLocation === "on_my_way" ? "out"');
   });
