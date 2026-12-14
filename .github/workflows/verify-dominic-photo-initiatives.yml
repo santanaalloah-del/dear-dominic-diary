@@ -12,6 +12,7 @@ on:
       - feat/visual-world-map-pass-20261209
       - feat/diary-visual-identity-foundation-20261210
       - fix/illustrated-correspondence-gallery-nav-20261210
+      - fix/diario-stability-final-20261214
   pull_request:
     branches:
       - main
@@ -22,6 +23,7 @@ on:
       - feat/phase4-integrated-letter-experience-20261209
       - feat/phase5-shared-music-experience-20261209
       - feat/visual-world-map-pass-20261209
+      - feat/diario-single-release-20261212
   workflow_dispatch:
 
 jobs:
