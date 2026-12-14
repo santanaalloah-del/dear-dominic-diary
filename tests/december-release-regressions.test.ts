@@ -38,10 +38,11 @@ describe("December release regressions", () => {
     expect(photoCard).toContain('alt={isPhotoObject ? "A saved photo" : connectedKindLabel(item.kind)}');
   });
 
-  test("Home keeps its natural light, warmth and night depth tied to the continuous time mood", () => {
-    expect(home).toContain('"--home-natural-light": String(light.naturalLight * 100) + "%"');
-    expect(home).toContain('"--home-warmth": String(light.warmth * 100) + "%"');
-    expect(home).toContain('"--home-night-depth": String(light.nightDepth * 100) + "%"');
+  test("Home does not reintroduce the retired natural-light system", () => {
+    expect(home).not.toContain("time.homeLight");
+    expect(home).not.toContain("--home-natural-light");
+    expect(home).not.toContain("--home-warmth");
+    expect(home).not.toContain("--home-night-depth");
   });
 
   test("shell continuity does not observe every DOM mutation on the whole page", () => {
