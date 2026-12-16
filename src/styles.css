@@ -2858,3 +2858,27 @@ button:active:not(:disabled) {
   aspect-ratio:4/5!important;
   object-fit:cover!important;
 }
+
+
+/* iOS Safari: keep the active tab as the single, native vertical scroll surface. */
+.phone-shell.app-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+}
+.phone-shell.app-shell > .app-shell-content.screen-scroll {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y !important;
+  pointer-events: auto !important;
+}
+.phone-shell.app-shell > .app-shell-content.screen-scroll > * {
+  touch-action: pan-y;
+}
