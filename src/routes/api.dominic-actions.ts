@@ -18,8 +18,7 @@ type ActionType =
   | "create_place"
   | "create_song"
   | "date_venue_action"
-  | "update_profile_photo"
-  | "change_live_state";
+  | "update_profile_photo";
 
 type DominicWorldAction =
   | {
@@ -40,8 +39,7 @@ type DominicWorldAction =
       type: "create_letter";
       title: string;
       body: string;
-      presentation?: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home";
-      deliveryLocation?: string;
+      presentation?: "envelope" | "napkin_note";
     }
   | {
       type: "give_gift";
@@ -85,12 +83,7 @@ type DominicWorldAction =
       type: "update_profile_photo";
       photoId: string;
     }
-  | {
-      type: "change_live_state";
-      location: "living" | "bedroom" | "kitchen" | "bathroom" | "hall" | "out";
-      activity: string;
-      detail?: string;
-    };
+  ;
 
 type RequestBody = {
   userId?: string;
@@ -98,7 +91,6 @@ type RequestBody = {
   replies?: string[];
   nearbyCommitments?: unknown[];
   liveDateContext?: unknown;
-  dominicContext?: unknown;
   profilePhotoCandidates?: unknown[];
   preparedActions?: unknown[];
 };
@@ -139,10 +131,7 @@ const ACTION_ITEM_SCHEMA = {
     "itemId",
     "venueAction",
     "photoId",
-    "location",
-    "activity",
     "presentation",
-    "deliveryLocation",
     "keepsakeType",
     "keepsakeLocation",
     "origin",
@@ -163,7 +152,6 @@ const ACTION_ITEM_SCHEMA = {
         "create_song",
         "date_venue_action",
         "update_profile_photo",
-        "change_live_state",
       ],
     },
 
@@ -240,16 +228,12 @@ body:
     photoId:
       nullableStringSchema,
 
-    location:
-      nullableStringSchema,
-
     presentation: {
       anyOf: [
-        { type: "string", enum: ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"] },
+        { type: "string", enum: ["envelope", "napkin_note"] },
         { type: "null" },
       ],
     },
-    deliveryLocation: nullableStringSchema,
     keepsakeType: nullableStringSchema,
     keepsakeLocation: {
       anyOf: [
@@ -259,17 +243,6 @@ body:
     },
     origin: nullableStringSchema,
     room: nullableStringSchema,
-    activity: {
-      anyOf: [
-        {
-          type: "string",
-          enum: ["sleeping","waking_up","showering","getting_dressed","making_coffee","cooking","eating","washing_dishes","cleaning","doing_laundry","watching_something","listening_to_music","playing_guitar","writing_music","recording","reading","scrolling","on_the_phone","relaxing","napping","getting_ready","leaving_home","coming_home","walking","getting_food","shopping","at_a_cafe","with_friends","working","at_the_studio","rehearsing","performing","backstage","traveling","driving","idle"],
-        },
-        {
-          type: "null",
-        },
-      ],
-    },
   },
 } as const;
 
@@ -493,49 +466,6 @@ if (!type) {
 
 if (
   type ===
-  "change_live_state"
-) {
-  const location =
-    cleanString(raw.location);
-  const activity =
-    cleanString(raw.activity);
-  const allowedLocations = [
-    "living",
-    "bedroom",
-    "kitchen",
-    "bathroom",
-    "hall",
-    "out",
-  ];
-
-  if (
-    !location ||
-    !allowedLocations.includes(location) ||
-    !activity ||
-    !["sleeping","waking_up","showering","getting_dressed","making_coffee","cooking","eating","washing_dishes","cleaning","doing_laundry","watching_something","listening_to_music","playing_guitar","writing_music","recording","reading","scrolling","on_the_phone","relaxing","napping","getting_ready","leaving_home","coming_home","walking","getting_food","shopping","at_a_cafe","with_friends","working","at_the_studio","rehearsing","performing","backstage","traveling","driving","idle"].includes(activity)
-  ) {
-    return null;
-  }
-
-  return {
-    type,
-    location:
-      location as
-        | "living"
-        | "bedroom"
-        | "kitchen"
-        | "bathroom"
-        | "hall"
-        | "out",
-    activity,
-    detail:
-      cleanString(raw.note) ??
-      undefined,
-  };
-}
-
-if (
-  type ===
   "update_profile_photo"
 ) {
   const photoId =
@@ -663,15 +593,14 @@ if (!title) {
     }
 
     const presentation = cleanString(raw.presentation);
-    const allowedPresentations = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
+    const allowedPresentations = ["envelope", "napkin_note"];
     return {
       type,
       title,
       body,
       presentation: presentation && allowedPresentations.includes(presentation)
-        ? presentation as "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"
+        ? presentation as "envelope" | "napkin_note"
         : "envelope",
-      deliveryLocation: cleanString(raw.deliveryLocation) ?? undefined,
     };
   }
 
@@ -915,7 +844,6 @@ async function interpretActions({
   replies,
   nearbyCommitments,
     liveDateContext,
-  dominicContext,
   profilePhotoCandidates,
 }: {
   apiKey: string;
@@ -924,7 +852,6 @@ async function interpretActions({
   replies: string[];
   nearbyCommitments: unknown[];
    liveDateContext: unknown;
-  dominicContext: unknown;
   profilePhotoCandidates: unknown[];
 }): Promise<
   DominicWorldAction[]
@@ -1014,7 +941,7 @@ You inspect:
 1. the user's actual message;
 2. Dominic's actual reply;
 3. nearby existing commitments;
-4. Dominic's current live state, location, availability, outfit and listening context.
+4. saved relationship context, outfit and listening context. Dominic has no tracked physical location, room or movement state.
 
 Then decide whether Dominic clearly made something real in their shared diary world.
 
@@ -1060,13 +987,11 @@ Use ONLY for an actually mutually agreed shared plan with a usable place AND a p
 
 create_letter
 
-Use when Dominic actually writes, leaves, or sends a meaningful letter or handwritten note in his reply.
+Use when Dominic writes a meaningful letter or handwritten note to share with Alloah in the app.
 
 The body must be the actual words he wrote, not a summary or a promise to write later.
 
-Choose presentation from the concrete scene: "napkin_note" for a note written on a restaurant napkin or receipt during a shared outing; "hand_delivered_note" for a small note he physically hands her; "left_at_home" for a letter he actually leaves at home for her to find while he is away; otherwise "envelope".
-
-Set deliveryLocation only when the scene explicitly supports a concrete location such as "on the kitchen table", "by the bed", or "beside her plate". Do not invent where he left it.
+Use "napkin_note" only when an active Date scene explicitly supports a note on a napkin or receipt; otherwise use "envelope". This action creates an in-app letter only. Never represent Dominic physically delivering or leaving a letter somewhere, and never specify a physical delivery location.
 
 Preserve his actual wording, paragraphs, tone and sign-off. Do not return merely "I'll write you one."
 
@@ -1112,20 +1037,6 @@ Be conservative:
 - A request alone is not enough unless Dominic clearly accepts and acts on it in his reply.
 - If it is ambiguous which candidate he means, return no update_profile_photo.
 - Never invent a photoId.
-
-change_live_state
-
-Use when Dominic's actual reply clearly performs a concrete movement or starts a concrete activity that changes his current live state.
-
-Examples:
-- he gets up and goes to the kitchen to make coffee -> location "kitchen", activity "making_coffee";
-- he leaves the apartment -> location "out", activity "leaving_home";
-- he goes into the bedroom and starts playing guitar -> location "bedroom", activity "playing_guitar".
-
-Do NOT use change_live_state for transient body language or affection such as hugs, kisses, looks, touching, leaning closer, holding hands, or sitting closer.
-Do not use it for a vague intention ("I'll make coffee later").
-The new state must be directly supported by Dominic's actual reply and must remain physically consistent with dominicContext and liveDateContext.
-Use note only for a short concrete detail of the action.
 
 date_venue_action
 
@@ -1179,8 +1090,6 @@ ${currentTime}`,
                       nearbyCommitments,
                       
                       liveDateContext,
-
-                      dominicContext,
 
                       profilePhotoCandidates,
                     }
@@ -1431,7 +1340,6 @@ export const Route =
                     replies,
                     nearbyCommitments: Array.isArray(body.nearbyCommitments) ? body.nearbyCommitments : [],
                     liveDateContext: body.liveDateContext ?? null,
-                    dominicContext: body.dominicContext ?? null,
                     profilePhotoCandidates: Array.isArray(body.profilePhotoCandidates) ? body.profilePhotoCandidates : [],
                   });
                   await rpc("settle_ai_budget", { p_id: budgetId });

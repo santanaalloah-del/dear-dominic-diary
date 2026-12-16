@@ -650,7 +650,7 @@ export function VisualReferencesScreen() {
     }
   }
 
-  async function downloadIdentityReference(item: VisualReferenceWithUrl) {
+  async function downloadIdentityReference(item: VisualReferenceWithUrl, suffix = "identity-reference") {
     if (downloadingIdentity) return;
 
     setDownloadingIdentity(true);
@@ -675,7 +675,7 @@ export function VisualReferencesScreen() {
       const objectUrl = URL.createObjectURL(blob);
 
       link.href = objectUrl;
-      link.download = `${owner}-identity-reference.${extension}`;
+      link.download = owner + "-" + suffix + "." + extension;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1100,6 +1100,16 @@ export function VisualReferencesScreen() {
                       src={item.url}
                       alt={item.reference.title ?? "Current look"}
                     />
+                    <button
+                      type="button"
+                      className="current-look-remove current-look-download"
+                      aria-label="Download current-look reference for ChatGPT"
+                      title="Download for ChatGPT"
+                      disabled={downloadingIdentity}
+                      onClick={() => void downloadIdentityReference(item, currentLookType + "-current-look")}
+                    >
+                      <Download size={13} />
+                    </button>
                     <button
                       type="button"
                       className="current-look-remove"

@@ -225,7 +225,7 @@ html[data-diario-appearance="dark"] .settings-static-row {
 .private-login input{display:block;width:100%;height:43px;margin-top:6px;padding:8px 10px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:color-mix(in oklab,var(--cream) 55%,transparent);color:var(--foreground);font:15px var(--font-display);outline:none}
 .private-login input:focus{border-color:var(--cherry)}.private-login form>button{width:100%;margin-top:8px;border-radius:2px;background:var(--wine);color:var(--cream);font:15px var(--font-display)}
 .private-error{margin:14px 0 0;color:var(--cherry);font:13px/1.4 var(--font-display)}
-.screen-scroll:has(.live-chat-screen){overflow:hidden;padding-bottom:72px}.live-chat-screen{height:calc(100dvh - 106px);display:flex;flex-direction:column;position:relative;isolation:isolate;background:var(--cream)}
+.screen-chat:has(.live-chat-screen){overflow:hidden;padding-bottom:72px}.live-chat-screen{height:calc(100dvh - 106px);display:flex;flex-direction:column;position:relative;isolation:isolate;background:var(--cream)}
 .live-chat-screen:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.16;background-image:repeating-linear-gradient(87deg,transparent 0,transparent 13px,color-mix(in oklab,var(--brown) 5%,transparent) 14px,transparent 15px),radial-gradient(circle at 14% 8%,color-mix(in oklab,var(--rose) 12%,transparent),transparent 28%)}
 .live-chat-header{flex:0 0 78px;padding:13px 19px 12px;display:grid;grid-template-columns:48px 1fr 50px;align-items:center;gap:12px;position:relative;border-bottom:1px solid color-mix(in oklab,var(--cherry) 42%,transparent);background:color-mix(in oklab,var(--cream) 93%,var(--blush));z-index:5}
 .live-chat-header:after{content:"";position:absolute;left:78px;right:18px;bottom:4px;height:2px;border-top:1px dotted color-mix(in oklab,var(--rose) 48%,transparent)}
@@ -316,7 +316,7 @@ html[data-diario-appearance="dark"] .settings-static-row {
 .diary-owner-tabs,.gallery-tabs{display:flex;gap:5px;padding:12px 25px 4px}.diary-owner-tabs button,.gallery-tabs button{border:1px solid var(--border);background:transparent;border-radius:14px;padding:6px 13px;font:9px var(--font-body);color:var(--muted-foreground)}.diary-owner-tabs button.active,.gallery-tabs button.active{background:var(--blush);color:var(--wine);border-color:transparent}
 
 /* messenger-style Chat */
-.screen-scroll:has(.messenger-chat){padding-bottom:72px;overflow:hidden}.messenger-chat{--chat-bg:var(--cream);--chat-panel:color-mix(in oklab,var(--paper) 92%,var(--cream));--chat-mine:color-mix(in oklab,var(--blush) 85%,var(--paper));--chat-theirs:var(--paper);--chat-ink:var(--foreground);--chat-accent:var(--wine);height:calc(100dvh - 106px);display:flex;flex-direction:column;background:var(--chat-bg);color:var(--chat-ink);position:relative;isolation:isolate}
+.screen-chat:has(.messenger-chat){padding-bottom:var(--app-content-bottom-space)!important;overflow:hidden;min-height:0}.messenger-chat{--chat-bg:var(--cream);--chat-panel:color-mix(in oklab,var(--paper) 92%,var(--cream));--chat-mine:color-mix(in oklab,var(--blush) 85%,var(--paper));--chat-theirs:var(--paper);--chat-ink:var(--foreground);--chat-accent:var(--wine);height:100%;min-height:0;max-height:100%;display:flex;flex-direction:column;background:var(--chat-bg);color:var(--chat-ink);position:relative;isolation:isolate}
 .messenger-chat:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.15;background-image:radial-gradient(circle at 18% 12%,color-mix(in oklab,var(--rose) 16%,transparent),transparent 22%),repeating-linear-gradient(92deg,transparent 0 18px,color-mix(in oklab,var(--brown) 4%,transparent) 19px,transparent 20px)}
 .chat-theme-cherry{--chat-bg:color-mix(in oklab,var(--wine) 18%,var(--paper));--chat-panel:color-mix(in oklab,var(--wine) 25%,var(--paper));--chat-mine:color-mix(in oklab,var(--cherry) 60%,var(--paper));--chat-theirs:color-mix(in oklab,var(--paper) 88%,var(--blush))}.chat-theme-old-letter{--chat-bg:oklch(.89 .034 69);--chat-panel:oklch(.86 .039 63);--chat-mine:oklch(.72 .055 48);--chat-theirs:oklch(.92 .028 72);--chat-ink:oklch(.26 .035 45)}.chat-theme-soft-rose{--chat-bg:oklch(.93 .029 40);--chat-panel:oklch(.91 .034 35);--chat-mine:oklch(.84 .054 26);--chat-theirs:oklch(.955 .02 60);--chat-ink:oklch(.28 .04 35)}.chat-theme-midnight{--chat-bg:oklch(.18 .036 20);--chat-panel:oklch(.23 .043 21);--chat-mine:oklch(.38 .075 18);--chat-theirs:oklch(.27 .04 24);--chat-ink:oklch(.92 .018 72);--chat-accent:oklch(.76 .08 18)}
 .chat-adapt-time.chat-time-golden{--chat-bg:color-mix(in oklab,var(--chat-bg) 72%,oklch(.72 .08 45));--chat-panel:color-mix(in oklab,var(--chat-panel) 75%,oklch(.63 .07 35))}.chat-adapt-time.chat-time-night{--chat-bg:oklch(.225 .036 24);--chat-panel:oklch(.28 .042 26);--chat-mine:oklch(.40 .074 20);--chat-theirs:oklch(.31 .04 28);--chat-ink:oklch(.92 .018 72);--chat-accent:oklch(.75 .083 18)}.chat-adapt-time.chat-time-late{--chat-bg:oklch(.16 .034 20);--chat-panel:oklch(.215 .039 22);--chat-mine:oklch(.34 .072 18);--chat-theirs:oklch(.255 .04 24);--chat-ink:oklch(.92 .018 72);--chat-accent:oklch(.73 .08 18)}
@@ -2363,3 +2363,522 @@ html[data-diario-time-theme="continuous"] .statusbar {
 }
 
 
+
+
+/* ROMANTIC VINTAGE CONTROL LANGUAGE — one soft radius across the app */
+button:not(.composer-plus):not(.live-send):not(.gallery-photo-select-toggle):not(.gallery-lightbox-close) {
+  border-radius: 18px;
+  transition: border-color .18s ease, background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+button:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--wine) 65%, white);
+  outline-offset: 3px;
+}
+button:active:not(:disabled) {
+  transform: translateY(1px) scale(.99);
+}
+
+/* The Gallery is a photo surface first; its controls should be easy to tap. */
+.gallery-photo-media button,
+.gallery-photo-select-toggle,
+.gallery-viewer-controls button {
+  min-width: 42px;
+  min-height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.gallery-photo-media button svg,
+.gallery-viewer-controls button svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* Keepsakes should feel like opening a small illustrated box, not an empty tab. */
+.keepsakes-empty {
+  border: 1px solid color-mix(in oklab, var(--wine) 16%, var(--divider));
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in oklab, var(--blush) 30%, transparent), transparent 58%),
+    linear-gradient(145deg, color-mix(in oklab, var(--paper) 94%, white), color-mix(in oklab, var(--cream) 92%, var(--blush)));
+  box-shadow: 0 12px 28px color-mix(in oklab, var(--wine) 7%, transparent), inset 0 1px 0 rgb(255 255 255 / 65%);
+}
+.keepsakes-empty-art {
+  width: 112px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 5px;
+  border-radius: 28px;
+  background: color-mix(in oklab, var(--blush) 22%, var(--paper));
+  color: var(--wine);
+}
+.keepsakes-empty-art svg {
+  width: 100px;
+  height: 100px;
+  overflow: visible;
+}
+.keepsakes-empty h2 {
+  max-width: 280px;
+  margin-inline: auto;
+  font: 25px/1.05 var(--font-display);
+}
+.keepsakes-empty p {
+  max-width: 310px;
+  margin-inline: auto;
+  line-height: 1.55;
+}
+.date-flow-empty {
+  border: 1px solid color-mix(in oklab, var(--wine) 14%, var(--divider));
+  border-radius: 24px;
+  background: linear-gradient(150deg, color-mix(in oklab, var(--paper) 96%, white), color-mix(in oklab, var(--blush) 17%, var(--paper)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 60%);
+}
+.date-flow-empty > svg {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--blush) 34%, var(--paper));
+  color: var(--wine);
+}
+
+
+/* Spotify OAuth diagnostics — explain the exact callback instead of failing silently. */
+.spotify-connection-error {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in oklab, var(--wine) 24%, var(--divider));
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--blush) 22%, var(--paper));
+  color: var(--wine);
+  font: 11px/1.5 var(--font-body);
+  overflow-wrap: anywhere;
+}
+.spotify-connection-error small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  line-height: 1.5;
+}
+.spotify-redirect-help {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font: 9px/1.5 var(--font-body);
+}
+.spotify-redirect-help code {
+  display: block;
+  margin-top: 5px;
+  padding: 7px 9px;
+  border: 1px solid color-mix(in oklab, var(--wine) 14%, var(--divider));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--cream) 90%, white);
+  color: var(--wine);
+  overflow-wrap: anywhere;
+}
+
+
+.date-flow-empty-art {
+  width: 112px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 4px;
+  border-radius: 23px;
+  background: color-mix(in oklab, var(--blush) 22%, var(--paper));
+}
+.date-flow-empty-art svg {
+  width: 112px;
+  height: 82px;
+}
+
+/* Chat composer must reserve the bottom navigation only once.
+   The scroll surface already owns --app-content-bottom-space; a second
+   composer margin lifts the input into the middle of the conversation. */
+.screen-chat .messenger-composer-wrap,
+.screen-chat .live-composer-wrap {
+  margin-bottom: 0 !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+}
+
+
+/* Chat viewport: one explicit area above the floating navigation. */
+.phone-shell.app-shell > .app-shell-content.screen-chat {
+  display:block!important;
+  height:calc(100% - var(--app-nav-height) - var(--app-nav-bottom) - 10px)!important;
+  max-height:calc(100% - var(--app-nav-height) - var(--app-nav-bottom) - 10px)!important;
+  min-height:0!important;
+  padding:env(safe-area-inset-top) 0 0!important;
+  overflow:hidden!important;
+  overscroll-behavior:none!important;
+}
+.screen-chat .messenger-chat {
+  display:flex!important; flex-direction:column!important;
+  width:100%!important; height:100%!important; min-height:0!important;
+  max-height:100%!important; overflow:hidden!important;
+}
+.screen-chat .messenger-header,
+.screen-chat .chat-profile-inline-error,
+.screen-chat .chat-now-playing,
+.screen-chat .chat-floating-date { flex:0 0 auto!important; }
+.screen-chat .messenger-conversation,
+.screen-chat .live-conversation {
+  flex:1 1 0%!important; min-height:0!important; height:auto!important; overflow:hidden!important;
+}
+.screen-chat .messenger-messages { min-height:100%!important; overscroll-behavior:contain; }
+.screen-chat .messenger-composer-wrap,
+.screen-chat .live-composer-wrap {
+  position:relative!important; inset:auto!important; z-index:25!important;
+  flex:0 0 auto!important; flex-shrink:0!important; margin:0!important;
+  padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
+}
+.screen-chat .conversation-scroll {
+  position:absolute!important; right:14px!important; bottom:12px!important; left:auto!important;
+  z-index:24!important; width:42px!important; height:42px!important;
+  min-width:42px!important; min-height:42px!important;
+  border:1px solid color-mix(in oklab,var(--chat-accent) 24%,transparent)!important;
+  border-radius:50%!important; background:color-mix(in oklab,var(--chat-panel) 96%,white)!important;
+  color:var(--chat-accent)!important;
+  box-shadow:0 5px 18px color-mix(in oklab,var(--chat-ink) 15%,transparent)!important;
+}
+.screen-chat .messenger-message,.screen-chat .messenger-bubble {
+  touch-action:pan-y; -webkit-tap-highlight-color:transparent;
+}
+.screen-chat .messenger-message { cursor:pointer; }
+
+/* Home clock: an elegant detail, not a pill. */
+.home-experience-screen .home-time-stamp {
+  padding:0!important; border:0!important; border-radius:0!important;
+  background:transparent!important; box-shadow:none!important;
+  color:#8a6660!important; font:italic 15px/1 var(--font-display)!important;
+  letter-spacing:.015em;
+}
+
+/* Gallery selection marks should never compete with the photographs. */
+.gallery-photo-grid > figure.gallery-photo-item {
+  position:relative!important; min-width:0; aspect-ratio:4/5;
+  overflow:hidden; border-radius:18px; background:var(--paper-deep);
+}
+.gallery-photo-grid > figure.gallery-photo-item > img {
+  display:block; width:100%; height:100%; aspect-ratio:4/5; object-fit:cover;
+}
+.gallery-photo-media { border-width:3px!important; }
+.gallery-photo-select-toggle {
+  position:absolute!important; top:8px!important; right:8px!important; z-index:5!important;
+  display:grid!important; place-items:center!important; width:28px!important; height:28px!important;
+  min-width:28px!important; min-height:28px!important; padding:0!important;
+  border:1px solid rgba(255,250,242,.88)!important; border-radius:50%!important;
+  background:rgba(255,249,240,.82)!important; color:#713747!important;
+  box-shadow:0 2px 9px rgba(40,22,24,.16)!important; font:12px/1 var(--font-body)!important;
+  backdrop-filter:blur(8px);
+}
+.gallery-photo-select-toggle[aria-pressed="true"] {
+  background:#713747!important; color:#fff8ed!important; border-color:#fff8ed!important;
+}
+
+/* Wardrobe: clear dressing-room tabs and generous garment portraits. */
+.wardrobe-live .wardrobe-owner-tabs,
+.wardrobe-live .wardrobe-view-tabs,
+.wardrobe-live .wardrobe-category-tabs {
+  background:linear-gradient(145deg,#f7ebdf,#ead8ce)!important;
+  border-color:rgba(113,55,71,.18)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 7px 18px rgba(78,42,48,.06);
+}
+.wardrobe-live .wardrobe-owner-tabs button,
+.wardrobe-live .wardrobe-view-tabs button,
+.wardrobe-live .wardrobe-category-tabs button {
+  min-height:42px!important; font:12px var(--font-display)!important;
+}
+.wardrobe-live .wardrobe-owner-tabs button.active,
+.wardrobe-live .wardrobe-view-tabs button.active,
+.wardrobe-live .wardrobe-category-tabs button.active {
+  background:#fff9f0!important; color:#713747!important;
+  box-shadow:0 4px 12px rgba(74,35,45,.12),inset 0 1px 0 #fff!important;
+}
+.wardrobe-live .wardrobe-item-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:15px!important; padding:12px 15px 24px!important;
+}
+.wardrobe-live .wardrobe-item {
+  display:flex!important; flex-direction:column!important; min-width:0; padding:9px!important;
+  border:1px solid rgba(113,55,71,.16)!important; border-radius:22px!important;
+  background:linear-gradient(155deg,#fffaf3,#f1e3d7)!important;
+  box-shadow:0 10px 24px rgba(68,39,42,.08)!important;
+}
+.wardrobe-live .wardrobe-item-image {
+  width:100%!important; height:176px!important; min-height:176px!important;
+  display:grid; place-items:center; overflow:hidden; border-radius:16px!important;
+  background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.86),transparent 60%),linear-gradient(145deg,#f4e7d8,#e4d0c2 58%,#d6c1b2)!important;
+}
+.wardrobe-live .wardrobe-item-image img {
+  display:block; width:100%!important; height:100%!important; object-fit:contain!important;
+}
+.wardrobe-live .wardrobe-item > span { display:grid; gap:4px; min-width:0; padding:10px 3px 5px; }
+.wardrobe-live .wardrobe-item > span strong { color:#62404a; font:500 16px/1.12 var(--font-display); }
+.wardrobe-live .wardrobe-item > span small { color:#92716d; font:9px/1.35 var(--font-body); }
+.wardrobe-live .wardrobe-item .wardrobe-wear-button {
+  align-self:stretch; min-height:36px!important; margin-top:5px;
+  border:1px solid rgba(113,55,71,.18)!important; border-radius:999px!important;
+  background:#f2e1dc!important; color:#713747!important; font:10px var(--font-body)!important;
+}
+@media(max-width:360px) {
+  .wardrobe-live .wardrobe-item-grid { gap:10px!important; padding-inline:11px!important; }
+  .wardrobe-live .wardrobe-item-image { height:148px!important; min-height:148px!important; }
+}
+
+/* A small envelope flap rotates open; the paper follows it out. */
+.letters-live .letter-envelope-visual {
+  overflow:hidden!important; perspective:520px; transform-style:preserve-3d;
+  background:linear-gradient(145deg,#fbf1e6,#ead7c9)!important;
+}
+.letters-live .letter-envelope-flap {
+  top:0!important; left:0!important; width:100%!important; height:58%!important;
+  border:0!important; border-radius:0!important;
+  background:linear-gradient(180deg,#f5e4d8,#e7c9c0)!important;
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  transform:rotateX(0deg)!important; transform-origin:50% 0%!important;
+  transform-style:preserve-3d; backface-visibility:hidden; z-index:3;
+}
+.letters-live .letter-envelope-visual > svg {
+  position:relative; z-index:4; transition:opacity 220ms ease,transform 260ms ease;
+}
+.letters-live .letters-saved-item.is-expanded .letter-envelope-flap { transform:rotateX(178deg)!important; }
+.letters-live .letters-saved-item.is-expanded .letter-open-content {
+  animation:letter-paper-out 560ms cubic-bezier(.16,.84,.22,1) both;
+}
+@media(prefers-reduced-motion:reduce) {
+  .letters-live .letter-envelope-flap,.letters-live .letter-open-content { animation:none!important; transition:none!important; }
+}
+
+
+/* Chat layout — target the real chat root, not a route wrapper that may not exist. */
+.screen-chat:has(.live-chat-screen) {
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.live-chat-screen.messenger-chat {
+  display:flex!important;
+  flex:1 1 0%!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+  padding-bottom:max(6px,env(safe-area-inset-bottom))!important;
+}
+.live-chat-screen .messenger-header,
+.live-chat-screen .chat-profile-inline-error,
+.live-chat-screen .chat-now-playing,
+.live-chat-screen .chat-floating-date { flex:0 0 auto!important; }
+.live-chat-screen .live-conversation.messenger-conversation {
+  position:relative!important;
+  flex:1 1 0%!important;
+  width:100%!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:hidden!important;
+}
+.live-chat-screen .live-messages.messenger-messages {
+  min-height:100%!important;
+  padding-bottom:16px!important;
+  overscroll-behavior:contain!important;
+}
+.live-chat-screen .live-composer-wrap.messenger-composer-wrap {
+  position:relative!important;
+  inset:auto!important;
+  z-index:25!important;
+  flex:0 0 auto!important;
+  flex-shrink:0!important;
+  width:100%!important;
+  margin:0!important;
+  padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;
+}
+.live-chat-screen .conversation-scroll {
+  position:absolute!important;
+  right:14px!important;
+  bottom:14px!important;
+  left:auto!important;
+  z-index:40!important;
+  width:42px!important;
+  height:42px!important;
+  min-width:42px!important;
+  min-height:42px!important;
+  border:1px solid color-mix(in oklab,var(--chat-accent) 24%,transparent)!important;
+  border-radius:50%!important;
+  background:color-mix(in oklab,var(--chat-panel) 96%,white)!important;
+  color:var(--chat-accent)!important;
+  box-shadow:0 5px 18px color-mix(in oklab,var(--chat-ink) 15%,transparent)!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+.live-chat-screen .messenger-message,
+.live-chat-screen .messenger-bubble {
+  touch-action:pan-y!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+.live-chat-screen .messenger-message { cursor:pointer; }
+
+/* Moments are an intentional scrapbook, not a feed of every asset. */
+.connected-memory-node,
+.connected-memory-create,
+.connected-object-picker,
+.connected-diary-object {
+  color:#5b3a3d!important;
+  background:linear-gradient(150deg,#fff8ee,#f2e3d6)!important;
+  border-color:rgba(111,61,66,.2)!important;
+}
+.connected-memory-node > strong,
+.connected-memory-node > p,
+.connected-memory-node > small,
+.connected-memory-node time,
+.connected-memory-month > header strong,
+.connected-screen-intro h1,
+.connected-screen-intro p {
+  color:#65464a!important;
+  -webkit-text-fill-color:#65464a!important;
+}
+.connected-memory-node > p { font:12px/1.5 var(--font-display)!important; }
+.connected-memory-node { border-radius:17px!important; box-shadow:0 8px 22px rgba(76,45,44,.07)!important; }
+.connected-memory-previews img { width:64px!important;height:64px!important; }
+
+.bottom-nav { background:rgba(248,240,229,.96)!important;border-top:1px solid rgba(103,67,61,.13)!important;box-shadow:0 -8px 26px rgba(67,42,40,.055)!important; }
+.bottom-nav button { color:#927a72!important; }
+.bottom-nav button.active { color:#642b36!important; }
+.bottom-nav button.active::before { width:20px!important;height:2px!important;background:#7c3544!important;top:4px!important; }
+.bottom-nav button.active::after { width:4px!important;height:4px!important;background:#b66b73!important;top:8px!important; }
+.bottom-nav button.active svg { stroke-width:1.8!important; }
+.theme-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important; }
+.theme-grid button { min-height:60px;border-radius:13px!important;padding:9px!important; }
+.theme-swatch { width:36px!important;height:36px!important;border-radius:10px!important; }
+.swatch-garden { background:linear-gradient(135deg,#dce2d0 0 48%,#71856a 48% 70%,#c78e91 70%)!important; }
+.swatch-lavender { background:linear-gradient(135deg,#d9cbdc 0 48%,#9c7fa6 48% 70%,#f3e7e4 70%)!important; }
+.swatch-oxblood { background:linear-gradient(135deg,#291017 0 48%,#742b3b 48% 70%,#d7aaa0 70%)!important; }
+.swatch-cherry { background:linear-gradient(135deg,#310d18 0 48%,#7b2638 48% 72%,#d49a9c 72%)!important; }
+.bubble-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.bubble-preview { min-height:36px;display:flex;align-items:center;justify-content:center; }
+.preview-rounded { border-radius:20px!important;background:#dfb5b4!important; }
+.preview-postcard { border-radius:3px 12px 3px 12px!important;border:1px solid #c6a89a;background:repeating-linear-gradient(180deg,#fff8ef 0 17px,#eadfd3 18px 19px)!important; }
+.preview-outline { border:1.5px solid #9b6570!important;background:transparent!important;border-radius:15px!important; }
+
+
+/* Keep a continuous, visible upper edge on the floating main navigation. */
+.bottom-nav {
+  position: absolute !important;
+  isolation: isolate !important;
+  border-top: 1px solid color-mix(in oklab, var(--wine-deep, var(--wine)) 24%, var(--divider)) !important;
+  box-shadow: 0 -8px 24px rgb(53 29 25 / 7%) !important;
+}
+.bottom-nav::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 1px !important;
+  pointer-events: none !important;
+  background: color-mix(in oklab, var(--wine) 28%, transparent) !important;
+  opacity: 1 !important;
+}
+.bottom-nav button {
+  position: relative !important;
+}
+
+
+/* Make the jump-to-latest control unmistakable and reachable above the composer. */
+.live-chat-screen .conversation-scroll {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  min-width: 42px !important;
+  max-width: calc(100% - 28px) !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 13px !important;
+  border-radius: 999px !important;
+  white-space: nowrap !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+.live-chat-screen .conversation-scroll-label {
+  display: inline !important;
+  font: 600 11px/1 var(--font-body) !important;
+  letter-spacing: .01em !important;
+}
+
+
+/* Gallery tiles: one stable row flow, no rotated/overlapping figure boxes on mobile. */
+.gallery-live .gallery-photo-grid{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  grid-auto-rows:auto!important;
+  align-content:start!important;
+  align-items:start!important;
+  gap:12px!important;
+}
+.gallery-live .gallery-photo-grid>.gallery-photo-item{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  aspect-ratio:auto!important;
+  margin:0!important;
+  transform:none!important;
+  contain:layout paint!important;
+}
+.gallery-live .gallery-photo-grid>.gallery-photo-item>.gallery-photo-media{
+  position:relative!important;
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:4/5!important;
+  overflow:hidden!important;
+}
+.gallery-live .gallery-photo-grid>.gallery-photo-item>.gallery-photo-media>img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  aspect-ratio:auto!important;
+  object-fit:cover!important;
+}
+.gallery-live .gallery-photo-grid>.gallery-photo-item>img{
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  aspect-ratio:4/5!important;
+  object-fit:cover!important;
+}
+
+
+/* iOS Safari: keep the active tab as the single, native vertical scroll surface. */
+.phone-shell.app-shell {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 0 !important;
+}
+.phone-shell.app-shell > .app-shell-content.screen-scroll {
+  display: block !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  max-height: none !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y !important;
+  pointer-events: auto !important;
+}
+.phone-shell.app-shell > .app-shell-content.screen-scroll > * {
+  touch-action: pan-y;
+}
