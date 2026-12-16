@@ -156,7 +156,8 @@ describe("Dear Dominic shared visual system", () => {
     expect(activeStylesheet).not.toContain("More: voltar para lista bonita");
     expect(activeStylesheet).not.toContain("Music: botão Send to chat no lugar certo");
     expect(activeStylesheet).not.toContain("Chat volta a ser uma tela fechada");
-    expect(activeStylesheet).not.toContain(".screen-chat .messenger-header");
+    // The global flex rule keeps the chat header fixed at the top; scoped visual polish lives below.
+    expect(activeStylesheet).toContain(".screen-chat .messenger-header");
     expect(screenStyles).toContain("More: voltar para lista bonita");
     expect(screenStyles).toContain("Music: botão Send to chat no lugar certo");
     expect(screenStyles).toContain("Chat volta a ser uma tela fechada");

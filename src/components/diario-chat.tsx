@@ -1219,12 +1219,13 @@ const activeListeningLabel =
       ? "DOMINIC IS LISTENING"
       : "ALLOAH IS LISTENING";
 
-  type AlloahLocation = "home" | "work" | "out";
+  type AlloahLocation = "home" | "work" | "on_my_way" | "out";
   const [alloahLocation, setAlloahLocation] = useState<AlloahLocation | null>(null);
   const [alloahPresenceOpen, setAlloahPresenceOpen] = useState(false);
   const alloahLocationOptions: { value: AlloahLocation; label: string }[] = [
     { value: "home", label: "Home" },
     { value: "work", label: "Work" },
+    { value: "on_my_way", label: "On my way" },
     { value: "out", label: "Out" },
   ];
 
@@ -1235,8 +1236,7 @@ const activeListeningLabel =
       .then(({ data, error }) => {
         if (error) throw error;
         const value = data?.alloah_location;
-        const normalized = value === "on_my_way" ? "out" : value;
-        if (!cancelled && ["home","work","out"].includes(normalized ?? "")) setAlloahLocation(normalized as AlloahLocation);
+        if (!cancelled && ["home","work","on_my_way","out"].includes(value ?? "")) setAlloahLocation(value as AlloahLocation);
       })
       .catch((error) => console.error("Could not load Alloah presence:", error));
     return () => { cancelled = true; };
