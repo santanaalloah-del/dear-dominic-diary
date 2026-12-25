@@ -2882,3 +2882,23 @@ button:active:not(:disabled) {
 .phone-shell.app-shell > .app-shell-content.screen-scroll > * {
   touch-action: pan-y;
 }
+
+
+/* Chat composer clearance above the floating iOS tab bar */
+.screen-chat:has(.messenger-chat) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 34px);
+  max-height: calc(100dvh - 34px);
+  min-height: 0;
+  box-sizing: border-box;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+  overflow: hidden;
+}
+
+.screen-chat:has(.messenger-chat) > .messenger-chat {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
