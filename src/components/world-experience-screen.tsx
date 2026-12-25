@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import "./home-world-photography.css";
 import { ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Check, ChevronRight, Clapperboard, Coffee, Heart, LoaderCircle, MapPin, Music2, Store, Trees, Waves } from "lucide-react";
 import { usePrivateDiario } from "@/components/private-diario";
 import { createPlace, getDates, getPlaces, type DiarioItem } from "@/lib/diario-world";
@@ -22,6 +24,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const [busyAction, setBusyAction] = useState<"save" | "date" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const placesSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!initialPlaceId) return;
@@ -45,14 +48,19 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   const district = getWorldDistrict(districtId);
   const places = useMemo(() => getWorldPlacesInDistrict(districtId), [districtId]);
   const selectedPlace = places.find((place) => place.id === selectedPlaceId) ?? places[0] ?? null;
-  const savedCatalogIds = useMemo(() => new Set(savedPlaces.map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
-  const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id) ?? null : null;
+  const savedCatalogIds = useMemo(() => new Set(savedPlaces.filter((place) => place.data?.world?.contentState !== "preview").map((place) => place.data?.world?.catalogId).filter((id): id is string => typeof id === "string")), [savedPlaces]);
+  const selectedSavedRecord = selectedPlace ? savedPlaces.find((place) => place.data?.world?.catalogId === selectedPlace.id && place.data?.world?.contentState !== "preview") ?? null : null;
+
+  // City illustrations are created only when Alloah explicitly asks for one.
 
   function chooseDistrict(nextId: WorldDistrictId) {
     setDistrictId(nextId);
     const firstPlace = getWorldPlacesInDistrict(nextId)[0];
     if (firstPlace) setSelectedPlaceId(firstPlace.id);
     setNotice(null);
+    window.requestAnimationFrame(() => {
+      placesSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   }
 
   function choosePlaceFromMap(placeId: string) {
@@ -70,6 +78,25 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
       const latestPlaces = await getPlaces(session.user.id);
       const alreadySaved = latestPlaces.find((item) => item.data?.world?.catalogId === place.id);
       if (alreadySaved) {
+        const existingWorld = alreadySaved.data?.world ?? {};
+        if (existingWorld.contentState === "preview") {
+          const nextData = {
+            ...(alreadySaved.data ?? {}),
+            placeStatus: "saved",
+            world: { ...existingWorld, contentState: "kept" },
+          };
+          const { data: updated, error: updateError } = await supabase
+            .from("diario_items")
+            .update({ data: nextData })
+            .eq("user_id", session.user.id)
+            .eq("id", alreadySaved.id)
+            .select("*")
+            .single();
+          if (updateError) throw updateError;
+          setSavedPlaces((current) => current.map((item) => item.id === updated.id ? updated as DiarioItem : item));
+          setNotice("Saved to your Places collection. It is kept, not yet a lived memory.");
+          return;
+        }
         setSavedPlaces(latestPlaces.filter((item) => Boolean(item.data?.world?.catalogId)));
         setNotice("This place is already in your Places collection.");
         return;
@@ -107,24 +134,28 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
   return (
     <section className="world-experience-screen visual-polished">
       <header className="world-heading">
-        <p className="type-overline">THE WORLD · EXPLORATION</p>
-        <h1>The city, still unfolding.</h1>
-        <p className="intro-copy">A fictional place of our own. Choose a neighborhood, find somewhere to go, and keep the places you want to return to.</p>
+        <p className="type-overline">OUR FICTIONAL CITY</p>
+        <h1>A city of our own.</h1>
+        <p className="intro-copy">This is the little city that belongs to your story — not a real-world map. Start with a neighborhood, then choose a place to visit or keep for later.</p>
       </header>
       <div className="world-preview-note"><span>TAKE YOUR TIME</span><p>Little corners to discover, places to return to, and more of the city waiting beyond them.</p></div>
-      <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
       <section className="world-district-section">
         <div className="world-section-heading"><div><span className="type-overline">CHOOSE AN AREA</span><h2>Neighborhoods</h2></div><span>{WORLD_DISTRICTS.length} areas</span></div>
         <div className="world-district-list">
-          {WORLD_DISTRICTS.map((item, index) => (
+          {WORLD_DISTRICTS.map((item, index) => {
+            const districtScene = WORLD_PLACES.find((place) => place.districtId === item.id);
+            return (
             <button key={item.id} type="button" className={"world-district-choice" + (districtId === item.id ? " is-active" : "")} onClick={() => chooseDistrict(item.id)} aria-pressed={districtId === item.id}>
-              <span className={"world-district-art district-art-" + item.scene}><i /><i /><i /></span>
+              <div className={"world-district-art district-art-" + item.scene}>
+                {districtScene ? <WorldPlaceScene place={districtScene} showCaption={false} /> : <><i /><i /><i /></>}
+              </div>
               <span className="world-district-copy"><small>{String(index + 1).padStart(2, "0")} · DISTRICT</small><strong>{item.name}</strong><em>{item.subtitle}</em></span><ChevronRight size={16} />
             </button>
-          ))}
+          );})}
         </div>
       </section>
-      <section className="world-places-section">
+      <WorldMapIllustration selectedDistrict={districtId} selectedPlaceId={selectedPlaceId} onSelectDistrict={chooseDistrict} onSelectPlace={choosePlaceFromMap} />
+      <section className="world-places-section" ref={placesSectionRef}>
         <div className="world-section-heading"><div><span className="type-overline">{district.name.toUpperCase()}</span><h2>Places to discover</h2></div><span>{places.length} places</span></div>
         <p className="world-district-atmosphere">{district.atmosphere}</p>
         <div className="world-place-list">
@@ -132,7 +163,7 @@ export function WorldExperienceScreen({ onOpen, initialPlaceId, onInitialPlaceHa
             const Icon = categoryIcons[place.category] ?? MapPin;
             const isSaved = savedCatalogIds.has(place.id);
             return <button key={place.id} type="button" className={"world-place-row" + (selectedPlaceId === place.id ? " is-selected" : "")} onClick={() => { setSelectedPlaceId(place.id); setNotice(null); }} aria-pressed={selectedPlaceId === place.id}>
-              <span className={"world-place-thumb world-scene-" + place.scene}><Icon size={22} /></span>
+              <span className={"world-place-thumb world-scene-" + place.scene}><WorldPlaceScene place={place} showCaption={false} /></span>
               <span className="world-place-copy"><small>{place.category.toUpperCase()}</small><strong>{place.name}</strong><em>{place.signature}</em></span>
               {isSaved ? <Heart size={16} fill="currentColor" /> : <ChevronRight size={16} />}
             </button>;

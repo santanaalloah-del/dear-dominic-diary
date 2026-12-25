@@ -80,10 +80,6 @@ import {
 } from "@/lib/time-mood";
 
 import {
-  getCurrentDominicState,
-  type DominicState,
-} from "@/lib/dominic-state";
-import {
   addItemToMemory,
   addClothingToLook,
   addPhotoToGalleryAlbum,
@@ -733,27 +729,8 @@ function HomeScreen({
   time: TimeMoodState;
   onOpenRoom: (roomId: string) => void;
 }) {
-  const { session } = usePrivateDiario();
-  const [dominicState, setDominicState] = useState<DominicState | null>(null);
   const [showFloorPlan, setShowFloorPlan] = useState(false);
   const [activeHomeRoom, setActiveHomeRoom] = useState("living");
-
-  useEffect(() => {
-    if (!session?.user?.id) return;
-    let cancelled = false;
-
-    const refresh = async () => {
-      const state = await getCurrentDominicState(session.user.id);
-      if (!cancelled) setDominicState(state);
-    };
-
-    void refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
-  }, [session?.user?.id]);
 
   const rooms = [
     { id: "living", label: "Living", title: "Living Room", image: livingRoomEmpty },
@@ -807,14 +784,6 @@ function HomeScreen({
             <small>{time.dateLabel}</small>
           </div>
         </header>
-
-        {dominicState && dominicState.location === activeRoom.id && (
-          <div className="apartment-home-dominic">
-            <span>DOMINIC NOW</span>
-            <strong>{dominicState.activity.replaceAll("_", " ")}</strong>
-            <small>{activeRoom.title.toLowerCase()}</small>
-          </div>
-        )}
 
         <button
           type="button"
@@ -881,38 +850,6 @@ function RoomScreen({
   onOpenRoom: (roomId: string) => void;
 }) {
   const { session } = usePrivateDiario();
-
-  const [dominicState, setDominicState] =
-  useState<DominicState | null>(null);
-
-useEffect(() => {
-  if (!session?.user?.id) return;
-
-  let cancelled = false;
-
-  const refreshDominic = async () => {
-    const state =
-      await getCurrentDominicState(
-        session.user.id
-      );
-
-    if (!cancelled) {
-      setDominicState(state);
-    }
-  };
-
-  void refreshDominic();
-
-  const timer = window.setInterval(
-    refreshDominic,
-    60_000
-  );
-
-  return () => {
-    cancelled = true;
-    window.clearInterval(timer);
-  };
-}, [session?.user?.id]);
 
   const [homeObjects, setHomeObjects] = useState<DiarioItem[]>([]);
   const [loadingObjects, setLoadingObjects] = useState(true);
@@ -1384,19 +1321,6 @@ placeholder="Object name"
           src={room.image}
           alt={`Empty ${room.label}`}
         />
-
-        {dominicState?.location === roomId && (
-  <div className="room-dominic-presence">
-    <small>DOMINIC IS HERE</small>
-
-    <strong>
-      {dominicState.activity.replaceAll(
-        "_",
-        " "
-      )}
-    </strong>
-  </div>
-)}
 
         <div
   className="room-night-wash"

@@ -2,8 +2,56 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { WORLD_CATALOG_STATE, WORLD_DISTRICTS, WORLD_PLACES, getWorldPlacesInDistrict } from "../src/lib/fictional-world";
 import { getDateSceneOptions, getDateSceneProgress, readDateSceneMoments } from "../src/lib/date-scene";
+import { getTimelineDisposition } from "../src/lib/timeline-classification";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+describe("Dear Dominic experience polish", () => {
+  test("keeps the chat composer at the bottom of the available app viewport", () => {
+    const styles = read("../src/styles.css");
+    expect(styles).toContain("height:calc(100% - var(--app-nav-height) - var(--app-nav-bottom) - 10px)");
+    expect(styles).toContain("flex:1 1 0%");
+    expect(styles).toContain(".screen-chat .conversation-scroll");
+    expect(styles).toContain("margin:0!important");
+  });
+
+  test("uses Dominic's actual conversation for the Home note", () => {
+    const home = read("../src/components/home-experience-screen.tsx");
+    expect(home).toContain('supabase.functions.invoke("clever-service"');
+    expect(home).toContain("homeNoteOnly: true");
+    expect(home).toContain("recent conversation");
+    expect(home).toContain("diario-dominic-home-note-v2");
+    expect(home).not.toContain("morningNotes");
+    expect(home).not.toContain("nightNotes");
+    expect(home).toContain("writeBackToDominic");
+  });
+
+  test("includes real chat messages in Moments and can keep them", () => {
+    const chat = read("../src/components/diario-chat.tsx");
+    const memories = read("../src/components/connected-memories-screen.tsx");
+    const diaryWorld = read("../src/lib/diario-world.ts");
+    expect(chat).toContain("toggleMessageFavorite");
+    expect(chat).toContain("setChatMessageMomentFavorite");
+    expect(chat).toContain("Keep in Moments");
+    expect(chat).toContain("source_chat_message_id");
+    expect(diaryWorld).toContain("export async function setChatMessageMomentFavorite");
+    expect(diaryWorld).toContain("source_chat_message_id: messageId");
+    expect(memories).toContain("Favorite a chat");
+  });
+
+  test("keeps Gallery selection controls smaller than the photos", () => {
+    const gallery = read("../src/styles.css");
+    expect(gallery).toContain("width:28px!important");
+    expect(gallery).toContain("aspect-ratio:4/5");
+  });
+
+  test("uses painted venue scenes for fictional-city district cards", () => {
+    const world = read("../src/components/world-experience-screen.tsx");
+    expect(world).toContain("showCaption={false}");
+    expect(world).toContain("const districtScene = WORLD_PLACES.find");
+  });
+
+});
 
 describe("Dear Dominic fictional world catalog", () => {
   test("keeps the city catalog in preview until canon is approved", () => {
@@ -79,10 +127,12 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(routeSource).toContain('<HomeExperienceScreen time={time} onOpen={openScreen} />');
     expect(routeSource).toContain("<WorldExperienceScreen");
     expect(routeSource).toContain("initialPlaceId={worldPlaceToOpen}");
-    expect(homeSource).toContain("time.homeLight");
-    expect(homeSource).toContain("getDates(session.user.id)");
-    expect(homeSource).toContain("getPlaces(session.user.id)");
-    expect(homeSource).toContain("Our world right now");
+    expect(homeSource).not.toContain("time.homeLight");
+    expect(homeSource).toContain("getGalleryPhotos(session.user.id)");
+    expect(homeSource).toContain("getMemories(session.user.id)");
+    expect(homeSource).toContain("getSongs(session.user.id)");
+    expect(homeSource).toContain('onOpen("world")');
+    expect(homeSource).toContain('onOpen("dates")');
     expect(worldSource).toContain("createContextualDate");
     expect(worldSource).toContain("worldPlaceId: place.id");
     expect(worldSource).toContain('onOpen("dates", linkedDate.id)');
@@ -94,6 +144,42 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(datesScreenSource).toContain("date-world-origin");
   });
 });
+
+
+  test("generates mature cozy-game city scenes as hand-painted 2D environments", () => {
+    const routeSource = read("../src/routes/api.object-visual.ts");
+    expect(routeSource).toContain("hand-painted 2D environment illustration");
+    expect(routeSource).toContain("sophisticated cozy life-simulation game art direction");
+    expect(routeSource).toContain("never childish");
+    expect(routeSource).toContain("Not photorealistic, not a camera photograph, not 3D");
+    expect(routeSource).toContain('aspect_ratio: isPlaceScene ? "3:2" : "1:1"');
+    expect(routeSource).toContain('background: isPlaceScene ? "auto" : "transparent"');
+  });
+
+
+  test("keeps generated city previews separate from places the user has kept", () => {
+    const worldSource = read("../src/components/world-experience-screen.tsx");
+    const diaryWorldSource = read("../src/lib/diario-world.ts");
+    expect(worldSource).toContain('existingWorld.contentState === "preview"');
+    expect(worldSource).toContain('world: { ...existingWorld, contentState: "kept" }');
+    expect(worldSource).toContain('worldContentState: "kept"');
+    expect(worldSource).toContain('contentState !== "preview"');
+    expect(diaryWorldSource).toContain('"saved" | "visited" | "preview"');
+    expect(diaryWorldSource).toContain('"kept" | "preview"');
+  });
+
+  test("does not show an unkept generated preview as a Timeline keepsake", () => {
+    expect(getTimelineDisposition({ kind: "place", data: { placeStatus: "preview" } })).toBeNull();
+    expect(getTimelineDisposition({ kind: "place", data: { placeStatus: "saved" } })).toBe("kept");
+  });
+
+  test("uses the active app origin for Spotify's displayed redirect URI", () => {
+    const spotifySource = read("../src/lib/spotify.ts");
+    const routeSource = read("../src/routes/index.tsx");
+    expect(spotifySource).toContain("export function getSpotifyRedirectUri()");
+    expect(routeSource).toContain("getSpotifyRedirectUri()");
+    expect(routeSource).not.toContain("SPOTIFY_REDIRECT_URI");
+  });
 
 describe("playable Date scenes", () => {
   test("uses the activities attached to the linked fictional World place", () => {

@@ -263,11 +263,13 @@ export async function setDateVenuePurchaseVisual({
       .select("*")
       .eq("user_id", userId)
       .eq("kind", "keepsake")
-      .eq("status", "active")
+      .in("status", ["active", "archived"])
       .eq(
         "data->>source_purchase_id",
         purchaseId
       )
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
 
   if (existingKeepsake) {
@@ -370,13 +372,32 @@ export async function materializeDateVenuePurchase({
     .select("*")
     .eq("user_id", userId)
     .eq("kind", "keepsake")
-    .eq("status", "active")
+    .in("status", ["active", "archived"])
     .eq("data->>source_purchase_id", purchase.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (existingError) throw existingError;
 
   let keepsake = existing as DiarioItem | null;
+
+  // Re-adding a date purchase restores its original archived Keepsake
+  // instead of creating a duplicate record for the same purchase.
+  if (keepsake?.status === "archived") {
+    const { data: restored, error: restoreError } = await db
+      .from("diario_items")
+      .update({ status: "active" })
+      .eq("user_id", userId)
+      .eq("id", keepsake.id)
+      .eq("kind", "keepsake")
+      .eq("status", "archived")
+      .select("*")
+      .single();
+
+    if (restoreError) throw restoreError;
+    keepsake = restored as DiarioItem;
+  }
 
   if (!keepsake) {
     const lifecycle = dateVenuePurchaseLifecycle(purchase);
