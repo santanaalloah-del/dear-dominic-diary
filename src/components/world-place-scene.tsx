@@ -85,7 +85,11 @@ export function WorldPlaceScene({
 }) {
 
   return (
-    <div className={"world-place-illustration world-scene-" + place.scene}>
+    <div
+      className={"world-place-illustration world-scene-" + place.scene}
+      role="img"
+      aria-label={place.name + " illustrated scene"}
+    >
       <svg className="world-place-scene-fallback" viewBox="0 0 900 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs><linearGradient id="world-scene-light" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#f5dfbd"/><stop offset="100%" stopColor="#c98d83"/></linearGradient></defs>
         <rect width="900" height="360" fill="url(#world-scene-light)"/>

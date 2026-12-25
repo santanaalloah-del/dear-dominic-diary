@@ -17,19 +17,26 @@ describe("Dear Dominic experience polish", () => {
 
   test("uses Dominic's actual conversation for the Home note", () => {
     const home = read("../src/components/home-experience-screen.tsx");
-    expect(home).toContain('.from("messages")');
-    expect(home).toContain("setDailyNote(latestPersonalReply ?? null)");
+    expect(home).toContain('supabase.functions.invoke("clever-service"');
+    expect(home).toContain("homeNoteOnly: true");
+    expect(home).toContain("recent conversation");
+    expect(home).toContain("diario-dominic-home-note-v2");
     expect(home).not.toContain("morningNotes");
     expect(home).not.toContain("nightNotes");
     expect(home).toContain("writeBackToDominic");
   });
 
   test("includes real chat messages in Moments and can keep them", () => {
-    const moments = read("../src/components/connected-memories-screen.tsx");
-    expect(moments).toContain("getRecentChatMomentMessages");
-    expect(moments).toContain("sourceChatMessageId: message.id");
-    expect(moments).toContain("From our conversation");
-    expect(moments).toContain("Keep this message");
+    const chat = read("../src/components/diario-chat.tsx");
+    const memories = read("../src/components/connected-memories-screen.tsx");
+    const diaryWorld = read("../src/lib/diario-world.ts");
+    expect(chat).toContain("toggleMessageFavorite");
+    expect(chat).toContain("setChatMessageMomentFavorite");
+    expect(chat).toContain("Keep in Moments");
+    expect(chat).toContain("source_chat_message_id");
+    expect(diaryWorld).toContain("export async function setChatMessageMomentFavorite");
+    expect(diaryWorld).toContain("source_chat_message_id: messageId");
+    expect(memories).toContain("Favorite a chat");
   });
 
   test("keeps Gallery selection controls smaller than the photos", () => {
@@ -120,10 +127,12 @@ describe("Dear Dominic fictional world catalog", () => {
     expect(routeSource).toContain('<HomeExperienceScreen time={time} onOpen={openScreen} />');
     expect(routeSource).toContain("<WorldExperienceScreen");
     expect(routeSource).toContain("initialPlaceId={worldPlaceToOpen}");
-    expect(homeSource).toContain("time.homeLight");
-    expect(homeSource).toContain("getDates(session.user.id)");
-    expect(homeSource).toContain("getPlaces(session.user.id)");
-    expect(homeSource).toContain("Our world right now");
+    expect(homeSource).not.toContain("time.homeLight");
+    expect(homeSource).toContain("getGalleryPhotos(session.user.id)");
+    expect(homeSource).toContain("getMemories(session.user.id)");
+    expect(homeSource).toContain("getSongs(session.user.id)");
+    expect(homeSource).toContain('onOpen("world")');
+    expect(homeSource).toContain('onOpen("dates")');
     expect(worldSource).toContain("createContextualDate");
     expect(worldSource).toContain("worldPlaceId: place.id");
     expect(worldSource).toContain('onOpen("dates", linkedDate.id)');
@@ -151,10 +160,9 @@ describe("Dear Dominic fictional world catalog", () => {
   test("keeps generated city previews separate from places the user has kept", () => {
     const worldSource = read("../src/components/world-experience-screen.tsx");
     const diaryWorldSource = read("../src/lib/diario-world.ts");
-    expect(worldSource).toContain('placeStatus: "preview"');
-    expect(worldSource).toContain('worldContentState: "preview"');
-    expect(worldSource).toContain('contentState === "preview"');
-    expect(worldSource).toContain('contentState: "kept"');
+    expect(worldSource).toContain('existingWorld.contentState === "preview"');
+    expect(worldSource).toContain('world: { ...existingWorld, contentState: "kept" }');
+    expect(worldSource).toContain('worldContentState: "kept"');
     expect(worldSource).toContain('contentState !== "preview"');
     expect(diaryWorldSource).toContain('"saved" | "visited" | "preview"');
     expect(diaryWorldSource).toContain('"kept" | "preview"');

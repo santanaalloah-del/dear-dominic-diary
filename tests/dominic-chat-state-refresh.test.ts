@@ -16,12 +16,13 @@ describe("Dominic presence removal preserves Alloah's own status", () => {
     expect(chat).not.toContain("setDominicChatInteraction");
   });
 
-  test("Alloah can still choose Home, Work, or Out", () => {
-    expect(chat).toContain('type AlloahLocation = "home" | "work" | "out"');
+  test("Alloah can still choose Home, Work, On my way, or Out", () => {
+    expect(chat).toContain('type AlloahLocation = "home" | "work" | "on_my_way" | "out"');
     expect(chat).toContain('{ value: "home", label: "Home" }');
     expect(chat).toContain('{ value: "work", label: "Work" }');
+    expect(chat).toContain('{ value: "on_my_way", label: "On my way" }');
     expect(chat).toContain('{ value: "out", label: "Out" }');
-    expect(chat).toContain('value === "on_my_way" ? "out" : value');
+    expect(chat).toContain('["home","work","on_my_way","out"].includes(value ?? "")');
   });
 
   test("Home no longer displays a Dominic room or presence indicator", () => {

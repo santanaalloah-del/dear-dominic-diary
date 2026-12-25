@@ -34,7 +34,7 @@ describe("user-owned push preferences", () => {
   });
 
   test("migration protects preferences per user and preserves existing active opt-ins", () => {
-    const migration = read("../supabase/migrations/20261210193000_notification_preferences_and_quiet_hours.sql");
+    const migration = read("../supabase/migrations/20261211104536_notification_preferences_and_quiet_hours.sql");
     expect(migration).toContain("enable row level security");
     expect(migration).toContain("auth.uid() = user_id");
     expect(migration).toContain("insert into public.notification_preferences");
