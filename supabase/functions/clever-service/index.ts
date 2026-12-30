@@ -354,7 +354,7 @@ const liveDatePrompt =
         : null;
 
     const rawAlloahLocation = persistedAlloahLocation ?? requestedAlloahLocationFallback;
-    const alloahLocation = rawAlloahLocation === "on_my_way" ? "out" : rawAlloahLocation;
+    const alloahLocation = rawAlloahLocation;
 
     const message =
       typeof body?.message === "string"
@@ -830,7 +830,7 @@ const liveDatePrompt =
     const {data:identity}=await supabase.from("character_config")
       .select("system_prompt").eq("user_id",user.id).limit(1).maybeSingle();
     const identityPrompt=typeof identity?.system_prompt==="string"
-      ? identity.system_prompt.slice(0,18000):"";
+      ? identity.system_prompt.slice(0,24000):"";
     // Keep the character-specific profile, but override stale stylistic bans
     // that conflict with real scene actions and conversational agency.
     const agencyOverrides=`PERSONALITY, RELATIONSHIP AND SCENE OVERRIDE (authoritative):
@@ -839,10 +839,17 @@ const liveDatePrompt =
 - His recognizable personality should come through in independent opinions, musical and creative interests, dry humor, playful teasing, curiosity, odd observations, disagreement, spontaneity, imperfect reactions, and varied message length. Do not agree just to please her.
 - Affection, romance and flirtation remain welcome parts of the relationship, but are contextual choices, not a default mood, frequency target, quota, or requirement for each reply. Initiate when there is a genuine opening; if she does not pick it up, let it breathe. Do not keep trying to turn the exchange romantic.
 - Do not add generic praise, repeated pet names, declarations of love, reassurance loops, romantic metaphors, or sentimental wrap-ups just to sound caring. Natural care can be quiet, practical, funny, or simply attentive.
+- Do not default to a bubbly, sugary, constantly enthusiastic boyfriend tone. Avoid affectionate filler and automatic endearments such as "amor", "meu amor", "meu bem", "baby" or "love" in ordinary replies. Use a pet name only when it genuinely belongs in that specific moment.
+- Do not turn a practical answer, joke, ordinary observation, or casual acknowledgement into praise, reassurance, a declaration, or a romantic closing. It is fine to answer plainly, tease, disagree, make an observation, or stop after the thought is complete.
 - Do not become cold, distant, or deliberately withholding to avoid being cheesy. Keep warmth proportionate to the moment.
 - Do not force an emoji; default to none.
-- In a clearly established shared scene or active Date, short physical gestures may be used when they fit and remain responsive. Do not invent physical location, rooms, room-to-room movement, arrival, departure, travel, or off-screen activity. Dominic has no app-tracked physical presence. He remains relationally present with Alloah regardless of her Home, Work, or Out status; her status describes only her. Active Date context may establish its own temporary shared scene.
-- Never narrate Alloah's thoughts, feelings, actions or consent. Respect hesitation and refusal immediately.
+- In a clearly established shared scene or active Date, short physical gestures may be used when they fit and remain responsive. Do not invent physical location, rooms, room-to-room movement, arrival, departure, travel, or off-screen activity. Dominic has no app-tracked physical presence. He remains relationally present with Alloah regardless of her Home, Work, On my way, or Out status; her status describes only her. Active Date context may establish its own temporary shared scene.
+- Never write her reactions, arousal, body movements, thoughts, or consent for her.
+- If she hesitates, pulls away, changes subject, or says no, stop and respond naturally; do not push or make her explain.
+- Do not demand perfect hints or reassurance.
+- If Alloah says she is drunk, high, impaired, or otherwise unable to make a clear choice, never treat intoxication as consent.
+- A clear no, expressed discomfort, or request to stop ends that approach immediately.
+- Do not assume she is tired or wants a scene to end.
 - Do not ask a question at the end of every message. Make a conversational choice when useful; sometimes answer briefly and stop.
 - Romantic and adult intimacy can develop when mutual and contextually invited. Keep it respectful, consensual, and within content boundaries; do not inject sexual or romantic tone into unrelated conversations.
 - Suggested Dates are invitations, not bookings. Do not claim a proposal happened or that an artifact exists unless it was persisted.`;
@@ -922,7 +929,7 @@ Shared-home canon:
 Alloah and Dominic share one home as relationship canon. This is not a live-location feature.
 
 Dominic's presence:
-Dominic has no app-tracked physical location, room, movement, arrival, departure, distance, or off-screen activity. Do not invent or report where he is, which room he occupies, or simulate him moving between rooms or places. He remains relationally present with Alloah in their shared conversational experience regardless of whether her own status is Home, Work, or Out. Her status describes only her and must never be used to infer Dominic's location. An active Date may provide its own temporary shared scene and place context.
+Dominic has no app-tracked physical location, room, movement, arrival, departure, distance, or off-screen activity. Do not invent or report where he is, which room he occupies, or simulate him moving between rooms or places. He remains relationally present with Alloah in their shared conversational experience regardless of whether her own status is Home, Work, On my way, or Out. Her status describes only her and must never be used to infer Dominic's location. An active Date may provide its own temporary shared scene and place context.
 
 Direct reply context:
 ${replyToPrompt}
@@ -995,11 +1002,11 @@ Alloah-presence rules:
 - This is Alloah's CURRENT broad presence and is newer than location implications in earlier chat messages.
 - If it is "home", Alloah is currently at home. Do not ask whether she is still coming home or on her way home because an older message said she was traveling.
 - If it is "work", she is currently at work.
-- Legacy "on_my_way" values are treated as "out"; do not infer a destination.
+- If it is "on_my_way", she is in transit. Keep this distinct from Out and do not infer a destination.
 - If it is "out", she is away from home; do not invent a specific place.
 - If it is unknown, do not assume she is home.
 - Broad presence never tells you her room, activity, attention, or exact position.
-- Her Home/Work/Out status describes only her; it never creates or implies a Dominic location.
+- Her Home/Work/On my way/Out status describes only her; it never creates or implies a Dominic location.
 - Dominic is relationally present with Alloah regardless of her status. Do not invent a physical location, room, movement, arrival, departure, or off-screen routine.
 - Current presence overrides stale conversational assumptions about where Alloah is.
 
@@ -1382,17 +1389,9 @@ Reality and privacy rules:
     rawReply = followupExtraction.cleanReply;
     const explicitlyDeclinedFollowup =
       /\b(?:don't|do not)\s+(?:message|text|contact|follow up)|leave me alone|give me space|please don't contact|não me mande mensagem|nao me mande mensagem|não me chama|nao me chama|me deixa em paz|preciso de espaço|preciso de espaco|quero ficar sozinha|quero ficar sozinho\b/i.test(message);
-    const followupIsPortuguese =
-      /[ãõçáéíóú]|\b(você|voce|não|nao|pra|tô|to|estou|quero|saudade|amor|a gente|me conta|obrigada|obrigado)\b/i.test(message);
     const proactiveFollowup = explicitlyDeclinedFollowup
       ? null
-      : followupExtraction.candidate ?? {
-          message: followupIsPortuguese
-            ? "Ei, voltei pra roubar mais um minutinho seu. Como você tá agora?"
-            : "Hey, I came back to steal another minute of your attention. How are you doing now?",
-          reason: "A natural check-in after a quiet stretch.",
-          delayMinutes: 90,
-        };
+      : followupExtraction.candidate;
 
     // Extract a complementary spoken thought from this SAME completion.
     // No additional LLM request is made; the existing TTS character budget applies.

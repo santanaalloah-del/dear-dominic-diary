@@ -390,3 +390,57 @@
 .world-experience-screen .world-places-section {
   scroll-margin-top: 18px;
 }
+
+
+/* Final City card cleanup: keep each neighborhood tile a single uninterrupted surface. */
+.world-experience-screen .world-district-choice {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  background: #f6ead9 !important;
+  background-image: none !important;
+  box-shadow: 0 12px 28px rgba(68,43,39,.12) !important;
+}
+.world-experience-screen .world-district-choice > .world-district-art {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0 !important;
+}
+.world-experience-screen .world-district-choice > .world-district-copy {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 126px;
+  margin: 0;
+  padding: 13px 14px 15px !important;
+  box-sizing: border-box;
+  background: #f6ead9 !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.world-experience-screen .world-district-choice > svg {
+  display: none !important;
+}
+.world-experience-screen .world-district-choice::before,
+.world-experience-screen .world-district-choice::after,
+.world-experience-screen .world-district-copy::before,
+.world-experience-screen .world-district-copy::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.world-experience-screen .world-district-art::after {
+  pointer-events: none;
+}
+.world-experience-screen .world-district-choice,
+.world-experience-screen .world-district-copy {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}

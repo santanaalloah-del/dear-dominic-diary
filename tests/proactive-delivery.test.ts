@@ -237,10 +237,11 @@ describe("Dominic initiative and presence boundaries", () => {
     expect(service).not.toContain("togetherNow");
   });
 
-  test("Alloah keeps her own Home, Work, and Out status", () => {
-    expect(chat).toContain('type AlloahLocation = "home" | "work" | "out"');
+  test("Alloah keeps her own Home, Work, On my way, and Out status", () => {
+    expect(chat).toContain('type AlloahLocation = "home" | "work" | "on_my_way" | "out"');
     expect(chat).toContain('{ value: "home", label: "Home" }');
     expect(chat).toContain('{ value: "work", label: "Work" }');
+    expect(chat).toContain('{ value: "on_my_way", label: "On my way" }');
     expect(chat).toContain('{ value: "out", label: "Out" }');
   });
 

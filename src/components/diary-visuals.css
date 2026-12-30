@@ -8608,7 +8608,7 @@
   max-width:100%;
   margin:0;
   white-space:nowrap;
-  font-size:23px !important;
+  font-size:16px !important;
 }
 
 .screen-chat .messenger-person-name{
@@ -8619,7 +8619,7 @@
 
 .screen-chat .messenger-person-heart{
   flex:0 0 auto;
-  font-size:18px !important;
+  font-size:13px !important;
   line-height:1;
 }
 
@@ -15668,4 +15668,27 @@ circle at var(--lamp-x, 72%) var(--lamp-y, 48%),
   .gallery-live .gallery-album-item{
     transition:none !important;
   }
+}
+
+
+/* Keep Dominic's chat identity compact and secondary to the conversation. */
+.screen-chat .messenger-person h1 {
+  font-size: 16px !important;
+  line-height: 1.1 !important;
+}
+.screen-chat .messenger-person-name {
+  font-size: 16px !important;
+  font-weight: 500 !important;
+}
+.screen-chat .messenger-person-heart {
+  font-size: 12px !important;
+}
+.screen-chat .messenger-person-meta,
+.screen-chat .messenger-wearing {
+  max-width: min(100%, 150px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px !important;
+  line-height: 1.2 !important;
 }

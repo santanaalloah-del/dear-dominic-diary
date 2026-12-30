@@ -28,13 +28,13 @@ describe("Dominic fictional life persistence and presence boundaries", () => {
     expect(brain).not.toContain("Every scheduled opportunity MUST produce");
   });
 
-  test("Dominic has no physical presence state while Alloah keeps Home, Work, and Out", () => {
+  test("Dominic has no physical presence state while Alloah keeps four distinct statuses", () => {
     expect(chat).not.toContain("@/lib/dominic-state");
     expect(chat).not.toContain("dominicState");
     expect(chat).not.toContain("dominicPresence");
     expect(chat).not.toContain("change_live_state");
-    expect(chat).toContain('type AlloahLocation = "home" | "work" | "out"');
-    expect(chat).toContain('value === "on_my_way" ? "out" : value');
+    expect(chat).toContain('type AlloahLocation = "home" | "work" | "on_my_way" | "out"');
+    expect(chat).toContain('{ value: "on_my_way", label: "On my way" }');
     expect(chatBrain).toContain("Dominic has no app-tracked physical location");
     expect(chatBrain).not.toContain("Current live state:");
     expect(chatBrain).not.toContain("togetherNow");

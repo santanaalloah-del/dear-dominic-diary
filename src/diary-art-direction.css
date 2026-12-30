@@ -1135,3 +1135,9 @@ body { background: #24171d; color: var(--art-ink); }
   font:600 10px var(--font-body);
 }
 .notification-preferences-save:disabled { opacity:.55; }
+
+
+/* Remove the fading white spotlight at the upper-left of the app viewport. */
+.screen-scroll {
+  background: linear-gradient(180deg, #fbf6ec 0%, #f4ecdf 100%) !important;
+}
