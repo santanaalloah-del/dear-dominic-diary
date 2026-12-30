@@ -1165,7 +1165,10 @@
 
 /* Reserve the floating bottom navigation area so it never covers the composer. */
 .screen-chat:has(.messenger-chat) {
-  padding-bottom: var(--app-content-bottom-space) !important;
+  /* The app shell already reserves the floating navigation clearance.
+     Do not add it again here: duplicate bottom padding pushes the
+     composer below the visible chat viewport and under the tab pill. */
+  padding-bottom: 0 !important;
   overflow: hidden;
   min-height: 0;
 }
