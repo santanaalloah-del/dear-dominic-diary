@@ -20,9 +20,10 @@ describe("Dominic world-action cost gate", () => {
     expect(shouldInterpretDominicActions("I miss going out", ["We should go to the cinema on Friday."])).toBe(true);
   });
 
-  test("keeps concrete scene-location changes eligible", () => {
-    expect(shouldInterpretDominicActions("I'm going to make tea", ["*heads to the kitchen*"])).toBe(true);
-    expect(shouldInterpretDominicActions("vou sair", ["Vou pegar minha jaqueta."])).toBe(true);
+  test("does not spend an action-interpreter call on room movement or routine activity", () => {
+    expect(shouldInterpretDominicActions("I'm going to make tea", ["*heads to the kitchen*"])).toBe(false);
+    expect(shouldInterpretDominicActions("vou sair", ["Vou pegar minha jaqueta."])).toBe(false);
+    expect(shouldInterpretDominicActions("I'm in the bedroom", ["Just relaxing."])).toBe(false);
   });
 
   test("does not trigger for a photo mention without an action", () => {

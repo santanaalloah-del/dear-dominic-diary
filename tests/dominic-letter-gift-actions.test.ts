@@ -22,17 +22,24 @@ describe("Dominic letter and gift world actions", () => {
   test("supports concrete gifts as Keepsakes, not a parallel data model", () => {
     expect(chat).toContain('"give_gift"');
     expect(chat).toContain("await createKeepsake({");
-    expect(chat).toContain("Dominic gave a Gift");
+    expect(chat).toContain('initialStatus: "pending_gift"');
+    expect(chat).toContain("saved_to_box: false");
+    expect(chat).toContain("saveGiftToKeepsakes({ userId: session.user.id, keepsakeId: message.diaryItemId })");
+    expect(chat).toContain("Guardar na minha caixinha");
+    expect(chat).toContain("A little gift from Dominic");
     expect(world).toContain('kind: "keepsake"');
     expect(chat).toContain('givenBy: "dominic"');
     expect(world).toContain("given_by:");
   });
 
-  test("keeps letter presentation and delivery context", () => {
+  test("Dominic's AI letters stay in-app and cannot create physical delivery", () => {
     expect(chat).toContain("presentation: action.presentation");
-    expect(chat).toContain("deliveryLocation: action.deliveryLocation");
-    expect(world).toContain("presentation?:");
-    expect(world).toContain("deliveryLocation?:");
+    expect(chat).not.toContain("deliveryLocation: action.deliveryLocation");
+    expect(chat).not.toContain("hand_delivered_note");
+    expect(chat).not.toContain("left_at_home");
+    expect(actions).toContain('enum: ["envelope", "napkin_note"]');
+    expect(actions).not.toContain("deliveryLocation");
+    expect(world).toContain("deliveryLocation?:"); // legacy saved letters remain readable
   });
 
   test("requires grounded completed actions and rejects future promises as artifacts", () => {

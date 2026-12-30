@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { UIMessage } from "ai";
 import { ArrowDownIcon, DownloadIcon } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
 
 export type ConversationProps = ComponentProps<typeof StickToBottom>;
@@ -13,12 +13,47 @@ export type ConversationProps = ComponentProps<typeof StickToBottom>;
 export const Conversation = ({ className, ...props }: ConversationProps) => (
   <StickToBottom
     className={cn("relative flex-1 overflow-y-hidden", className)}
-    initial="smooth"
+    initial="instant"
     resize="smooth"
     role="log"
     {...props}
   />
 );
+
+
+
+/** Restore the newest messages after async history has mounted. The two
+ * animation frames let the scroll container measure its final content height
+ * before asking StickToBottom to move to the end. */
+/** Restore the newest messages after async history has mounted.
+ * Use the exact viewport/content refs provided by use-stick-to-bottom.
+ * This avoids selecting the wrong nested scroller on mobile Safari. */
+export const ConversationRestoreLatest = ({ enabled }: { enabled: boolean }) => {
+  const { scrollToBottom } = useStickToBottomContext();
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    let firstFrame = 0;
+    let secondFrame = 0;
+
+    firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          void scrollToBottom({ animation: "instant", ignoreEscapes: true });
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
+    };
+  }, [enabled, scrollToBottom]);
+
+  return null;
+};
 
 export type ConversationContentProps = ComponentProps<typeof StickToBottom.Content>;
 
@@ -63,30 +98,35 @@ export type ConversationScrollButtonProps = ComponentProps<typeof Button>;
 
 export const ConversationScrollButton = ({
   className,
+  alwaysVisible = false,
   ...props
-}: ConversationScrollButtonProps) => {
+}: ConversationScrollButtonProps & { alwaysVisible?: boolean }) => {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
 
-  const handleScrollToBottom = useCallback(() => {
-    scrollToBottom();
-  }, [scrollToBottom]);
+  if (isAtBottom && !alwaysVisible) return null;
 
   return (
-    !isAtBottom && (
-      <Button
-        className={cn(
-          "absolute bottom-4 left-[50%] translate-x-[-50%] rounded-full dark:bg-background dark:hover:bg-muted",
-          className,
-        )}
-        onClick={handleScrollToBottom}
-        size="icon"
-        type="button"
-        variant="outline"
-        {...props}
-      >
-        <ArrowDownIcon className="size-4" />
-      </Button>
-    )
+    <Button
+      className={cn(
+        "absolute bottom-4 right-4 z-30 rounded-full shadow-lg opacity-100",
+        className,
+      )}
+      onClick={(event) => {
+        const conversation = event.currentTarget.closest(".messenger-conversation");
+        const bubbles = conversation?.querySelectorAll<HTMLElement>(".messenger-message");
+        bubbles?.[bubbles.length - 1]?.scrollIntoView({ block: "end", behavior: "auto" });
+        window.requestAnimationFrame(() => {
+          void scrollToBottom({ animation: "instant", ignoreEscapes: true });
+        });
+      }}
+      size="icon"
+      type="button"
+      variant="outline"
+      aria-label="Go to newest message"
+      title="Go to newest message"
+    >
+      <ArrowDownIcon className="size-4" />
+    </Button>
   );
 };
 

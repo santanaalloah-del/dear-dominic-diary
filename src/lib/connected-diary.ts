@@ -62,10 +62,22 @@ async function mediaUrlForItem(item: DiarioItem): Promise<string | null> {
   const storage = storageInfo(item);
 
   if (storage) {
-    const { data, error } = await getCachedSignedUrl(storage.bucket, storage.path, 60 * 60);
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        getCachedSignedUrl(storage.bucket, storage.path, 60 * 60),
+        new Promise<null>((resolve) => {
+          timeoutId = setTimeout(() => resolve(null), 5000);
+        }),
+      ]);
 
-    if (!error && data?.signedUrl) {
-      return data.signedUrl;
+      if (result && !result.error && result.data?.signedUrl) {
+        return result.data.signedUrl;
+      }
+    } catch {
+      // Media is optional: a slow signed URL must not block the timeline itself.
+    } finally {
+      if (timeoutId !== undefined) clearTimeout(timeoutId);
     }
   }
 
@@ -290,6 +302,24 @@ const STRUCTURAL_KINDS = new Set<DiarioItemKind>([
   "album",
   "home_object",
 ]);
+
+export async function getRecentRealMoments(
+  userId: string
+): Promise<ConnectedDiaryView[]> {
+  const { data, error } = await db
+    .from("diario_items")
+    .select("*")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .in("kind", ["photo", "video", "letter", "date", "diary", "song", "keepsake", "home_change", "story_memory"])
+    .order("event_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .limit(120);
+
+  if (error) throw error;
+
+  return hydrateDiaryItems((data ?? []) as DiarioItem[]);
+}
 
 export async function getConnectableDiaryItems(
   userId: string

@@ -156,7 +156,8 @@ describe("Dear Dominic shared visual system", () => {
     expect(activeStylesheet).not.toContain("More: voltar para lista bonita");
     expect(activeStylesheet).not.toContain("Music: botão Send to chat no lugar certo");
     expect(activeStylesheet).not.toContain("Chat volta a ser uma tela fechada");
-    expect(activeStylesheet).not.toContain(".screen-chat .messenger-header");
+    // The global flex rule keeps the chat header fixed at the top; scoped visual polish lives below.
+    expect(activeStylesheet).toContain(".screen-chat .messenger-header");
     expect(screenStyles).toContain("More: voltar para lista bonita");
     expect(screenStyles).toContain("Music: botão Send to chat no lugar certo");
     expect(screenStyles).toContain("Chat volta a ser uma tela fechada");
@@ -280,4 +281,38 @@ describe("Dear Dominic shared visual system", () => {
     expect(existsSync(new URL("../styles.css", import.meta.url))).toBe(false);
     expect(existsSync(new URL("../src/styles.css", import.meta.url))).toBe(true);
   });
+
+  test("defines the mixed romantic-vintage physical palette independently from the live time theme", () => {
+    for (const token of [
+      "--dd-cream: #f8f0e2",
+      "--dd-aged-paper: #eee0cc",
+      "--dd-sorbet: #f2d9d8",
+      "--dd-dusty-rose: #c9878d",
+      "--dd-cherry: #783541",
+      "--dd-wine: #4b202b",
+      "--dd-rich-wood: #382824",
+      "--dd-antique-gold: #b59662",
+      "--dd-material-paper:",
+      "--dd-material-rose-paper:",
+      "--dd-material-wine-paper:",
+      "--dd-material-wood:",
+      "--dd-shadow-keepsake:",
+      "--dd-shadow-photo:",
+    ]) {
+      expect(visualTokens).toContain(token);
+    }
+    expect(visualTokens).toContain("time-mood engine continues to supply the live semantic color values");
+  });
+
+
+  test("applies physical paper, photo and ticket materials to the diary composer", () => {
+    const composerStyles = read("../src/components/diary-page-composer.css");
+    expect(composerStyles).toContain("Direction A · let the journal read as a physical keepsake");
+    expect(composerStyles).toContain("var(--dd-material-paper");
+    expect(composerStyles).toContain("var(--dd-material-rose-paper");
+    expect(composerStyles).toContain("var(--dd-material-wine-paper");
+    expect(composerStyles).toContain("var(--dd-shadow-photo");
+    expect(composerStyles).toContain("var(--dd-antique-gold");
+  });
+
 });

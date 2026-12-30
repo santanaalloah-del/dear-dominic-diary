@@ -131,31 +131,15 @@ function currentContextBlock(contextSnapshot: Record<string, unknown>) {
   const mood = asString(contextSnapshot.mood);
   const timeOfDay = asString(contextSnapshot.timeOfDay);
   const localTime = asString(contextSnapshot.localTime);
-  const dominicState = asObject(contextSnapshot.dominicState);
-
-  const dominicActivity = asString(dominicState.activity);
-  const dominicLocation = asString(dominicState.location);
-  const dominicMood =
-    asString(dominicState.mood) ??
-    asString(dominicState.energy) ??
-    asString(dominicState.status);
-
   const lines = [
     conversationSummary
       ? `Recent conversation context: ${conversationSummary}`
       : null,
-    location ? `Current contextual location: ${location}.` : null,
-    activity ? `Current contextual activity: ${activity}.` : null,
+    location ? `Requested scene location: ${location}.` : null,
+    activity ? `Requested scene/action context: ${activity}.` : null,
     mood ? `Requested/context mood: ${mood}.` : null,
     timeOfDay ? `Current time-of-day mood: ${timeOfDay}.` : null,
     localTime ? `Context timestamp: ${localTime}.` : null,
-    dominicActivity && dominicActivity !== activity
-      ? `Dominic current activity: ${dominicActivity}.`
-      : null,
-    dominicLocation && dominicLocation !== location
-      ? `Dominic current location: ${dominicLocation}.`
-      : null,
-    dominicMood ? `Dominic current state: ${dominicMood}.` : null,
   ].filter((value): value is string => Boolean(value));
 
   if (!lines.length) return null;

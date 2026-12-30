@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { DominicState } from "@/lib/dominic-state";
 import {
   getWearingSelection,
   setWearingClothing,
@@ -18,8 +17,7 @@ type WardrobeItem = {
 };
 
 type AutonomyMarker = {
-  stateStartedAt: string;
-  activity: string;
+  dayKey: string;
   changedAt: string;
   lookId: string | null;
   clothingIds: string[];
@@ -27,42 +25,33 @@ type AutonomyMarker = {
 
 const db = supabase as any;
 
-const DRESSING_ACTIVITIES = new Set(["getting_dressed", "getting_ready"]);
-
-const SKIP_DAILY_CHANGE = new Set([
-  "sleeping", "napping", "showering", "driving", "traveling",
-  "performing", "rehearsing", "recording", "at_the_studio",
-  "working", "with_friends", "leaving_home",
-]);
-
 function rioDateParts(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
-    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
     hourCycle: "h23",
   }).formatToParts(date);
-  const part = (type: string) => parts.find(row => row.type === type)?.value ?? "";
-  return { day: part("year") + "-" + part("month") + "-" + part("day"), hour: Number(part("hour")) };
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return {
+    day: `${part("year")}-${part("month")}-${part("day")}`,
+    hour: Number(part("hour")),
+  };
 }
 
 export function shouldDominicConsiderOutfitChange({
-  state, lastChangeAt, now = new Date(),
+  lastChangeAt, now = new Date(),
 }: {
-  state: Pick<DominicState, "activity" | "location">;
   lastChangeAt: string | null;
   now?: Date;
 }) {
   const { day, hour } = rioDateParts(now);
   const lastDay = lastChangeAt && Number.isFinite(Date.parse(lastChangeAt))
-    ? rioDateParts(new Date(lastChangeAt)).day : null;
-  if (lastDay === day) return false;
-  if (DRESSING_ACTIVITIES.has(state.activity)) return true;
-  // Simulate a *single* ordinary daily getting-ready decision after waking,
-  // even when the world loop skipped the short dressing activity. The first
-  // eligible at-home sync for the day is enough; do not force a change while
-  // asleep, out, actively performing, driving or working.
-  return hour >= 8 && hour <= 21 &&
-    state.location !== "out" && !SKIP_DAILY_CHANGE.has(state.activity);
+    ? rioDateParts(new Date(lastChangeAt)).day
+    : null;
+  return lastDay !== day && hour >= 8 && hour <= 21;
 }
 
 function stableHash(
@@ -155,25 +144,10 @@ function readMarker(
       unknown
     >;
 
-  if (
-    typeof value
-      .stateStartedAt !==
-      "string" ||
-    typeof value
-      .changedAt !==
-      "string" ||
-    typeof value
-      .activity !==
-      "string"
-  ) {
-    return null;
-  }
+  if (typeof value.changedAt !== "string" || !Number.isFinite(Date.parse(value.changedAt))) return null;
 
   return {
-    stateStartedAt:
-      value.stateStartedAt,
-    activity:
-      value.activity,
+    dayKey: typeof value.dayKey === "string" ? value.dayKey : rioDateParts(new Date(value.changedAt)).day,
     changedAt:
       value.changedAt,
     lookId:
@@ -201,12 +175,12 @@ function readMarker(
 
 async function saveMarker({
   userId,
-  state,
+  dayKey,
   lookId,
   clothingIds,
 }: {
   userId: string;
-  state: DominicState;
+  dayKey: string;
   lookId: string | null;
   clothingIds: string[];
 }) {
@@ -226,18 +200,12 @@ async function saveMarker({
       ? settings.data
       : {};
 
-  const marker:
-    AutonomyMarker = {
-      stateStartedAt:
-        state.startedAt,
-      activity:
-        state.activity,
-      changedAt:
-        new Date()
-          .toISOString(),
-      lookId,
-      clothingIds,
-    };
+  const marker: AutonomyMarker = {
+    dayKey,
+    changedAt: new Date().toISOString(),
+    lookId,
+    clothingIds,
+  };
 
   const {
     error,
@@ -552,19 +520,17 @@ function buildIndependentPieces(
 /**
  * Gives Dominic ownership of his current outfit without inventing clothes.
  *
- * It only acts when his world-state says he is actually getting dressed /
- * getting ready, and only once per state transition. If he has saved Looks,
- * he chooses one; otherwise he assembles a small outfit from his own pieces.
+ * It may choose one saved Look or assemble an outfit from his own pieces
+ * once per Rio calendar day. It does not depend on a simulated location,
+ * room, activity, or movement state.
  *
  * Creating new clothing remains a separate creative/autonomy action, because
  * that needs an actual visual asset instead of silently fabricating a closet.
  */
 export async function syncDominicWardrobeAutonomy({
   userId,
-  state,
 }: {
   userId: string;
-  state: DominicState;
 }) {
   const settings =
     await loadSettings(
@@ -592,12 +558,11 @@ export async function syncDominicWardrobeAutonomy({
     .filter((date): date is string => Boolean(date) && Number.isFinite(Date.parse(date)))
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
   if (!shouldDominicConsiderOutfitChange({
-    state, lastChangeAt: lastChoiceAt,
+    lastChangeAt: lastChoiceAt,
   })) return;
 
-  const seed = stableHash(
-    `${state.startedAt}:${state.activity}:${state.location}`
-  );
+  const dayKey = rioDateParts().day;
+  const seed = stableHash(`${userId}:${dayKey}`);
 
   if (
     looks.length >
@@ -649,7 +614,7 @@ export async function syncDominicWardrobeAutonomy({
 
     await saveMarker({
       userId,
-      state,
+      dayKey,
       lookId:
         selection.lookId,
       clothingIds:
@@ -695,7 +660,7 @@ export async function syncDominicWardrobeAutonomy({
 
   await saveMarker({
     userId,
-    state,
+    dayKey,
     lookId:
       null,
     clothingIds:

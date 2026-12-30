@@ -102,14 +102,83 @@ function withOneSignal(run: (oneSignal: OneSignalLike) => void | Promise<void>) 
   w.OneSignalDeferred.push(run);
 }
 
+export type DiarioNotificationPreferences = {
+  push_enabled: boolean;
+  quiet_hours_enabled: boolean;
+  quiet_hours_start: string;
+  quiet_hours_end: string;
+  time_zone: string;
+};
+
+export const DEFAULT_DIARIO_NOTIFICATION_PREFERENCES: DiarioNotificationPreferences = {
+  push_enabled: false,
+  quiet_hours_enabled: true,
+  quiet_hours_start: "22:00",
+  quiet_hours_end: "07:00",
+  time_zone: "America/Sao_Paulo",
+};
+
+export async function getDiarioNotificationPreferences(userId: string): Promise<DiarioNotificationPreferences> {
+  const { data, error } = await supabase
+    .from("notification_preferences")
+    .select("push_enabled,quiet_hours_enabled,quiet_hours_start,quiet_hours_end,time_zone")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error) throw error;
+  return { ...DEFAULT_DIARIO_NOTIFICATION_PREFERENCES, ...(data ?? {}) };
+}
+
+export async function saveDiarioNotificationPreferences(
+  userId: string,
+  preferences: DiarioNotificationPreferences,
+): Promise<DiarioNotificationPreferences> {
+  const next = { ...DEFAULT_DIARIO_NOTIFICATION_PREFERENCES, ...preferences };
+  const { error } = await supabase
+    .from("notification_preferences")
+    .upsert({
+      user_id: userId,
+      ...next,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+  if (error) throw error;
+  return next;
+}
+
+async function setPushEnabledPreference(userId: string, enabled: boolean) {
+  const current = await getDiarioNotificationPreferences(userId);
+  await saveDiarioNotificationPreferences(userId, { ...current, push_enabled: enabled });
+}
+
+export async function disableDiarioPush(userId: string): Promise<void> {
+  await setPushEnabledPreference(userId, false);
+  const { error } = await supabase
+    .from("push_devices")
+    .update({ is_active: false, updated_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("platform", "onesignal_web");
+  if (error) throw error;
+}
+
 export async function refreshDiarioPushRegistration(
   userId: string,
   OneSignal: OneSignalLike,
 ) {
-  // Never prompt or opt in during startup. Only inspect a subscription
-  // OneSignal already knows about for this browser.
+  // Startup refresh is silent and respects the user's in-app opt-in choice.
+  const preferences = await getDiarioNotificationPreferences(userId);
   const subscription = OneSignal.User?.PushSubscription;
   const subscriptionId = readSubscriptionId(OneSignal);
+  if (!preferences.push_enabled) {
+    if (subscriptionId) {
+      const { error } = await supabase
+        .from("push_devices")
+        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .eq("platform", "onesignal_web")
+        .eq("push_token", subscriptionId);
+      if (error) throw error;
+    }
+    return false;
+  }
   if (!subscriptionId) return false;
 
   if (OneSignal.Notifications?.permission === false || subscription?.optedIn === false) {
@@ -170,6 +239,7 @@ export async function enableDiarioPush(userId: string) {
         const existingId = readSubscriptionId(OneSignal);
         if (existingId && OneSignal.User?.PushSubscription?.optedIn === true) {
           await saveDevice(userId, existingId);
+          await setPushEnabledPreference(userId, true);
           resolve({ enabled: true });
           return;
         }
@@ -204,6 +274,7 @@ export async function enableDiarioPush(userId: string) {
         }
 
         await saveDevice(userId, subscriptionId);
+        await setPushEnabledPreference(userId, true);
         resolve({ enabled: true });
       } catch (error) {
         console.error("Could not enable Diario notifications:", error);
@@ -231,6 +302,9 @@ export async function enableDiarioPush(userId: string) {
 }
 
 export async function getDiarioPushStatus(userId: string) {
+  const preferences = await getDiarioNotificationPreferences(userId);
+  if (!preferences.push_enabled) return false;
+
   // Refresh the existing OneSignal subscription before reading the 30-day
   // freshness flag. This is silent: no permission prompt and no opt-in call.
   await new Promise<void>((resolve) => {
@@ -265,8 +339,6 @@ export async function getDiarioPushStatus(userId: string) {
     .limit(1);
   if (error) throw error;
 
-  // A stale database row must not permanently disable the user's
-  // ability to refresh an iPhone/Web Push subscription.
   const lastSeenAt = data?.[0]?.last_seen_at
     ? Date.parse(data[0].last_seen_at)
     : 0;
@@ -274,5 +346,5 @@ export async function getDiarioPushStatus(userId: string) {
     Date.now() - lastSeenAt >= 0 &&
     Date.now() - lastSeenAt < 30 * 24 * 60 * 60 * 1000;
 
-  return Boolean(data?.[0]?.is_active && fresh);
+  return Boolean(preferences.push_enabled && data?.[0]?.is_active && fresh);
 }

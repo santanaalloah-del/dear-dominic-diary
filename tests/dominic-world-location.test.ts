@@ -8,7 +8,8 @@ describe("Diary world location defaults", () => {
       "utf8",
     );
 
-    expect(source).toContain('city: "Rio de Janeiro"');
-    expect(source).not.toContain('city: "New York"');
+    expect(source).toContain("Retired compatibility shim.");
+    expect(source).toContain("export type DominicState = never;");
+    expect(source).toContain("return null;");
   });
 });

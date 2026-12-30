@@ -173,14 +173,13 @@ export type PhotoContextSnapshot = {
   memoryId?: string | null;
   calendarDate?: string | null;
 
+  // Optional scene details supplied by the user or an active Date; never a live Dominic location.
   location?: string | null;
   activity?: string | null;
   mood?: string | null;
 
   timeOfDay?: string | null;
   localTime?: string | null;
-
-  dominicState?: Record<string, unknown> | null;
 
   conversationSummary?: string | null;
 

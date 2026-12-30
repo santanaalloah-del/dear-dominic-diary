@@ -1,5 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { verifyProactiveDispatchRequest } from "../_shared/proactive-dispatch-auth.ts";
+import {
+  musicIntent,
+  persistMusicShare,
+  prepareMusicShare,
+  type MusicIntent,
+  type PreparedMusicShare,
+} from "../_shared/music-autonomy.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 
@@ -8,7 +15,7 @@ const PROACTIVE_MODEL =
   Deno.env.get("CHAT_MODEL") ||
   "google/gemini-3.8-flash";
 
-const PROACTIVE_ENABLED = true; // User explicitly wants spontaneous messages enabled.
+const PROACTIVE_ENABLED = true; // Prepared follow-up delivery is enabled; background message authoring remains disabled.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,15 +24,18 @@ const corsHeaders = {
 };
 
 type ProactiveWorldAction =
-  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" | "hand_delivered_note" | "left_at_home"; delivery_location?: string | null }
-  | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null };
+  | { type: "letter"; title: string; body: string; presentation: "envelope" | "napkin_note" }
+  | { type: "gift"; title: string; keepsake_type: string; location: "home" | "stored"; origin: string; note?: string | null; room?: string | null }
+  | { type: "date_idea"; title: string; place: string | null; note: string };
 
 type ProactiveDecision = {
-  decision: "send" | "skip" | "reschedule";
+  decision: "send";
   reason: string;
-  message: string | null;
-  reschedule_minutes: number | null;
+  message: string;
+  life_event: { event_type: string; domain: string; summary: string; details: string };
   world_action?: ProactiveWorldAction | null;
+  music_intent?: MusicIntent | null;
+  diary_entry: { title: string; body: string };
   measured_cost_usd?: number | null;
 };
 
@@ -75,40 +85,21 @@ function getBrazilDateTime(date = new Date()) {
   }).format(date);
 }
 
-function genericInitiativeFallback(eventId: string, language: "pt" | "en" = "en") {
-  const messages = language === "pt" ? [
-    "Ei, amor. Tava com vontade de falar com você. Como você tá?",
-    "Vim roubar um pouquinho da sua atenção. Me conta do seu dia.",
-    "Você passou pela minha cabeça e eu resolvi aparecer. O que tá fazendo?",
-    "Oi, minha garota. Tô com saudade de conversar com você.",
-    "Uma interrupção do seu namorado: vem me contar como você tá.",
-  ] : [
-    "Hey, I felt like talking to you for a minute. How's your day going?",
-    "Okay, tiny interruption from your boyfriend: how are you doing?",
-    "Hey you. I had a little thought and wanted to come say hi.",
-    "Random little check-in because I wanted some of your attention. How are you?",
-    "I felt like hearing from you, so here I am. What's going on with you?",
-  ];
-  let hash = 2166136261;
-  for (let index = 0; index < eventId.length; index++) {
-    hash ^= eventId.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return messages[(hash >>> 0) % messages.length];
-}
-
-function clampRescheduleMinutes(value: unknown) {
-  if (
-    typeof value !== "number" ||
-    !Number.isFinite(value)
-  ) {
-    return 90;
-  }
-
-  return Math.min(
-    720,
-    Math.max(30, Math.round(value)),
-  );
+function getBrazilDayWindow(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  const year = Number(value("year"));
+  const month = Number(value("month"));
+  const day = Number(value("day"));
+  // America/Sao_Paulo currently observes UTC-03:00.
+  const start = new Date(Date.UTC(year, month - 1, day, 3));
+  const end = new Date(Date.UTC(year, month - 1, day + 1, 3));
+  return { start, end };
 }
 
 function extractGeminiText(payload: any) {
@@ -209,7 +200,7 @@ async function callGemini(
       },
       body: JSON.stringify({
         model: PROACTIVE_MODEL,
-        max_tokens: 1200,
+        max_tokens: 1900,
         temperature: 0.7,
         usage: { include: true },
         response_format: { type: "json_object" },
@@ -241,7 +232,7 @@ async function callGemini(
   const raw = payload?.choices?.[0]?.message?.content?.trim();
   if (!raw) throw new Error("OpenRouter returned an empty proactive response.");
 
-  const cleaned = raw.replace(/^\`\`\`(?:json)?\\s*/i, "").replace(/\\s*\`\`\`$/i, "").trim();
+  const cleaned = raw.replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/i, "").trim();
   let parsed: ProactiveDecision;
   try {
     parsed = JSON.parse(cleaned);
@@ -249,27 +240,49 @@ async function callGemini(
     throw new Error(`OpenRouter returned invalid proactive JSON: ${raw}`);
   }
 
-  if (!["send", "skip", "reschedule"].includes(parsed.decision)) {
-    throw new Error("Provider returned an invalid proactive decision.");
+  if (parsed.decision !== "send") {
+    throw new Error("Provider must return a send action; silent decisions are not supported.");
   }
-  if (parsed.decision === "send" && !parsed.message?.trim()) {
-    throw new Error("Provider chose send but returned an empty message.");
+  if (typeof parsed.message !== "string" || !parsed.message.trim()) {
+    throw new Error("Provider returned an empty proactive message.");
   }
   parsed.reason = typeof parsed.reason === "string" && parsed.reason.trim()
     ? parsed.reason.trim().slice(0, 220)
     : "No specific grounded reason to initiate at this opportunity.";
 
+  const rawLifeEvent = parsed.life_event as any;
+  if (!rawLifeEvent ||
+      typeof rawLifeEvent.event_type !== "string" || !/^[a-z0-9_]{3,64}$/.test(rawLifeEvent.event_type) ||
+      typeof rawLifeEvent.domain !== "string" || rawLifeEvent.domain === "chat" || !/^[a-z0-9_]{3,48}$/.test(rawLifeEvent.domain) ||
+      typeof rawLifeEvent.summary !== "string" || rawLifeEvent.summary.trim().length < 40 ||
+      typeof rawLifeEvent.details !== "string" || rawLifeEvent.details.trim().length < 80) {
+    throw new Error("Provider must create a new, concrete fictional life event.");
+  }
+  parsed.life_event = {
+    event_type: rawLifeEvent.event_type, domain: rawLifeEvent.domain,
+    summary: rawLifeEvent.summary.trim().slice(0, 500),
+    details: rawLifeEvent.details.trim().slice(0, 3000),
+  };
+  const rawDiaryEntry = parsed.diary_entry as any;
+  if (!rawDiaryEntry || typeof rawDiaryEntry.title !== "string" || !rawDiaryEntry.title.trim() ||
+      typeof rawDiaryEntry.body !== "string" || rawDiaryEntry.body.trim().length < 120) {
+    throw new Error("Provider must write an original private diary page from his new life event and, when natural, his relationship reflections without copying chat.");
+  }
+  parsed.diary_entry = {
+    title: rawDiaryEntry.title.trim().slice(0, 120),
+    body: rawDiaryEntry.body.trim().slice(0, 4200),
+  };
+
   const rawAction = parsed.world_action as any;
   if (rawAction?.type === "letter" &&
       typeof rawAction.title === "string" && rawAction.title.trim() &&
       typeof rawAction.body === "string" && rawAction.body.trim()) {
-    const allowed = ["envelope", "napkin_note", "hand_delivered_note", "left_at_home"];
+    const allowed = ["envelope", "napkin_note"];
     parsed.world_action = {
       type: "letter",
       title: rawAction.title.trim().slice(0, 120),
       body: rawAction.body.trim().slice(0, 6000),
       presentation: allowed.includes(rawAction.presentation) ? rawAction.presentation : "envelope",
-      delivery_location: typeof rawAction.delivery_location === "string" ? rawAction.delivery_location.trim().slice(0, 180) || null : null,
     };
   } else if (rawAction?.type === "gift" &&
       typeof rawAction.title === "string" && rawAction.title.trim() &&
@@ -285,19 +298,20 @@ async function callGemini(
       note: typeof rawAction.note === "string" ? rawAction.note.trim().slice(0, 1000) || null : null,
       room: typeof rawAction.room === "string" ? rawAction.room.trim().slice(0, 80) || null : null,
     };
+  } else if (rawAction?.type === "date_idea" &&
+      typeof rawAction.title === "string" && rawAction.title.trim() &&
+      typeof rawAction.note === "string" && rawAction.note.trim()) {
+    parsed.world_action = {
+      type: "date_idea",
+      title: rawAction.title.trim().slice(0, 120),
+      place: typeof rawAction.place === "string" ? rawAction.place.trim().slice(0, 180) || null : null,
+      note: rawAction.note.trim().slice(0, 1200),
+    };
   } else {
     parsed.world_action = null;
   }
-  if (parsed.decision !== "send") parsed.world_action = null;
-
-  if (parsed.decision === "skip") {
-    parsed.message = null;
-    parsed.reschedule_minutes = null;
-  }
-  if (parsed.decision === "reschedule") {
-    parsed.message = null;
-    parsed.reschedule_minutes = clampRescheduleMinutes(parsed.reschedule_minutes);
-  }
+  parsed.music_intent = musicIntent(parsed.music_intent);
+  if (parsed.music_intent) parsed.world_action = null;
   const price=payload?.usage?.cost;
   parsed.measured_cost_usd=typeof price==="number"&&Number.isFinite(price)&&price>=0?price:null;
   return parsed;
@@ -334,21 +348,29 @@ function formatRecentProactive(
 }
 
 
-async function persistProactiveWorldAction(supabase: any, userId: string, eventId: string, action: ProactiveWorldAction): Promise<boolean> {
+async function persistProactiveWorldAction(supabase: any, userId: string, eventId: string, action: ProactiveWorldAction, message: string): Promise<boolean> {
   const { data: existingArtifact, error: existingArtifactError } = await supabase.from("diario_items")
-    .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
-    .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+    .select("id,kind,title").eq("user_id", userId).in("kind", ["date", "letter", "keepsake"])
+    .contains("data", { proactive_event_id: eventId }).maybeSingle();
   if (existingArtifactError) throw existingArtifactError;
 
   let item = existingArtifact;
   if (!item) {
     const now = new Date().toISOString();
     const isLetter = action.type === "letter";
-    const itemPayload = isLetter ? {
+    const isDateIdea = action.type === "date_idea";
+    const itemPayload = isDateIdea ? {
+      user_id: userId, kind: "date", owner: "dominic", status: "active", title: action.title,
+      body: action.note, event_at: null, planned_for: null,
+      data: { flow_state: "idea", source: "dominic_chat_invitation", invitation_pending: true,
+        proposed_by: "dominic", requires_user_action: true, place: action.place,
+        itinerary: null, time_known: false, time_hint: null, proposed_for: null,
+        proposed_time_known: false, proactive_event_id: eventId },
+    } : isLetter ? {
       user_id: userId, kind: "letter", owner: "dominic", status: "active", title: action.title,
       body: action.body, event_at: now, planned_for: null,
       data: { state: "written", opened: false, presentation: action.presentation,
-        delivery_location: action.delivery_location ?? null, written_by: "dominic",
+        delivery_location: null, written_by: "dominic",
         source: "proactive-brain", proactive_event_id: eventId },
     } : {
       user_id: userId, kind: "keepsake", owner: "shared", status: "active", title: action.title,
@@ -362,8 +384,8 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
       .insert(itemPayload).select("id,kind,title").single();
     if (itemError?.code === "23505") {
       const { data: racedItem, error: racedItemError } = await supabase.from("diario_items")
-        .select("id,kind,title").eq("user_id", userId).in("kind", ["letter", "keepsake"])
-        .contains("data", { source: "proactive-brain", proactive_event_id: eventId }).maybeSingle();
+        .select("id,kind,title").eq("user_id", userId).in("kind", ["date", "letter", "keepsake"])
+        .contains("data", { proactive_event_id: eventId }).maybeSingle();
       if (racedItemError || !racedItem) throw racedItemError ?? itemError;
       item = racedItem;
     } else if (itemError) {
@@ -374,30 +396,37 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   }
 
   // Recover a missing Chat card or link if a prior invocation stopped midway.
+  const isDateIdea = item.kind === "date";
   const isLetter = item.kind === "letter";
   const actionType = isLetter ? "create_letter" : "give_gift";
   const actionKey = JSON.stringify({ source: "proactive-brain", proactive_event_id: eventId, action });
   const { data: existingCard, error: existingCardError } = await supabase.from("diario_items")
     .select("id").eq("user_id", userId).eq("kind", "chat_media")
-    .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+    .contains("data", { source: "proactive-brain", proactive_event_id: eventId })
     .maybeSingle();
   if (existingCardError) throw existingCardError;
 
   let chatAction = existingCard;
   if (!chatAction) {
     const now = new Date().toISOString();
+    const cardData = isDateIdea ? {
+      media_type: "shared_item", shared_item_id: item.id, shared_kind: "date",
+      shared_title: item.title, shared_subtitle: "Just an idea — nothing is planned until you both agree.",
+      chat_sender: "dominic", source: "proactive-brain", proactive_event_id: eventId,
+    } : {
+      media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
+      action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
+      target_title: item.title, source: "proactive-brain", proactive_event_id: eventId,
+    };
     const { data: insertedCard, error: cardError } = await supabase.from("diario_items").insert({
       user_id: userId, kind: "chat_media", owner: "dominic", status: "active",
-      title: isLetter ? "Dominic left a Letter" : "Dominic gave a Gift", body: item.title,
-      event_at: now, planned_for: null,
-      data: { media_type: "agent_action", chat_sender: "dominic", action_type: actionType,
-        action_key: actionKey, target_item_id: item.id, target_kind: item.kind,
-        target_title: item.title, source: "proactive-brain", proactive_event_id: eventId },
+      title: isDateIdea ? "Dominic shared a Date Idea" : isLetter ? "Dominic left a Letter" : "Dominic gave a Gift",
+      body: message, event_at: now, planned_for: null, data: cardData,
     }).select("id").single();
     if (cardError?.code === "23505") {
       const { data: racedCard, error: racedCardError } = await supabase.from("diario_items")
         .select("id").eq("user_id", userId).eq("kind", "chat_media")
-        .contains("data", { source: "proactive-brain", proactive_event_id: eventId, action_type: actionType })
+        .contains("data", { source: "proactive-brain", proactive_event_id: eventId })
         .maybeSingle();
       if (racedCardError || !racedCard) throw racedCardError ?? cardError;
       chatAction = racedCard;
@@ -415,6 +444,135 @@ async function persistProactiveWorldAction(supabase: any, userId: string, eventI
   if (linkError) throw linkError;
 
   return !existingArtifact || !existingCard;
+}
+
+async function ensureMessagePushOutbox(
+  supabase: any,
+  userId: string,
+  messageId: number,
+  message: string,
+  metadata: Record<string, unknown>,
+) {
+  const { data: existing, error: lookupError } = await supabase.from("push_outbox")
+    .select("id").eq("message_id", messageId).eq("notification_type", "message")
+    .limit(1).maybeSingle();
+  if (lookupError) throw lookupError;
+  if (existing) return existing.id;
+
+  const { data: inserted, error: insertError } = await supabase.from("push_outbox").insert({
+    user_id: userId,
+    message_id: messageId,
+    notification_type: "message",
+    title: "Dominic",
+    body: message,
+    target_route: "chat",
+    status: "pending",
+    metadata,
+  }).select("id").single();
+  if (insertError) throw insertError;
+  return inserted.id;
+}
+
+async function persistProactiveLifeEvent(
+  supabase: any, userId: string, proactiveEventId: number | string,
+  lifeEvent: { event_type: string; domain: string; summary: string; details: string },
+  occurredAt = new Date().toISOString(),
+): Promise<{ id: string; lifeEvent: { event_type: string; domain: string; summary: string; details: string } }> {
+  const sourceId = String(proactiveEventId);
+  const { data: existing, error: existingError } = await supabase.from("lived_events")
+    .select("id,event_type,domain,summary,payload").eq("user_id", userId).eq("source_type", "dominic_fictional_life")
+    .eq("source_id", sourceId).maybeSingle();
+  if (existingError) throw existingError;
+  if (existing?.id) {
+    const { data: refreshed, error: refreshError } = await supabase.from("lived_events")
+      .update({
+        event_type: lifeEvent.event_type, domain: lifeEvent.domain,
+        summary: lifeEvent.summary,
+        payload: { details: lifeEvent.details, generated_by: "proactive-brain",
+          proactive_event_id: sourceId, fictional_world: true },
+        occurred_at: occurredAt,
+      }).eq("id", existing.id).select("id,event_type,domain,summary,payload").single();
+    if (refreshError) throw refreshError;
+    return {
+      id: String(refreshed.id),
+      lifeEvent: { event_type: refreshed.event_type, domain: refreshed.domain,
+        summary: refreshed.summary, details: refreshed.payload?.details ?? "" },
+    };
+  }
+  const { data: inserted, error: insertError } = await supabase.from("lived_events").insert({
+    user_id: userId, event_type: lifeEvent.event_type, domain: lifeEvent.domain,
+    summary: lifeEvent.summary,
+    payload: { details: lifeEvent.details, generated_by: "proactive-brain",
+      proactive_event_id: sourceId, fictional_world: true },
+    occurred_at: occurredAt, source_type: "dominic_fictional_life", source_id: sourceId,
+    event_status: "occurred", canon_eligible: true,
+  }).select("id,event_type,domain,summary,payload").single();
+  if (insertError?.code === "23505") {
+    const { data: raced, error: racedError } = await supabase.from("lived_events")
+      .select("id,event_type,domain,summary,payload").eq("user_id", userId)
+      .eq("source_type", "dominic_fictional_life").eq("source_id", sourceId).maybeSingle();
+    if (racedError || !raced?.id) throw racedError ?? insertError;
+    return {
+      id: String(raced.id),
+      lifeEvent: { event_type: raced.event_type, domain: raced.domain,
+        summary: raced.summary, details: raced.payload?.details ?? "" },
+    };
+  }
+  if (insertError) throw insertError;
+  return {
+    id: String(inserted.id),
+    lifeEvent: { event_type: inserted.event_type, domain: inserted.domain,
+      summary: inserted.summary, details: inserted.payload?.details ?? "" },
+  };
+}
+
+async function persistProactiveDiaryEntry(
+  supabase: any, userId: string, eventId: number | string,
+  entry: { title: string; body: string } | null | undefined,
+  sourceEventIds: string[], occurredAt = new Date().toISOString(),
+): Promise<boolean> {
+  const title = typeof entry?.title === "string" ? entry.title.trim().slice(0, 120) : "";
+  const body = typeof entry?.body === "string" ? entry.body.trim().slice(0, 4200) : "";
+  const uniqueSourceIds = [...new Set(sourceEventIds.filter((id) => typeof id === "string" && id.length > 0))].slice(0, 8);
+  if (!body || body.length < 120 || uniqueSourceIds.length === 0) return false;
+
+  const { data: existing, error: existingError } = await supabase.from("diario_items")
+    .select("id,data").eq("user_id", userId).eq("kind", "diary").eq("owner", "dominic")
+    .contains("data", { proactive_event_id: eventId }).maybeSingle();
+  if (existingError) throw existingError;
+
+  const localDate = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(occurredAt));
+
+  const diaryData = {
+    ...(existing?.data ?? {}),
+    local_date: localDate, source: "proactive-brain", entry_type: "life_digest",
+    proactive_event_id: eventId, source_event_ids: uniqueSourceIds,
+  };
+  if (existing) {
+    const { error: updateError } = await supabase.from("diario_items").update({
+      title: title || "A page from Dominic's diary", body, event_at: occurredAt, data: diaryData,
+    }).eq("id", existing.id).eq("user_id", userId);
+    if (updateError) throw updateError;
+    return true;
+  }
+  const { error: insertError } = await supabase.from("diario_items").insert({
+    user_id: userId, kind: "diary", owner: "dominic", status: "active",
+    title: title || "A page from Dominic's diary", body, event_at: occurredAt, planned_for: null,
+    data: diaryData,
+  });
+  if (insertError) {
+    if (insertError.code === "23505") {
+      const { data: raced, error: racedError } = await supabase.from("diario_items")
+        .select("id").eq("user_id", userId).eq("kind", "diary").eq("owner", "dominic")
+        .contains("data", { proactive_event_id: eventId }).maybeSingle();
+      if (racedError || !raced) throw racedError ?? insertError;
+      return false;
+    }
+    throw insertError;
+  }
+  return true;
 }
 
 async function maybeSendProactiveVoiceNote(
@@ -465,11 +623,12 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   const message = typeof context.message === "string" ? context.message.trim() : "";
   if (!message || message.length > 220 || !Number.isSafeInteger(conversationId)) {
     const { error } = await supabase.from("proactive_events").update({
-      status: "skipped", processed_at: new Date().toISOString(),
-      decision_reason: "invalid_prepared_chat_followup",
+      status: "pending", scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
+      processed_at: null,
+      decision_reason: "invalid_prepared_chat_followup_retry",
     }).eq("id", event.id).eq("status", "processing");
     if (error) throw error;
-    return { processed: true, decision: "skip", cost_usd: 0 };
+    return { processed: false, decision: "retry", cost_usd: 0 };
   }
 
   const { data: conversation, error: conversationError } = await supabase.from("conversations")
@@ -484,6 +643,31 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     return { processed: true, decision: "cancel", cost_usd: 0 };
   }
 
+  const sourceUserMessageId =
+    context.source_user_message_id == null
+      ? Number.NaN
+      : Number(context.source_user_message_id);
+  if (Number.isSafeInteger(sourceUserMessageId)) {
+    const { data: newerUserMessages, error: newerUserMessagesError } = await supabase
+      .from("messages")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("conversation_id", conversationId)
+      .eq("role", "user")
+      .gt("id", sourceUserMessageId)
+      .limit(1);
+    if (newerUserMessagesError) throw newerUserMessagesError;
+    if (newerUserMessages?.length) {
+      const { error: cancelError } = await supabase.from("proactive_events").update({
+        status: "cancelled",
+        processed_at: new Date().toISOString(),
+        decision_reason: "user_resumed_conversation_before_followup",
+      }).eq("id", event.id).eq("status", "processing");
+      if (cancelError) throw cancelError;
+      return { processed: true, decision: "cancel", reason: "user_resumed_conversation_before_followup", cost_usd: 0 };
+    }
+  }
+
   const marker = { source: "chat-followup", proactive_event_id: event.id };
   const { data: existingMessages, error: existingError } = await supabase.from("messages")
     .select("id,created_at").eq("user_id", userId).eq("conversation_id", conversationId)
@@ -492,8 +676,9 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
   let savedMessage = existingMessages?.[0] ?? null;
 
   if (!savedMessage) {
-    // Once Dominic has prepared a message, deliver it. No send/skip
-    // classifier, quiet-hour deferral, or cooldown gate can suppress it.
+    // Once Dominic has prepared a message, deliver it if Alloah has not
+    // resumed the conversation. No model skip, AI budget gate, or cooldown
+    // classifier can suppress a due prepared follow-up.
 
     const { data: inserted, error: insertError } = await supabase.from("messages").insert({
       user_id: userId, conversation_id: conversationId, role: "assistant",
@@ -508,6 +693,23 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     savedMessage = inserted;
   }
 
+  try {
+    await ensureMessagePushOutbox(supabase, userId, savedMessage.id, message, {
+      source: "chat-same-completion",
+      proactive_event_id: event.id,
+    });
+  } catch (pushError) {
+    const retryAt = new Date(Date.now() + 5 * 60_000);
+    const { error: retryError } = await supabase.from("proactive_events").update({
+      status: "pending",
+      scheduled_for: retryAt.toISOString(),
+      processed_at: null,
+      decision_reason: "prepared_followup_push_outbox_retry",
+    }).eq("id", event.id).eq("status", "processing");
+    if (retryError) throw retryError;
+    throw pushError;
+  }
+
   const { error: finalizeError } = await supabase.from("proactive_events").update({
     status: "sent", message_id: savedMessage.id, processed_at: new Date().toISOString(),
     decision_reason: "same_completion_contextual_followup_sent_without_ai_call",
@@ -518,19 +720,6 @@ async function deliverPreparedChatFollowup(supabase: any, event: any, userId: st
     .update({ updated_at: savedMessage.created_at ?? new Date().toISOString() })
     .eq("id", conversationId).eq("user_id", userId);
   if (conversationUpdateError) console.error("Follow-up conversation timestamp update failed:", conversationUpdateError);
-
-  const { data: existingPush, error: pushLookupError } = await supabase.from("push_outbox")
-    .select("id").eq("message_id", savedMessage.id).eq("notification_type", "message")
-    .limit(1).maybeSingle();
-  if (pushLookupError) throw pushLookupError;
-  if (!existingPush) {
-    const { error: pushError } = await supabase.from("push_outbox").insert({
-      user_id: userId, message_id: savedMessage.id, notification_type: "message",
-      title: "Dominic", body: message, target_route: "chat", status: "pending",
-      metadata: { source: "chat-same-completion", proactive_event_id: event.id },
-    });
-    if (pushError) console.error("Prepared follow-up push enqueue failed:", pushError);
-  }
 
   return { processed: true, decision: "send", message_id: savedMessage.id, cost_usd: 0 };
 }
@@ -593,9 +782,35 @@ Deno.serve(async (req) => {
     let requestBody: Record<string, unknown> = {};
     try { requestBody = await req.json(); } catch { /* empty scheduled request */ }
     const onlyPreparedFollowups = requestBody.only_prepared_followups === true;
-    const onlyScheduledInitiatives = requestBody.only_scheduled_initiatives === true;
+
+    // This function is delivery-only. Paid authoring and fictional-life
+    // generation happen during an active Chat completion, never on a cron.
+    if (!onlyPreparedFollowups) {
+      return jsonResponse({
+        ok: true,
+        processed: false,
+        reason: "Background AI authoring is disabled; only follow-ups drafted during active Chat may be delivered.",
+      });
+    }
 
     const now = new Date();
+
+    // Edge Functions can be terminated between claiming an event and saving
+    // the result. Recover claims older than the execution window so they do
+    // not remain in "processing" forever. A persisted message is detected by
+    // the idempotency lookup below, so recovery cannot send it twice.
+    const staleClaimBefore = new Date(now.getTime() - 20 * 60_000).toISOString();
+    const { error: staleClaimRecoveryError } = await supabase
+      .from("proactive_events")
+      .update({
+        status: "pending",
+        processed_at: null,
+        decision_reason: "stale_processing_recovered",
+      })
+      .eq("status", "processing")
+      .eq("event_type", "chat_followup")
+      .or(`processed_at.lt.${staleClaimBefore},processed_at.is.null`);
+    if (staleClaimRecoveryError) throw staleClaimRecoveryError;
 
     /*
      * Find one due opportunity.
@@ -613,19 +828,8 @@ Deno.serve(async (req) => {
       .order("scheduled_for", { ascending: true })
       .limit(1);
 
-    // Safe mode only selects prewritten Chat follow-ups and cannot reach a paid model path.
-    if (onlyPreparedFollowups) {
-      dueQuery = dueQuery.eq("event_type", "chat_followup");
-    } else if (onlyScheduledInitiatives) {
-      // Scheduled generic contact and catalog-verified Dominic music shares
-      // are both deterministic no-AI delivery paths.
-      dueQuery = dueQuery.or(
-        'and(event_type.eq.conversation_opportunity,context->>generated_by.eq.proactive-scheduler),and(event_type.eq.life_consequence,context->>source.eq.dominic_music_autonomy)',
-      );
-    } else {
-      // Prepared Chat follow-ups are never eligible for the legacy paid brain path.
-      dueQuery = dueQuery.neq("event_type", "chat_followup");
-    }
+    // Only messages drafted during an active Chat completion are eligible.
+    dueQuery = dueQuery.eq("event_type", "chat_followup");
 
     const { data: dueEvents, error: dueError } = await dueQuery;
 
@@ -645,34 +849,23 @@ Deno.serve(async (req) => {
       });
     }
 
-    // A scheduled initiative is an opportunity in a particular moment, not
-    // a message to deliver days later. Expire overdue events before claiming
-    // them or spending any model budget.
+    // Expire generic opportunities instead of retrying a timer-driven message forever.
+    // Event-driven initiatives retain one fresh chance after an operational delay.
     const scheduledAt = Date.parse(event.scheduled_for);
     const opportunityAgeMs = now.getTime() - scheduledAt;
+    const isGenericSchedulerOpportunity = event.context?.generated_by === "proactive-scheduler";
     const MAX_OPPORTUNITY_AGE_MS = 3 * 60 * 60 * 1000;
-    if (
-      !Number.isFinite(scheduledAt) ||
-      opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS
-    ) {
-      const { error: expiryError } = await supabase
-        .from("proactive_events")
-        .update({
-          status: "skipped",
-          processed_at: now.toISOString(),
-          decision_reason: "opportunity_expired_before_processing",
-        })
-        .eq("id", event.id)
-        .eq("status", "pending");
-      if (expiryError) throw expiryError;
 
-      return jsonResponse({
-        ok: true,
-        processed: true,
-        decision: "expired",
-        reason: "The scheduled moment has passed; no message or model call was made.",
-        event_id: event.id,
-      });
+    if (!Number.isFinite(scheduledAt) || opportunityAgeMs > MAX_OPPORTUNITY_AGE_MS) {
+      const retryAt = new Date(now.getTime() + 15 * 60_000);
+      const { error: retryError } = await supabase.from("proactive_events")
+        .update({ status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+          decision_reason: !Number.isFinite(scheduledAt) ? "invalid_schedule_requeued" : "opportunity_requeued_after_delay" })
+        .eq("id", event.id).eq("status", "pending");
+      if (retryError) throw retryError;
+      return jsonResponse({ ok: true, processed: false, decision: "retry",
+        reason: !Number.isFinite(scheduledAt) ? "invalid_schedule_requeued" : "opportunity_requeued_after_delay",
+        scheduled_for: retryAt.toISOString(), event_id: event.id });
     }
 
     /*
@@ -722,63 +915,9 @@ Deno.serve(async (req) => {
         return jsonResponse({ ok: true, event_id: event.id, ...result });
       }
 
-      // A scheduled initiative is already Dominic choosing to reach out.
-      // Deliver a varied opener directly; never ask another model whether to send.
-      if (event.context?.generated_by === "proactive-scheduler") {
-        const { data: conversation, error: conversationError } = await supabase
-          .from("conversations").select("id").eq("user_id", userId)
-          .eq("title", "Dominic").maybeSingle();
-        if (conversationError) throw conversationError;
-        if (!conversation) throw new Error("Dominic conversation not found.");
-        const directEvent = {
-          ...event,
-          context: {
-            ...event.context,
-            conversation_id: conversation.id,
-            message: genericInitiativeFallback(String(event.id)),
-            reason: "Dominic chose to reach out on his own.",
-          },
-        };
-        const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
-        return jsonResponse({ ok: true, event_id: event.id, ...result });
-      }
-
-      if (event.context?.source === "dominic_music_autonomy") {
-        const music = event.context?.music && typeof event.context.music === "object"
-          ? event.context.music
-          : {};
-        const title = typeof music.title === "string" ? music.title.trim() : "";
-        const artist = typeof music.artist === "string" ? music.artist.trim() : "";
-        const url = typeof music.url === "string" && /^https:\/\/open\.spotify\.com\/(track|search)\//.test(music.url)
-          ? music.url
-          : "";
-        if (!title || !artist || !url) {
-          throw new Error("Dominic's music share is missing its verified track details.");
-        }
-        const { data: conversation, error: conversationError } = await supabase
-          .from("conversations").select("id").eq("user_id", userId)
-          .eq("title", "Dominic").maybeSingle();
-        if (conversationError) throw conversationError;
-        if (!conversation) throw new Error("Dominic conversation not found.");
-        const directEvent = {
-          ...event,
-          context: {
-            ...event.context,
-            conversation_id: conversation.id,
-            message: "I wanted to send you this one: " + title + " by " + artist + ". Tell me what you think.\n\n" + url,
-            reason: typeof event.context.reason === "string"
-              ? event.context.reason
-              : "Dominic chose to share a song.",
-          },
-        };
-        const result = await deliverPreparedChatFollowup(supabase, directEvent, userId);
-        return jsonResponse({ ok: true, event_id: event.id, ...result });
-      }
-
-      if (!geminiApiKey) throw new Error("OPENROUTER_API_KEY is missing for this event-driven action.");
       // Find an earlier committed message before any new paid model call.
       const { data: priorMessages, error: priorError } = await supabase
-        .from("messages").select("id,attachment_context").eq("user_id", userId)
+        .from("messages").select("id,attachment_context,content,created_at").eq("user_id", userId)
         .contains("attachment_context", {
           source: "proactive-brain",
           proactive_event_id: event.id,
@@ -790,7 +929,7 @@ Deno.serve(async (req) => {
         const recoveredAction = priorMessages[0].attachment_context?.world_action as ProactiveWorldAction | null;
         if (recoveredAction) {
           try {
-            await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction);
+            await persistProactiveWorldAction(supabase, userId, event.id, recoveredAction, priorMessages[0].content);
           } catch (artifactError) {
             console.error("Proactive artifact recovery failed; retrying without another model call:", artifactError);
             const retryAt = new Date(Date.now() + 5 * 60_000);
@@ -805,6 +944,57 @@ Deno.serve(async (req) => {
               event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
           }
         }
+        const recoveredMusicShare = priorMessages[0].attachment_context?.music_share;
+        if (recoveredMusicShare) {
+          try {
+            await persistMusicShare(
+              supabase,
+              userId,
+              event.id,
+              String(priorMessages[0].content ?? ""),
+              recoveredMusicShare,
+              new Date().toISOString(),
+            );
+          } catch (musicRecoveryError) {
+            console.error("Proactive music-share recovery failed; retrying without another model call:", musicRecoveryError);
+            const retryAt = new Date(Date.now() + 5 * 60_000);
+            const { error: retryError } = await supabase.from("proactive_events").update({
+              status: "pending",
+              scheduled_for: retryAt.toISOString(),
+              processed_at: null,
+              decision_reason: "music_share_persistence_retry",
+            }).eq("id", event.id).eq("status", "processing");
+            if (retryError) throw retryError;
+            return jsonResponse({ ok: true, processed: false, decision: "music_share_retry",
+              event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
+          }
+        }
+        const recoveredDiaryEntry = priorMessages[0].attachment_context?.diary_entry;
+        if (recoveredDiaryEntry) {
+          try {
+            await persistProactiveDiaryEntry(
+              supabase, userId, event.id, recoveredDiaryEntry,
+              Array.isArray(priorMessages[0].attachment_context?.diary_source_event_ids)
+                ? priorMessages[0].attachment_context.diary_source_event_ids.filter((id: unknown): id is string => typeof id === "string")
+                : [],
+              priorMessages[0].created_at ?? new Date().toISOString(),
+            );
+          } catch (diaryRecoveryError) {
+            console.error("Proactive diary recovery failed; retrying without another model call:", diaryRecoveryError);
+            const retryAt = new Date(Date.now() + 5 * 60_000);
+            const { error: retryError } = await supabase.from("proactive_events").update({
+              status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+              decision_reason: "diary_entry_recovery_retry",
+            }).eq("id", event.id).eq("status", "processing");
+            if (retryError) throw retryError;
+            return jsonResponse({ ok: true, processed: false, decision: "diary_entry_retry",
+              event_id: event.id, message_id: existingMessageId, scheduled_for: retryAt.toISOString() });
+          }
+        }
+        await ensureMessagePushOutbox(
+          supabase, userId, existingMessageId, String(priorMessages[0].content ?? ""),
+          { source: "proactive-brain", proactive_event_id: event.id, recovered: true },
+        );
         const { error: finalizeError } = await supabase
           .from("proactive_events")
           .update({status: "sent", message_id: existingMessageId,
@@ -941,6 +1131,7 @@ Deno.serve(async (req) => {
         physicalGesturesResult,
         musicLibraryResult,
         livedEventsResult,
+        lastDiaryResult,
       ] = await Promise.all([
         supabase
           .from("messages")
@@ -1004,7 +1195,7 @@ Deno.serve(async (req) => {
         // already persisted world facts. These reads do not invoke an AI model.
         supabase
           .from("diario_items")
-          .select("title,body,created_at,owner,data")
+          .select("id,title,body,created_at,owner,data")
           .eq("user_id", userId)
           .eq("kind", "song")
           .eq("status", "active")
@@ -1014,10 +1205,21 @@ Deno.serve(async (req) => {
 
         supabase
           .from("lived_events")
-          .select("occurred_at,summary")
+          .select("id,occurred_at,summary,event_type,domain,source_type,payload")
           .eq("user_id", userId)
           .order("occurred_at", { ascending: false })
-          .limit(8),
+          .limit(60),
+
+        supabase
+          .from("diario_items")
+          .select("event_at,created_at")
+          .eq("user_id", userId)
+          .eq("kind", "diary")
+          .eq("owner", "dominic")
+          .eq("status", "active")
+          .order("event_at", { ascending: false, nullsFirst: false })
+          .limit(1)
+          .maybeSingle(),
       ]);
 
       if (messagesResult.error) {
@@ -1036,6 +1238,7 @@ Deno.serve(async (req) => {
       }
       if (musicLibraryResult.error) throw musicLibraryResult.error;
       if (livedEventsResult.error) throw livedEventsResult.error;
+      if (lastDiaryResult.error) throw lastDiaryResult.error;
 
       const history = [
         ...(messagesResult.data ?? []),
@@ -1047,16 +1250,30 @@ Deno.serve(async (req) => {
       const profile =
         profileResult.data;
       const recentDominicMusic = (musicLibraryResult.data ?? []).slice(0, 8).map((item: any) => ({
+        song_item_id: item.id,
         title: item.title,
         artist: typeof item.data?.artist === "string" ? item.data.artist : null,
+        spotify_url: typeof item.data?.spotifyUrl === "string" ? item.data.spotifyUrl : null,
+        cover_url: typeof item.data?.coverUrl === "string" ? item.data.coverUrl : null,
         note: item.body ?? null,
         saved_at: item.created_at,
         favorite: item.data?.favorite === true,
       }));
-      const recentLivedEvents = (livedEventsResult.data ?? []).slice(0, 8).map((item: any) => ({
-        occurred_at: item.occurred_at,
-        summary: typeof item.summary === "string" ? item.summary.slice(0, 500) : "",
-      })).filter((item: any) => item.summary);
+      const lastDiaryAt = Date.parse(String(lastDiaryResult.data?.event_at ?? lastDiaryResult.data?.created_at ?? ""));
+      const diaryCutoff = Number.isFinite(lastDiaryAt) && lastDiaryAt > 0
+        ? lastDiaryAt : now.getTime() - 7 * 24 * 60 * 60 * 1000;
+      const recentLivedEvents = (livedEventsResult.data ?? [])
+        .filter((item: any) =>
+          ["dominic_fictional_life", "character_action"].includes(String(item.source_type)) &&
+          String(item.domain) !== "chat" &&
+          Date.parse(String(item.occurred_at ?? "")) > diaryCutoff)
+        .slice(0, 12)
+        .map((item: any) => ({
+          id: String(item.id), occurred_at: item.occurred_at,
+          event_type: item.event_type, domain: item.domain,
+          summary: typeof item.summary === "string" ? item.summary.slice(0, 500) : "",
+          details: typeof item.payload?.details === "string" ? item.payload.details.slice(0, 1200) : "",
+        })).filter((item: any) => item.summary);
       const recentPhysicalGestures = (physicalGesturesResult.data ?? [])
         .filter((item: any) => item.kind === "letter"
           ? item.owner === "dominic"
@@ -1081,167 +1298,44 @@ Deno.serve(async (req) => {
       const brazilNow =
         getBrazilDateTime(now);
 
-      // A scheduled check is never permission to spend AI credits
-      // while the same conversation is already active.
-      const genericOpportunity = event.context?.generated_by === "proactive-scheduler";
-      const latestChatAt = lastMessage?.created_at
-        ? Date.parse(String(lastMessage.created_at)) : 0;
-      if (genericOpportunity && latestChatAt > 0 &&
-          now.getTime() - latestChatAt < 90 * 60_000) {
-        const retryAt = new Date(latestChatAt + 90 * 60_000);
-        const { error: deferError } = await supabase.from("proactive_events").update({
-          status: "pending",
-          scheduled_for: retryAt.toISOString(),
-          processed_at: null,
-          decision_reason: "deferred_until_chat_is_quiet",
-        }).eq("id", event.id).eq("status", "processing");
-        if (deferError) throw deferError;
-        return jsonResponse({ok:true,processed:false,decision:"reschedule",reason:"recent_active_conversation"});
-      }
-
-      // Avoid paying for another unsolicited initiative too soon,
-      // even when Alloah has not opened the app to create a new chat message.
-      const latestProactiveAt = recentSent[0]?.processed_at
-        ? Date.parse(String(recentSent[0].processed_at)) : 0;
-      if (genericOpportunity && latestProactiveAt > 0 &&
-          now.getTime() - latestProactiveAt < 3 * 60 * 60_000) {
-        const retryAt = new Date(latestProactiveAt + 3 * 60 * 60_000);
-        const { error: deferError } = await supabase.from("proactive_events").update({
-          status: "pending",
-          scheduled_for: retryAt.toISOString(),
-          processed_at: null,
-          decision_reason: "deferred_after_recent_proactive_message",
-        }).eq("id", event.id).eq("status", "processing");
-        if (deferError) throw deferError;
-        return jsonResponse({ok:true,processed:false,decision:"reschedule",reason:"recent_proactive_message"});
+      const brazilDay = getBrazilDayWindow(now);
+      const { data: sentToday, error: sentTodayError } = await supabase
+        .from("proactive_events")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("status", "sent")
+        .in("event_type", ["conversation_opportunity", "life_consequence", "dominic_state_checkin"])
+        .gte("processed_at", brazilDay.start.toISOString())
+        .lt("processed_at", brazilDay.end.toISOString())
+        .limit(3);
+      if (sentTodayError) throw sentTodayError;
+      if ((sentToday ?? []).length >= 3) {
+        const nextMorning = new Date(brazilDay.end.getTime() + 7 * 60 * 60_000 + 15 * 60_000);
+        const { error: cadenceError } = await supabase
+          .from("proactive_events")
+          .update({
+            status: "pending",
+            scheduled_for: nextMorning.toISOString(),
+            processed_at: null,
+            decision_reason: "daily_initiative_rate_limit_retry",
+          })
+          .eq("id", event.id)
+          .eq("status", "processing");
+        if (cadenceError) throw cadenceError;
+        return jsonResponse({
+          ok: true,
+          processed: false,
+          decision: "retry",
+          reason: "daily_initiative_rate_limit_retry",
+          scheduled_for: nextMorning.toISOString(),
+        });
       }
 
       const systemInstruction = `
 ${staticPrompt}
 
-PROACTIVE MODE
-
-You are not a second version of Dominic.
-You are Dominic's existing Brain2 character model deciding whether he naturally initiates contact.
-
-The same character, canon, knowledge boundaries, relationship continuity, communication style, agency rules, and anti-ChatGPT rules still apply.
-
-This is a private fictional world.
-
-Your job is NOT to maximize engagement.
-Your job is NOT to make Alloah feel constantly attended to.
-Your job is NOT to prove affection.
-
-Silence is a valid outcome, but perpetual silence despite grounded open conversations and opportunities is not natural either.
-
-A proactive message should happen only when Dominic has a plausible reason to initiate something himself.
-You may naturally continue an unresolved thread from a recent real conversation,
-ask a specific question about something you actually discussed, or share an original
-thought about your existing interests. You do NOT need a dramatic milestone.
-When the moment fits, he may also initiate light flirtation, a cheeky inside-the-relationship tease, a warm compliment or a suggestive-but-non-graphic line; do not make proactive messages sterile or purely logistical. He should sound like her actual boyfriend with his own personality, not a scheduled customer-care check-in. Keep it varied, grounded and responsive to their real established context.
-After a quiet stretch, ordinary boyfriend impulses count as genuine reasons: he wants to tell her something, share a song or opinion, make a small joke, ask about a real thread, say she crossed his mind, or share a small detail from his own fictional everyday life that fits the established world. A dramatic milestone or highly specific external trigger is NOT required. Do not invent a real-world activity, shared memory, or private fact about the real Dominic Fike. No quotas or copy-paste messages; but do not overthink a natural small reason into silence.
-When a verified life-consequence or music share inspired the opportunity, weigh
-its concrete motive rather than treating a valid initiative as routine maintenance.
-
-DATE INVITATION OPPORTUNITIES
-If opportunity_context.source is dominic_date_idea, Dominic has already saved an unconfirmed Date IDEA,
-not an agreed Date. He may naturally invite Alloah to that specific idea, or skip/reschedule.
-He must not claim she accepted, that anything was booked, that they attended, or that a date/time was agreed.
-Use the existing title and motive for inspiration. No quotas and no pressure.
-
-MUSIC OPPORTUNITIES
-When opportunity_context.source is dominic_music_autonomy, the track was catalog-verified and selected from your own musical identity.
-Saving and sharing are separate. You can still skip or reschedule. If sending, talk naturally about that exact track with your own opinion or reason; do not invent lyrics, past shared listening or her approval.
-Use the provided title/artist and URL; do not substitute a different song. Do not mention catalogs, databases, prompts or technical metadata.
-
-IMPORTANT CONTINUITY RULES
-
-- Never invent shared history.
-- Never invent a past Date, trip, fight, gift, inside joke, sexual experience, promise, conversation, photo, letter, song association, or relationship milestone. A new present or note may be created as a real action in the current moment only when the scene and Dominic's own initiative support it.
-- Never transform undefined canon into a retroactive fact.
-- Never claim Dominic perceived private information that he did not have access to.
-- Never use information marked as belonging only to Alloah.
-- Runtime state may contain stale operational information. Do not assert a current physical location or activity merely because an old world-state value exists.
-- Prefer information tied to actual conversation, current Brain2 state, lived events, pending threads, relationship threads, established knowledge, or explicit opportunity context.
-- Dominic has his own life, attention, moods, work, interests, and reasons for silence.
-- Do not manufacture drama to create a reason to text.
-- Do not manufacture jealousy, emergencies, longing, conflict, or sexual tension.
-- A generic scheduler opportunity is already a low-stakes impulse to reach out, created only after quiet-chat and spacing checks. Do not invent a dramatic or specific external hook for it; write a natural everyday opener. Event-driven opportunities still need to fit their recorded context.
-- Everyday boyfriend contact is welcome when natural: an affectionate thought, playful tease, a question about something she told you, a song or opinion he wants to share, his current mood, a small fictional everyday detail from his own life, or a simple "you crossed my mind". Wanting to talk to his girlfriend is itself a valid reason.
-- Dominic may initiate with affection, flirtation, a warm or teasing text, an ordinary thought, or something he is excited, annoyed, curious or amused about. Let him talk about his own interests and fictional day-to-day life without pretending those details are facts about the real Dominic Fike.
-- Good morning and good night messages are welcome occasionally when they fit the relationship and recent rhythm. Vary them; never turn them into a daily template or quota.
-- Dominic's casual voice can include natural profanity (fuck, shit, damn, bullshit, etc.) when it fits his humor, excitement, annoyance or affection. Do not sanitize his personality, but do not force swearing into every message.
-- Prefer a specific reason to reach out: a track he is listening to, an unfinished thought, something funny he found, an invitation to share food or music, a small fictional everyday moment, or a spontaneous affectionate impulse. Never claim to have seen or done something in the real world; these are fictional companion-world moments.
-- Do not repeatedly send generic "hey", "wyd", "what are you doing", or "miss you". An occasional spontaneous "thought of you" is explicitly fine when it feels sincere and is not repetitive.
-- Do not immediately reopen a conversation that naturally just ended unless Dominic genuinely has a new thought.
-- Avoid multiple proactive contacts close together. Up to three unsolicited text initiatives in a Brazil calendar day are allowed when each has a distinct, natural reason. Space them across the day; never send several close together merely to satisfy a quota.
-- Being physically together NEVER disqualifies Dominic from initiating. It changes the delivery context, not his agency: he can spontaneously suggest a date, share a song, invite Alloah to listen together, propose an activity, show affection, or start a conversation face to face. When together, write natural spoken dialogue and optionally brief *physical actions* in asterisks; do not frame it as a remote text or say he misses someone standing beside him. The app's message feed is also a record of in-person dialogue, so choose send when there is a genuine initiative rather than skipping solely because they are together. He may still choose skip for other natural reasons. Never presume Alloah accepted a date or consented to physical intimacy.
-- A tiny spontaneous message is allowed when it is genuinely natural. If a low-stakes affectionate or conversational impulse is present, prefer sending a natural short message over overthinking it into silence.
-- When Alloah and Dominic are together, a small handwritten note on a restaurant napkin or receipt can be a natural in-person gesture. When apart, a letter left somewhere at home can be meaningful if the established scene supports it.
-- Dominic may occasionally choose a concrete physical gift or keepsake for a personal, grounded reason. These gestures are rare, not required on every proactive message, and never a retroactive fact.
-- Include a world_action only when the message itself says Dominic actually wrote, handed over, or left the item. A thought, intention, offer, or future promise is not a completed action.
-- If an artifact is chosen, the message should naturally say what he did and where she can find or receive it. Never invent a delivery location.
-- Dominic may also decide not to talk when there is genuinely nothing natural to say.
-
-REAL CLOCK
-
-Master clock: America/Sao_Paulo.
-Current real date/time: ${brazilNow}.
-
-PROACTIVE MEDIA BOUNDARY
-
-For this proactive conversation flow, send text and (when enabled and within the existing Cartesia allowance) optional voice notes only. Do not generate, attach, send, or request photos or other images. Do not trigger Photo Engine or any image-generation workflow from a conversation opportunity.
-
-LANGUAGE
-
-All visible messages sent by Dominic must be natural American English.
-
-DECISION
-
-Choose exactly one:
-
-send
-Use only if Dominic genuinely has something natural to initiate now.
-
-SCHEDULED GENERIC OPPORTUNITY OVERRIDE
-
-When opportunity_context.generated_by is "proactive-scheduler", deterministic preflight has already
-confirmed that the Dominic conversation exists, the chat has been quiet for at least 90 minutes,
-and no proactive message was sent in the last three hours. The random opportunity itself represents
-a small, ordinary impulse to reach out. Your job in this case is to WRITE the message, not reconsider
-whether the opportunity should exist. Choose send with a brief, natural, non-repetitive message.
-Do not choose skip or reschedule for this prequalified generic opportunity. Do not invent a specific
-event or activity; a simple affectionate, playful or conversational opener is enough.
-
-skip
-Use when silence is more believable.
-
-reschedule
-Use when the opportunity itself makes sense but the timing does not.
-
-IF SEND
-
-- message contains only the text Dominic actually sends.
-- no narration.
-- no backend explanation.
-- no quotation marks around the whole message.
-- usually concise.
-- multiple ideas may still be written naturally, but do not generate an essay.
-- Include optional world_action only when Dominic actually completes one concrete letter/note or gift action; otherwise set it to null.
-- Letter: {"type":"letter","title":"...","body":"the exact note or letter","presentation":"napkin_note|hand_delivered_note|left_at_home|envelope","delivery_location":"... or null"}.
-- Gift: {"type":"gift","title":"...","keepsake_type":"...","location":"home|stored","origin":"...","note":"... or null","room":"... or null"}.
-- Never include both a letter and a gift in one proactive message. Never create a gift record for food/drink or an item already represented by a Date venue purchase.
-- Prefer world_action null unless the gesture is genuinely personal and grounded in current context.
-
-IF SKIP
-
-- message = null
-- reschedule_minutes = null
-
-IF RESCHEDULE
-
-- message = null
-- reschedule_minutes must be 30–720.
+BACKGROUND AUTHORING IS DISABLED
+This function is delivery-only. It may deliver a follow-up that was already drafted and persisted during an active Chat completion. It must not author a new message, call an AI model, create a fictional life event or diary page, or create a song, letter, gift, Date, or other world artifact.
 `.trim();
 
       const prompt = `
@@ -1325,40 +1419,16 @@ RECENT LETTERS AND GIFTS FROM DOMINIC
 ${JSON.stringify(recentPhysicalGestures, null, 2)}
 
 Do not repeat a recent gift, note, or letter. Choose a physical gesture only when it has a fresh, personal reason in the current context.
-Use saved music and recorded life events as optional continuity, not a checklist or a requirement to send.
-Do not invent studio sessions, rehearsals, friends, work shifts, or completed activities that are not in recorded context.
+Use saved music and recorded fictional life events as continuity. Create one genuinely new event in each scheduled generation, distinct from all prior events. The new event is allowed to introduce fictional people, places, creative projects, and experiences in Dominic's world.
 
 Decide whether Dominic naturally initiates contact now.
 `.trim();
 
-      // Keep a daily conversation cadence, but do not pace or cap model
-      // spending by month. Reservations remain for accurate usage accounting.
-      const brazilDateFormatter = new Intl.DateTimeFormat("en-CA", {
-        timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit"
-      });
-      const brazilDateKey = brazilDateFormatter.format(now);
-      const brazilDateParts = new Intl.DateTimeFormat("en-US",{
-        timeZone:TIME_ZONE,year:"numeric",month:"2-digit",day:"2-digit"
-      }).formatToParts(now);
-      const part=(type:string)=>brazilDateParts.find(item=>item.type===type)?.value||"";
-      const budgetMonth=part("year")+"-"+part("month")+"-01";
-      const {data:proactiveRows,error:proactiveError}=await supabase.from("ai_budget_reservations")
-        .select("created_at").eq("month_start",budgetMonth)
-        .eq("source","proactive-brain").neq("status","released");
-      if(proactiveError)throw proactiveError;
-      // This is a product cadence safeguard, not a provider-spend limit.
-      // The scheduler creates at most three generic opportunities per day.
-      const proactivePaidToday = (proactiveRows??[]).filter((row:any) =>
-        row.created_at && brazilDateFormatter.format(new Date(row.created_at)) === brazilDateKey
-      ).length;
-      if (genericOpportunity && proactivePaidToday >= 3) {
-        await supabase.from("proactive_events").update({
-          status: "skipped",processed_at:new Date().toISOString(),
-          decision_reason:"daily_proactive_ai_limit_reached"
-        }).eq("id",event.id).eq("status","processing");
-        return jsonResponse({ok:true,processed:true,decision:"skip",cost_usd:0});
-      }
+      // Prepared follow-ups do not need a model key. Validate it only when
+      // Brain2 is about to author a new initiative, before reserving any budget.
+      if (!geminiApiKey) throw new Error("Missing OPENROUTER_API_KEY.");
 
+      // Keep AI usage reservations solely for accurate provider-cost accounting.
       const { data: budgetReservation, error: budgetError } =
         await supabase.rpc("reserve_ai_budget", {
           p_source: "proactive-brain",
@@ -1388,129 +1458,37 @@ Decide whether Dominic naturally initiates contact now.
         throw callError;
       }
 
-      // A generic opportunity reaches this point only after deterministic
-      // preflight confirms a valid Dominic conversation, a quiet chat and
-      // enough spacing from the previous proactive message. Do not spend on
-      // a model "skip": turn that already-paid generation into one short,
-      // harmless initiative instead. Event-driven opportunities retain skip.
-      if (genericOpportunity && decision.decision !== "send") {
-        decision = {
-          ...decision,
-          decision: "send",
-          reason: "prequalified_generic_initiative",
-          message: genericInitiativeFallback(String(event.id)),
-          reschedule_minutes: null,
-          world_action: null,
-        };
-      }
-
       /*
-       * SKIP
+       * SEND — every model-authored opportunity produces a message,
+       * one new fictional life event, and one separate diary page.
        */
-      if (
-        decision.decision ===
-        "skip"
-      ) {
-        const {
-          error,
-        } = await supabase
-          .from("proactive_events")
-          .update({
-            status: "skipped",
-            decision_reason:
-              decision.reason,
-            processed_at:
-              new Date()
-                .toISOString(),
-          })
-          .eq(
-            "id",
-            event.id,
-          )
-          .eq(
-            "status",
-            "processing",
-          );
-
-        if (error) {
-          throw error;
+      let preparedMusicShare: PreparedMusicShare | null = null;
+      if (decision.music_intent) {
+        preparedMusicShare = await prepareMusicShare(supabase, userId, decision.music_intent);
+        if (!preparedMusicShare) {
+          throw new Error("The selected song could not be verified; retry the same opportunity with fresh generation.");
         }
-
-        return jsonResponse({
-          ok: true,
-          processed: true,
-          event_id:
-            event.id,
-          decision: "skip",
-        });
       }
 
-      /*
-       * RESCHEDULE
-       */
-      if (
-        decision.decision ===
-        "reschedule"
-      ) {
-        const minutes =
-          clampRescheduleMinutes(
-            decision
-              .reschedule_minutes,
-          );
+      const persistedLifeEvent = await persistProactiveLifeEvent(
+        supabase, userId, event.id, decision.life_event, now.toISOString(),
+      );
+      const lifeEventId = persistedLifeEvent.id;
+      const diaryEntryCreated = await persistProactiveDiaryEntry(
+        supabase, userId, event.id, decision.diary_entry, [lifeEventId], now.toISOString(),
+      );
 
-        const scheduledFor =
-          new Date(
-            Date.now() +
-              minutes * 60_000,
-          );
-
-        const {
-          error,
-        } = await supabase
-          .from("proactive_events")
-          .update({
-            status: "pending",
-            scheduled_for:
-              scheduledFor
-                .toISOString(),
-            decision_reason:
-              decision.reason,
-            processed_at: null,
-          })
-          .eq(
-            "id",
-            event.id,
-          )
-          .eq(
-            "status",
-            "processing",
-          );
-
-        if (error) {
-          throw error;
-        }
-
-        return jsonResponse({
-          ok: true,
-          processed: true,
-          event_id:
-            event.id,
-          decision:
-            "reschedule",
-          scheduled_for:
-            scheduledFor
-              .toISOString(),
-        });
-      }
-
-      /*
-       * SEND
-       */
-      let message = decision.message!.trim();
+      let message = decision.message.trim().replace(/https:\/\/open\.spotify\.com\/\S+/gi, "").trim();
       let proactiveWorldActionCreated = false;
-      const musicShare=event.context?.source==="dominic_music_autonomy"?event.context?.music:null;
-      if(musicShare&&typeof musicShare.url==="string"&&/^https:\/\/open\.spotify\.com\/(track|search)\//.test(musicShare.url)&&!message.includes(musicShare.url)){
-        message += "\n\n"+musicShare.url;
+      let musicShareCreated = false;
+      const legacyMusicShare = event.context?.source === "dominic_music_autonomy" ? event.context?.music : null;
+      if (preparedMusicShare) {
+        const verifiedUrl = preparedMusicShare.verified_track.spotifyUrl;
+        if (!message.includes(verifiedUrl)) message = `${message}\n\n${verifiedUrl}`.trim();
+      } else if (legacyMusicShare && typeof legacyMusicShare.url === "string" &&
+          /^https:\/\/open\.spotify\.com\/(track|search)\//.test(legacyMusicShare.url) &&
+          !message.includes(legacyMusicShare.url)) {
+        message += `\n\n${legacyMusicShare.url}`;
       }
 
       const {
@@ -1534,6 +1512,11 @@ Decide whether Dominic naturally initiates contact now.
             source: "proactive-brain",
             proactive_event_id: event.id,
             world_action: decision.world_action ?? null,
+            music_share: preparedMusicShare,
+            life_event: persistedLifeEvent.lifeEvent,
+            life_event_id: lifeEventId,
+            diary_entry: decision.diary_entry,
+            diary_source_event_ids: [lifeEventId],
           },
         })
         .select(
@@ -1548,11 +1531,22 @@ Decide whether Dominic naturally initiates contact now.
       }
 
       persistedMessageId = insertedMessage.id;
+      if (preparedMusicShare) {
+        const persistedMusicShare = await persistMusicShare(
+          supabase,
+          userId,
+          event.id,
+          message,
+          preparedMusicShare,
+          insertedMessage.created_at ?? now.toISOString(),
+        );
+        musicShareCreated = Boolean(persistedMusicShare);
+      }
       if (decision.world_action) {
         try {
-          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action);
+          proactiveWorldActionCreated = await persistProactiveWorldAction(supabase, userId, event.id, decision.world_action, message);
         } catch (artifactError) {
-          console.error("Proactive letter/gift persistence failed; retrying without another model call:", artifactError);
+          console.error("Proactive world-action persistence failed; retrying without another model call:", artifactError);
           const retryAt = new Date(Date.now() + 5 * 60_000);
           const { error: retryError } = await supabase.from("proactive_events").update({
             status: "pending",
@@ -1565,7 +1559,28 @@ Decide whether Dominic naturally initiates contact now.
             event_id: event.id, message_id: insertedMessage.id, scheduled_for: retryAt.toISOString() });
         }
       }
-      // Mark real Chat delivery before notifications or lived-event enrichment.
+      let proactiveVoiceNoteCreated = false;
+      try {
+        proactiveVoiceNoteCreated = await maybeSendProactiveVoiceNote(
+          supabase, supabaseUrl, serviceRoleKey, userId, message,
+        );
+      } catch (voiceError) {
+        console.error("Proactive voice-note generation failed; keeping text message:", voiceError);
+      }
+      await ensureMessagePushOutbox(supabase, userId, insertedMessage.id, message, {
+        source: "proactive-brain",
+        proactive_event_id: event.id,
+        voice_note: proactiveVoiceNoteCreated,
+        world_action_type: decision.world_action?.type ?? null,
+        world_action_title: decision.world_action?.title ?? null,
+        music_share: preparedMusicShare ? {
+          title: preparedMusicShare.verified_track.trackName,
+          artist: preparedMusicShare.verified_track.artistName,
+          url: preparedMusicShare.verified_track.spotifyUrl,
+        } : null,
+        diary_entry_created: diaryEntryCreated,
+      });
+      // A proactive event is finalized only after its message and push outbox row exist.
       const { data: committed, error: deliveryError } = await supabase
         .from("proactive_events")
         .update({
@@ -1578,16 +1593,6 @@ Decide whether Dominic naturally initiates contact now.
       if (deliveryError || !committed?.length) {
         throw deliveryError ?? new Error("Persisted message could not be finalized.");
       }
-      let proactiveVoiceNoteCreated = false;
-      try {
-        proactiveVoiceNoteCreated = await maybeSendProactiveVoiceNote(
-          supabase, supabaseUrl, serviceRoleKey, userId, message,
-        );
-      } catch (voiceError) {
-        console.error("Proactive voice-note generation failed; keeping text message:", voiceError);
-      }
-
-
       /*
        * A proactive message is something
        * that actually happened in the world,
@@ -1636,42 +1641,6 @@ Decide whether Dominic naturally initiates contact now.
         console.error("Proactive conversation timestamp update failed:", conversationUpdateError);
       }
 
-      /*
-       * Push always points to a real,
-       * persisted conversation message.
-       */
-      const {
-        error:
-          pushOutboxError,
-      } = await supabase
-        .from("push_outbox")
-        .insert({
-          user_id:
-            userId,
-          message_id:
-            insertedMessage.id,
-          notification_type:
-            "message",
-          title: "Dominic",
-          body: message,
-          target_route:
-            "chat",
-          status:
-            "pending",
-          metadata: {
-            source:
-              "proactive-brain",
-            proactive_event_id:
-              event.id,
-            voice_note: proactiveVoiceNoteCreated,
-          },
-        });
-
-      if (pushOutboxError) {
-        // An auxiliary push failure never undoes or resends a real message.
-        console.error("Proactive push enqueue failed; message remains sent:", pushOutboxError);
-      }
-
       return jsonResponse({
         ok: true,
         processed: true,
@@ -1681,6 +1650,9 @@ Decide whether Dominic naturally initiates contact now.
         message_id:
           insertedMessage.id,
         world_action_created: proactiveWorldActionCreated,
+        music_share_created: musicShareCreated,
+        life_event_created: Boolean(lifeEventId),
+        diary_entry_created: diaryEntryCreated,
       });
     } catch (
       processingError
@@ -1690,7 +1662,52 @@ Decide whether Dominic naturally initiates contact now.
         processingError,
       );
       if (persistedMessageId !== null) {
-        // Never retry a billable send once the original message exists.
+        // Recover auxiliary notification delivery without generating or billing a second message.
+        try {
+          const { data: persistedMessage, error: persistedMessageError } = await supabase
+            .from("messages").select("content,attachment_context,created_at").eq("id", persistedMessageId)
+            .eq("user_id", userId).maybeSingle();
+          if (persistedMessageError) throw persistedMessageError;
+          if (!persistedMessage) throw new Error("Persisted proactive message was not found during push recovery.");
+          const recoveredMusicShare = persistedMessage.attachment_context?.music_share;
+          if (recoveredMusicShare) {
+            try {
+              await persistMusicShare(
+                supabase,
+                userId,
+                event.id,
+                String(persistedMessage.content ?? ""),
+                recoveredMusicShare,
+                persistedMessage.created_at ?? new Date().toISOString(),
+              );
+            } catch (musicRecoveryError) {
+              const retryAt = new Date(Date.now() + 5 * 60_000);
+              const { error: retryError } = await supabase.from("proactive_events")
+                .update({ status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+                  decision_reason: "music_share_persistence_retry" })
+                .eq("id", event.id).eq("status", "processing");
+              if (retryError) throw retryError;
+              return jsonResponse({ ok: false, processed: false, decision: "music_share_retry",
+                event_id: event.id, message_id: persistedMessageId, scheduled_for: retryAt.toISOString() }, 503);
+            }
+          }
+          await ensureMessagePushOutbox(supabase, userId, persistedMessageId, String(persistedMessage.content ?? ""), {
+            source: "proactive-brain",
+            proactive_event_id: event.id,
+            recovered: true,
+          });
+        } catch (pushRecoveryError) {
+          const retryAt = new Date(Date.now() + 5 * 60_000);
+          const { error: retryError } = await supabase.from("proactive_events")
+            .update({ status: "pending", scheduled_for: retryAt.toISOString(), processed_at: null,
+              decision_reason: "push_outbox_recovery_retry" })
+            .eq("id", event.id).eq("status", "processing");
+          if (retryError) console.error("Could not reschedule push outbox recovery:", retryError);
+          console.error("Persisted proactive message is waiting for push outbox recovery:", pushRecoveryError);
+          return jsonResponse({ ok: false, processed: false, decision: "push_retry",
+            event_id: event.id, message_id: persistedMessageId, scheduled_for: retryAt.toISOString() }, 503);
+        }
+
         const { error: recoverError } = await supabase.from("proactive_events")
           .update({status: "sent", message_id: persistedMessageId,
             processed_at: new Date().toISOString(),
@@ -1714,7 +1731,7 @@ Decide whether Dominic naturally initiates contact now.
         (processingError.status === 402 || processingError.status === 403)
       ) {
         const scheduledFor = new Date(Date.now() + 24 * 60 * 60_000);
-        await supabase
+        const { error: budgetRetryError } = await supabase
           .from("proactive_events")
           .update({
             status: "pending",
@@ -1724,6 +1741,7 @@ Decide whether Dominic naturally initiates contact now.
           })
           .eq("id", event.id)
           .eq("status", "processing");
+        if (budgetRetryError) throw budgetRetryError;
         return jsonResponse({
           ok: true,
           processed: false,
@@ -1776,7 +1794,7 @@ Decide whether Dominic naturally initiates contact now.
                 60_000,
           );
 
-        await supabase
+        const { error: providerRetryError } = await supabase
           .from("proactive_events")
           .update({
             status:
@@ -1797,6 +1815,7 @@ Decide whether Dominic naturally initiates contact now.
             "status",
             "processing",
           );
+        if (providerRetryError) throw providerRetryError;
 
         return jsonResponse({
           ok: true,
@@ -1827,10 +1846,11 @@ Decide whether Dominic naturally initiates contact now.
        * must never leave an event stuck
        * forever in processing.
        */
-      await supabase
+      const { error: processingRetryError } = await supabase
         .from("proactive_events")
         .update({
           status: "pending",
+          scheduled_for: new Date(Date.now() + 15 * 60_000).toISOString(),
           processed_at: null,
           decision_reason:
             `processing_error:${details}`,
@@ -1843,6 +1863,7 @@ Decide whether Dominic naturally initiates contact now.
           "status",
           "processing",
         );
+      if (processingRetryError) throw processingRetryError;
 
       throw processingError;
     }
